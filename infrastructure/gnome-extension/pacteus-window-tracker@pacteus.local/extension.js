@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
-import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const IFACE_XML = `
 <node>
@@ -179,7 +179,7 @@ export default class PacteusWindowTrackerExtension extends Extension {
                 const pid = this._winPid(win);
                 const r = win.get_frame_rect();
                 if (this._desiredPosByPid) {
-                    this._desiredPosByPid.set(pid, { x: r.x, y: r.y });
+                    this._desiredPosByPid.set(pid, {x: r.x, y: r.y});
                 }
             } catch {
                 // ignore
@@ -364,9 +364,9 @@ export default class PacteusWindowTrackerExtension extends Extension {
             try {
                 const r = compWin.get_frame_rect();
                 if (this._desiredPosByPid) {
-                    this._desiredPosByPid.set(normalizedPid, { x: r.x, y: r.y });
+                    this._desiredPosByPid.set(normalizedPid, {x: r.x, y: r.y});
                 }
-                return JSON.stringify({ x: r.x, y: r.y, width: r.width, height: r.height });
+                return JSON.stringify({x: r.x, y: r.y, width: r.width, height: r.height});
             } catch {
                 // ignore
             }
@@ -377,7 +377,7 @@ export default class PacteusWindowTrackerExtension extends Extension {
 
     SetCompanionPosition(pid, x, y) {
         const normalizedPid = pid >>> 0;
-        const pos = { x: Math.round(x), y: Math.round(y) };
+        const pos = {x: Math.round(x), y: Math.round(y)};
         if (this._desiredPosByPid) {
             this._desiredPosByPid.set(normalizedPid, pos);
         }
