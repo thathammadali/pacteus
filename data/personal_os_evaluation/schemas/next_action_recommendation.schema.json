@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "next_action_recommendation",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "candidates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "minutes": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "due_in_days": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "goal": {
+              "type": "string"
+            },
+            "unblocks": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "description",
+            "minutes",
+            "due_in_days"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "candidates"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "available_min": {
+        "type": "integer"
+      },
+      "worked_hours_today": {
+        "type": "integer"
+      },
+      "user_said": {
+        "type": "string"
+      },
+      "active_rules": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "local_time": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "available_min",
+      "worked_hours_today"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "choice": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "reason_code": {
+        "enum": [
+          "deadline",
+          "commitment",
+          "dependency",
+          "recovery",
+          "goal",
+          "health",
+          "user_preference",
+          "relationship",
+          "need_info"
+        ]
+      }
+    },
+    "required": [
+      "choice",
+      "reason_code"
+    ],
+    "additionalProperties": false
+  },
+  "checks": {
+    "type": "object",
+    "properties": {
+      "acceptable_choices": {
+        "type": "array",
+        "items": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "required": [
+      "acceptable_choices"
+    ],
+    "additionalProperties": false
+  }
+}

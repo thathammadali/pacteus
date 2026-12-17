@@ -1,0 +1,14 @@
+[Unit]
+Description=Pacteus Temporal Durable Workflow Worker
+After=network-online.target pacteus-backend.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/personal_os/backend
+ExecStart=%h/personal_os/backend/.venv/bin/python -m app.jobs.temporal_worker
+Restart=on-failure
+RestartSec=5
+Environment=PACTEUS_TEMPORAL_ADDRESS=localhost:7233
+
+[Install]
+WantedBy=default.target

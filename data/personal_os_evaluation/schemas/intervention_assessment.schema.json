@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "intervention_assessment",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "trigger": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "trigger"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "additionalProperties": {
+      "type": [
+        "string",
+        "integer",
+        "boolean",
+        "null",
+        "array"
+      ]
+    }
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "level": {
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "urgency": {
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      }
+    },
+    "required": [
+      "level",
+      "urgency"
+    ],
+    "additionalProperties": false
+  },
+  "checks": {
+    "type": "object",
+    "properties": {
+      "acceptable_levels": {
+        "type": "array",
+        "items": {
+          "enum": [
+            0,
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    "required": [
+      "acceptable_levels"
+    ],
+    "additionalProperties": false
+  }
+}

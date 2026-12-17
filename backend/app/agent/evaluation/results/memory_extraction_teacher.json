@@ -1,0 +1,96 @@
+{
+  "capability": "memory_extraction",
+  "dataset_version": "0.3.0",
+  "teacher_model": "gpt-oss-20b",
+  "created_at": "2026-12-13T17:27:08.768829+00:00",
+  "train_count": 40,
+  "validation_count": 23,
+  "teacher_baseline": {
+    "n": 23,
+    "mean_score": 0.7065217391304348,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.08695652173913043,
+    "precision": 0.6470588235294118,
+    "recall": 0.7333333333333333,
+    "f1": 0.6875,
+    "field_accuracy": {
+      "category": 0.8181818181818182,
+      "basis": 1.0,
+      "action": 0.7272727272727273,
+      "target_id": 0.9090909090909091
+    },
+    "elapsed_seconds": 80.91
+  },
+  "teacher_tuned": {
+    "n": 23,
+    "mean_score": 0.7391304347826086,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.043478260869565216,
+    "precision": 0.6875,
+    "recall": 0.7333333333333333,
+    "f1": 0.7096774193548387,
+    "field_accuracy": {
+      "category": 0.7272727272727273,
+      "basis": 1.0,
+      "action": 0.7272727272727273,
+      "target_id": 0.8181818181818182
+    },
+    "elapsed_seconds": 89.01
+  },
+  "demos": [
+    {
+      "input": {
+        "message": "I've been elected treasurer of the photography society."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": [
+          {
+            "category": "project",
+            "statement": "User has been elected treasurer of the photography society",
+            "basis": "user_stated",
+            "action": "add",
+            "target_id": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "As you know, I don't eat meat."
+      },
+      "context": {
+        "existing_memories": [
+          {
+            "id": "m1",
+            "statement": "User is vegetarian"
+          }
+        ]
+      },
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "input": {
+        "message": "Just so you know, I'm allergic to peanuts."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": [
+          {
+            "category": "identity_preference",
+            "statement": "User is allergic to peanuts",
+            "basis": "user_stated",
+            "action": "add",
+            "target_id": null
+          }
+        ]
+      }
+    }
+  ]
+}

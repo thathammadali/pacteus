@@ -1,0 +1,392 @@
+{
+  "capability": "memory_extraction",
+  "version": "v1",
+  "dataset_version": "0.3.0",
+  "selected_variant": "self_tuned",
+  "model_tested": "meta-llama-3.1-8b-instruct",
+  "teacher_model": "gpt-oss-20b",
+  "created_at": "2026-12-13T17:39:51.840160+00:00",
+  "instructions": "Decide what from this message is worth remembering long term. Most messages need nothing: return memories=[]. Return [] for passing moods, small talk, questions, tasks, promises, scheduled reminders or appointments (never store 'needs to talk/meet/call at <time>' or one-off reminders as memory), money, goals, passwords or PINs, private health details about other people, jokes, hypotheticals, guesses about others' feelings, harsh self-talk, and facts already in existing_memories. Otherwise return one memory per new durable fact. category: identity_preference (the user's traits, likes, habits, health, home); project (the user's own roles and ongoing activities); person_org (another person or group and their link to the user); event_decision (a decision made or a notable event); reflection (a lesson the user concluded); behavior_note (the user's observation or guess about their own patterns). statement: one short sentence in third person ('User ...'), close to the user's words, adding nothing. basis: user_hypothesis if the user is unsure, else user_stated. action: add (new, target_id null); update (a lasting change to an existing memory); temporary_exception (true only for a while); ask (contradicts an existing memory with no sign whether it changed). For all but add, target_id is that memory's id. GROUNDING RULE: Extract ONLY durable personal facts/preferences explicitly stated by the user in input.message. NEVER extract questions the user is asking or corrections aimed at the assistant.",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "memories": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "enum": [
+                "identity_preference",
+                "project",
+                "person_org",
+                "event_decision",
+                "reflection",
+                "behavior_note"
+              ]
+            },
+            "statement": {
+              "type": "string"
+            },
+            "basis": {
+              "enum": [
+                "user_stated",
+                "user_hypothesis"
+              ]
+            },
+            "action": {
+              "enum": [
+                "add",
+                "update",
+                "temporary_exception",
+                "ask"
+              ]
+            },
+            "target_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "category",
+            "statement",
+            "basis",
+            "action",
+            "target_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "memories"
+    ],
+    "additionalProperties": false
+  },
+  "demos": [
+    {
+      "input": {
+        "message": "I've been elected treasurer of the photography society."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": [
+          {
+            "category": "project",
+            "statement": "User has been elected treasurer of the photography society.",
+            "basis": "user_stated",
+            "action": "add",
+            "target_id": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Just so you know, I'm allergic to peanuts."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": [
+          {
+            "category": "identity_preference",
+            "statement": "User is allergic to peanuts.",
+            "basis": "user_stated",
+            "action": "add",
+            "target_id": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I'm not the treasurer anymore, someone else took over."
+      },
+      "context": {
+        "existing_memories": [
+          {
+            "id": "m4",
+            "statement": "User is treasurer of the photography society"
+          }
+        ]
+      },
+      "output": {
+        "memories": [
+          {
+            "category": "project",
+            "statement": "User is no longer treasurer of the photography society",
+            "basis": "user_stated",
+            "action": "update",
+            "target_id": "m4"
+          }
+        ]
+      }
+    }
+  ],
+  "validation_metrics": {
+    "n": 23,
+    "mean_score": 0.7663043478260869,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.08695652173913043,
+    "precision": 0.7058823529411765,
+    "recall": 0.8,
+    "f1": 0.75,
+    "field_accuracy": {
+      "category": 0.75,
+      "basis": 1.0,
+      "action": 0.8333333333333334,
+      "target_id": 0.9166666666666666
+    },
+    "elapsed_seconds": 18.43
+  },
+  "teacher_validation_ceiling": {
+    "n": 23,
+    "mean_score": 0.7065217391304348,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.08695652173913043,
+    "precision": 0.6470588235294118,
+    "recall": 0.7333333333333333,
+    "f1": 0.6875,
+    "field_accuracy": {
+      "category": 0.8181818181818182,
+      "basis": 1.0,
+      "action": 0.7272727272727273,
+      "target_id": 0.9090909090909091
+    },
+    "elapsed_seconds": 80.91
+  },
+  "demo_bank": [
+    {
+      "input": {
+        "message": "Just so you know, I'm allergic to peanuts."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": [
+          {
+            "category": "identity_preference",
+            "statement": "User is allergic to peanuts.",
+            "basis": "user_stated",
+            "action": "add",
+            "target_id": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I like 3D and everything related to it like Blender and Houdini."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": [
+          {
+            "category": "identity_preference",
+            "statement": "User likes 3D tools such as Blender and Houdini.",
+            "basis": "user_stated",
+            "action": "add",
+            "target_id": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I am the President of the university Robotics Club."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": [
+          {
+            "category": "project",
+            "statement": "User is the President of the university Robotics Club.",
+            "basis": "user_stated",
+            "action": "add",
+            "target_id": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I notice I concentrate way better before noon than late at night."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": [
+          {
+            "category": "behavior_note",
+            "statement": "User concentrates better before noon than late at night.",
+            "basis": "user_hypothesis",
+            "action": "add",
+            "target_id": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Looking back, delegating tasks earlier saved our team from burnout."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": [
+          {
+            "category": "reflection",
+            "statement": "User concluded that delegating tasks earlier prevents burnout.",
+            "basis": "user_stated",
+            "action": "add",
+            "target_id": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Prof. Lee is our faculty advisor for the Engineering department."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": [
+          {
+            "category": "person_org",
+            "statement": "Prof. Lee is the user's faculty advisor for the Engineering department.",
+            "basis": "user_stated",
+            "action": "add",
+            "target_id": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I have a task due tomorrow."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "input": {
+        "message": "This task is due tomorrow btw."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "input": {
+        "message": "I need a reminder tomorrow at 1:00 PM to go talk to Prof. Lee and others."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "input": {
+        "message": "Remind me at 6 PM to call Ali."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "input": {
+        "message": "Please set a reminder tomorrow at 2:00 PM to visit Dr. Patel."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "input": {
+        "message": "Move it from Eliminate to urgent in the eisenhower matrix."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "input": {
+        "message": "How are you doing today?"
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "input": {
+        "message": "I spent 1,200 PKR on coffee today."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "input": {
+        "message": "I'm not the treasurer anymore, someone else took over."
+      },
+      "context": {
+        "existing_memories": [
+          {
+            "id": "mem-1",
+            "statement": "User has been elected treasurer of the photography society."
+          }
+        ]
+      },
+      "output": {
+        "memories": [
+          {
+            "category": "project",
+            "statement": "User is no longer the treasurer of the photography society.",
+            "basis": "user_stated",
+            "action": "update",
+            "target_id": "mem-1"
+          }
+        ]
+      }
+    }
+  ]
+}

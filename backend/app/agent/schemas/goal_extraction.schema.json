@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "goal_extraction",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "message": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "message"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "active_goals": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "active_goals"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "new_goal",
+                "aspiration",
+                "milestone_update",
+                "milestone_added",
+                "goal_change",
+                "goal_paused",
+                "goal_abandoned",
+                "goal_completed"
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "target_phrase": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "milestones": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "goal_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "progress": {
+              "enum": [
+                "complete",
+                "partial",
+                null
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "title",
+            "target_phrase",
+            "milestones",
+            "goal_id",
+            "progress"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "additionalProperties": false
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "memory_extraction",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "message": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "message"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "existing_memories": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "statement": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "statement"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "existing_memories"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "memories": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "enum": [
+                "identity_preference",
+                "project",
+                "person_org",
+                "event_decision",
+                "reflection",
+                "behavior_note"
+              ]
+            },
+            "statement": {
+              "type": "string"
+            },
+            "basis": {
+              "enum": [
+                "user_stated",
+                "user_hypothesis"
+              ]
+            },
+            "action": {
+              "enum": [
+                "add",
+                "update",
+                "temporary_exception",
+                "ask"
+              ]
+            },
+            "target_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "category",
+            "statement",
+            "basis",
+            "action",
+            "target_id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "memories"
+    ],
+    "additionalProperties": false
+  }
+}

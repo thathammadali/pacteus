@@ -1,0 +1,95 @@
+{
+  "capability": "finance_extraction",
+  "dataset_version": "0.3.0",
+  "teacher_model": "gpt-oss-20b",
+  "created_at": "2026-12-13T17:20:52.041380+00:00",
+  "train_count": 40,
+  "validation_count": 20,
+  "teacher_baseline": {
+    "n": 20,
+    "mean_score": 0.9428571428571428,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.05,
+    "precision": 0.9444444444444444,
+    "recall": 1.0,
+    "f1": 0.9714285714285714,
+    "field_accuracy": {
+      "type": 1.0,
+      "operation": 1.0,
+      "amount_text": 1.0,
+      "currency": 1.0,
+      "category": 0.9411764705882353,
+      "date_phrase": 1.0,
+      "needs_clarification": 0.9411764705882353
+    },
+    "elapsed_seconds": 95.6
+  },
+  "teacher_tuned": {
+    "n": 20,
+    "mean_score": 0.9357142857142857,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "precision": 1.0,
+    "recall": 0.9411764705882353,
+    "f1": 0.9696969696969697,
+    "field_accuracy": {
+      "type": 1.0,
+      "operation": 1.0,
+      "amount_text": 1.0,
+      "currency": 0.9375,
+      "category": 0.875,
+      "date_phrase": 1.0,
+      "needs_clarification": 0.9375
+    },
+    "elapsed_seconds": 105.68
+  },
+  "demos": [
+    {
+      "input": {
+        "message": "I earned 15,000 PKR from freelancing."
+      },
+      "context": {},
+      "output": {
+        "transactions": [
+          {
+            "operation": "record",
+            "type": "income",
+            "amount_text": "15,000",
+            "currency": "PKR",
+            "category": "freelance",
+            "date_phrase": null,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I spent 2,000 PKR on groceries."
+      },
+      "context": {},
+      "output": {
+        "transactions": [
+          {
+            "operation": "record",
+            "type": "expense",
+            "amount_text": "2,000",
+            "currency": "PKR",
+            "category": "groceries",
+            "date_phrase": null,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "My brother spent 5000 on a game."
+      },
+      "context": {},
+      "output": {
+        "transactions": []
+      }
+    }
+  ]
+}

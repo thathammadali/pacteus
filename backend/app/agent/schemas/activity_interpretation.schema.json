@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "activity_interpretation",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "observation": {
+        "type": "string"
+      },
+      "duration_min": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "observation",
+      "duration_min"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "original_intent": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "user_said": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "due_soon": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "declared_break": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "original_intent",
+      "user_said",
+      "due_soon",
+      "declared_break"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "label": {
+        "enum": [
+          "on_task",
+          "intentional_rest",
+          "social_or_relationship",
+          "possible_drift",
+          "insufficient_evidence"
+        ]
+      },
+      "ask_user": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "label",
+      "ask_user"
+    ],
+    "additionalProperties": false
+  }
+}

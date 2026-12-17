@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "constitution_interpretation",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "event": {
+        "type": "string"
+      },
+      "evidence_source": {
+        "enum": [
+          "user_report",
+          "direct_observation"
+        ]
+      }
+    },
+    "required": [
+      "event",
+      "evidence_source"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "rule": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "rule_type": {
+            "enum": [
+              "explicit_prohibition",
+              "explicit_limit",
+              "commitment_rule",
+              "value_principle",
+              "goal_priority"
+            ]
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "text",
+          "rule_type",
+          "exceptions"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "rule"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "result": {
+        "enum": [
+          "violation",
+          "no_violation",
+          "uncertain"
+        ]
+      },
+      "reason_code": {
+        "enum": [
+          "prohibited_act",
+          "covered_by_exception",
+          "mention_only",
+          "no_prohibited_act",
+          "content_unverified",
+          "rule_ambiguous"
+        ]
+      }
+    },
+    "required": [
+      "result",
+      "reason_code"
+    ],
+    "additionalProperties": false
+  }
+}

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pacteus Companion</title>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      background: transparent !important;
+      color: #ececec;
+      color-scheme: dark;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 10px 12px;
+      user-select: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .companion-stage {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 10px;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Main row: Pacteus mascot on the left, 1 vertically centered speech bubble on the right */
+    .companion-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 0;
+    }
+
+    /* Animated Mascot Sprite on the Left */
+    .mascot-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 92px;
+      height: 92px;
+      flex-shrink: 0;
+      cursor: grab;
+    }
+
+    .mascot-wrap:active {
+      cursor: grabbing;
+    }
+
+    .mascot-shell,
+    .mascot-svg {
+      pointer-events: none;
+    }
+
+    .mascot-shell {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 88px;
+      height: 88px;
+    }
+
+    .mascot-svg {
+      overflow: visible;
+      display: block;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5));
+    }
+
+    .speech-bubble {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      background: rgba(24, 25, 30, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 11px 13px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .speech-bubble.intervention {
+      background: rgba(52, 31, 16, 0.96);
+      border-color: rgba(245, 158, 11, 0.52);
+    }
+
+    .speech-bubble.critical {
+      background: rgba(62, 21, 28, 0.97);
+      border-color: rgba(251, 113, 133, 0.65);
+    }
+
+    /* Pointer tail aimed left toward the center of the mascot */
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      left: -6px;
+      right: auto;
+      top: 50%;
+      bottom: auto;
+      width: 11px;
+      height: 11px;
+      transform: translateY(-50%) rotate(45deg);
+      background: inherit;
+      border-left: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      border-top: none;
+      border-right: none;
+    }
+
+    .speech-bubble.intervention::after {
+      border-left-color: rgba(245, 158, 11, 0.52);
+      border-bottom-color: rgba(245, 158, 11, 0.52);
+    }
+
+    .speech-bubble.critical::after {
+      border-left-color: rgba(251, 113, 133, 0.65);
+      border-bottom-color: rgba(251, 113, 133, 0.65);
+    }
+
+    .bubble-text {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #f4f4f5;
+      word-break: break-word;
+      user-select: text;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .bubble-text code {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #fafafa;
+    }
+
+    .open-chat-pill {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f4f4f5;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .open-chat-pill:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    @keyframes animFloat {
+
+      0%,
+      100% {
+        transform: translateY(0px);
+      }
+
+      50% {
+        transform: translateY(-4px);
+      }
+    }
+
+    @keyframes animSleep {
+
+      0%,
+      100% {
+        transform: translateY(0px);
+      }
+
+      50% {
+        transform: translateY(-2px);
+      }
+    }
+
+    @keyframes animThink {
+
+      0%,
+      100% {
+        transform: translateY(0px) rotate(0deg);
+      }
+
+      35% {
+        transform: translateY(-2px) rotate(-3deg);
+      }
+
+      70% {
+        transform: translateY(-1px) rotate(3deg);
+      }
+    }
+
+    @keyframes animAlert {
+
+      0%,
+      100% {
+        transform: translateX(0px);
+      }
+
+      25% {
+        transform: translateX(-2px);
+      }
+
+      75% {
+        transform: translateX(2px);
+      }
+    }
+
+    @keyframes animCelebrate {
+
+      0%,
+      100% {
+        transform: translateY(0px) scale(1);
+      }
+
+      45% {
+        transform: translateY(-6px) scale(1.07);
+      }
+    }
+
+    .anim-float {
+      animation: animFloat 3.1s ease-in-out infinite;
+    }
+
+    .anim-sleep {
+      animation: animSleep 4.6s ease-in-out infinite;
+    }
+
+    .anim-think {
+      animation: animThink 1.9s ease-in-out infinite;
+    }
+
+    .anim-alert {
+      animation: animAlert 0.85s ease-in-out infinite;
+    }
+
+    .anim-celebrate {
+      animation: animCelebrate 1.3s ease-in-out infinite;
+    }
+
+    /* Bottom Message Composer: 1 line default, expands up to 6 lines */
+    .composer-box {
+      width: 100%;
+      background: rgba(24, 25, 30, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(14px);
+      display: flex;
+      gap: 7px;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+
+    .composer-box.awaiting-reply {
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+
+    .composer-box textarea {
+      flex: 1;
+      height: 34px;
+      min-height: 34px;
+      max-height: 120px;
+      background: rgba(48, 49, 56, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 7px 10px;
+      color: #f4f4f5;
+      font-size: 12.5px;
+      line-height: 18px;
+      resize: none;
+      overflow-y: hidden;
+      outline: none;
+      user-select: text;
+    }
+
+    .composer-box textarea:focus {
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .composer-box textarea::placeholder {
+      color: #9ca3af;
+    }
+
+    .composer-box button {
+      background: #ececec;
+      color: #18191e;
+      border: none;
+      border-radius: 10px;
+      padding: 0 12px;
+      height: 34px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .composer-box button:hover {
+      background: #ffffff;
+    }
+
+    .composer-box button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="companion-stage">
+    <div class="companion-row">
+      <div id="mascot-wrap" class="mascot-wrap" title="Drag Pacteus to move · Double-click to open full app">
+        <div id="pacteus-mascot"></div>
+      </div>
+
+      <div id="speech-bubble" class="speech-bubble">
+        <div id="bubble-text" class="bubble-text">Connecting to Pacteus…</div>
+        <button id="btn-open-chat-inline" type="button" class="open-chat-pill hidden">Open Daily Chat ↗</button>
+      </div>
+    </div>
+
+    <form id="response-form" class="composer-box">
+      <textarea id="response-input" rows="1"
+        placeholder="Message Pacteus (Enter to send, Shift+Enter newline)..."></textarea>
+      <button id="btn-send" type="submit">Send</button>
+    </form>
+  </div>
+
+  <script src="mascot.js"></script>
+  <script src="companion.js"></script>
+</body>
+
+</html>

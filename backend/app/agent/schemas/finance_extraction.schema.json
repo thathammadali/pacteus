@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "finance_extraction",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "message": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "message"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "recent_transactions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "integer"
+            },
+            "category": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "amount",
+            "category"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "transactions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "enum": [
+                "record",
+                "correct"
+              ]
+            },
+            "type": {
+              "enum": [
+                "income",
+                "expense",
+                "unclear"
+              ]
+            },
+            "amount_text": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "currency": {
+              "enum": [
+                "PKR",
+                "USD",
+                "EUR",
+                "GBP",
+                null
+              ]
+            },
+            "category": {
+              "enum": [
+                "freelance",
+                "salary",
+                "allowance",
+                "groceries",
+                "food",
+                "transport",
+                "education",
+                "bills",
+                "health",
+                "shopping",
+                "entertainment",
+                "other",
+                null
+              ]
+            },
+            "date_phrase": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "needs_clarification": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "operation",
+            "type",
+            "amount_text",
+            "currency",
+            "category",
+            "date_phrase",
+            "needs_clarification"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "transactions"
+    ],
+    "additionalProperties": false
+  }
+}

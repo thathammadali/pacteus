@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "commitment_extraction",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "message": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "message"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "previous_assistant_message": {
+        "type": "string"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "commitment",
+                "intention",
+                "consideration",
+                "completion_report",
+                "renegotiation",
+                "cancellation"
+              ]
+            },
+            "description": {
+              "type": "string"
+            },
+            "due_phrase": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "counterparty": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "needs_clarification": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "description",
+            "due_phrase",
+            "counterparty",
+            "needs_clarification"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "additionalProperties": false
+  }
+}

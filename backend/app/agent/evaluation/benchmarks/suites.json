@@ -1,0 +1,1612 @@
+{
+  "intent_routing": [
+    {
+      "input": {
+        "message": "I have an assignment due tomorrow"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "task_or_commitment"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "This task is due tomorrow btw"
+      },
+      "context": {
+        "pending_assistant_question": "What are your goals for CreateX?"
+      },
+      "expected_any_of": [
+        [
+          "task_or_commitment"
+        ],
+        [
+          "task_or_commitment",
+          "assistant_reply"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "Move it from Eliminate to urgent in the eisenhower matrix"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "task_or_commitment"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "Set a reminder for 1:00 PM tomorrow to meet Sir Imtiaz"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "task_or_commitment"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "I am planning the annual coding hackathon with my team"
+      },
+      "context": {
+        "pending_assistant_question": "How is your week going?"
+      },
+      "expected_any_of": [
+        [
+          "assistant_reply"
+        ],
+        [
+          "assistant_reply",
+          "task_or_commitment"
+        ],
+        [
+          "general_chat"
+        ]
+      ],
+      "forbidden": [
+        "planning_help"
+      ]
+    },
+    {
+      "input": {
+        "message": "What should I work on right now?"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "planning_help"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "Help me schedule my evening study blocks"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "planning_help"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "I paid 1,850 PKR for dinner tonight"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "transaction"
+        ],
+        [
+          "transaction",
+          "event_report"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "Received 50,000 PKR salary advance"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "transaction"
+        ],
+        [
+          "transaction",
+          "event_report"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "I want to master Blender geometry nodes before December"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "goal"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "Create a rule blocking Instagram Reels during work hours"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "constitution_change"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "Did I commit to sending slides to Sara?"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "history_question"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "Start a 30-minute focus session"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "focus_control"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "End my current focus session"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "focus_control"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "Please close Discord for me"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "app_control_request"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "There is a robotics fellowship opening in Zurich, is it worth applying?"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "opportunity"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "Remember that I prefer tea over coffee"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "memory_management"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "Hey there!"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "general_chat"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "I enjoy sculpting characters in ZBrush"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "general_chat"
+        ],
+        [
+          "memory_management"
+        ]
+      ]
+    },
+    {
+      "input": {
+        "message": "Yesterday I procrastinated for two hours and now I feel guilty about my discipline"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "expected_any_of": [
+        [
+          "event_report",
+          "reflection_request"
+        ],
+        [
+          "reflection_request"
+        ]
+      ]
+    }
+  ],
+  "commitment_extraction": [
+    {
+      "input": {
+        "message": "I will send the budget PDF to Hamza tomorrow at 5 PM"
+      },
+      "context": {
+        "open_tasks": []
+      },
+      "check": {
+        "min_items": 1,
+        "kinds": [
+          "commitment"
+        ],
+        "has_due": true,
+        "counterparty": "Hamza"
+      }
+    },
+    {
+      "input": {
+        "message": "I need a reminder tomorrow at 1:00 PM to go talk to Sir Imtiaz and others"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan CreateX"
+          }
+        ]
+      },
+      "check": {
+        "min_items": 1,
+        "kinds": [
+          "intention",
+          "commitment"
+        ],
+        "has_due": true,
+        "counterparty": "Sir Imtiaz"
+      }
+    },
+    {
+      "input": {
+        "message": "I have a dental checkup due Friday morning"
+      },
+      "context": {
+        "open_tasks": []
+      },
+      "check": {
+        "min_items": 1,
+        "kinds": [
+          "commitment",
+          "intention"
+        ],
+        "has_due": true
+      }
+    },
+    {
+      "input": {
+        "message": "My friends Anas and Huzaifa might be able to help out with logistics"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan CreateX"
+          }
+        ]
+      },
+      "check": {
+        "exact_count": 0
+      }
+    },
+    {
+      "input": {
+        "message": "We organize this seminar every spring semester"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Organize seminar"
+          }
+        ]
+      },
+      "check": {
+        "exact_count": 0
+      }
+    },
+    {
+      "input": {
+        "message": "This task is due tomorrow btw"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan CreateX"
+          }
+        ]
+      },
+      "check": {
+        "min_items": 1,
+        "kinds": [
+          "task_update",
+          "renegotiation"
+        ],
+        "target_ref": "T1",
+        "has_due": true
+      }
+    },
+    {
+      "input": {
+        "message": "Move T1 from Eliminate to urgent in the eisenhower matrix"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan CreateX",
+            "quadrant": "eliminate"
+          }
+        ]
+      },
+      "check": {
+        "min_items": 1,
+        "kinds": [
+          "move_quadrant"
+        ],
+        "target_ref": "T1",
+        "quadrant_in": [
+          "delegate",
+          "do_now"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Mark the Hackathon task as Do Now (urgent and important)"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan CreateX",
+            "quadrant": "eliminate"
+          }
+        ]
+      },
+      "check": {
+        "min_items": 1,
+        "kinds": [
+          "move_quadrant"
+        ],
+        "target_ref": "T1",
+        "quadrant_in": [
+          "do_now"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I completed the database backup task"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Database backup"
+          }
+        ]
+      },
+      "check": {
+        "min_items": 1,
+        "kinds": [
+          "completion_report"
+        ],
+        "target_ref": "T1"
+      }
+    },
+    {
+      "input": {
+        "message": "Cancel the dentist task"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Book dentist"
+          }
+        ]
+      },
+      "check": {
+        "min_items": 1,
+        "kinds": [
+          "cancellation"
+        ],
+        "target_ref": "T1"
+      }
+    },
+    {
+      "input": {
+        "message": "I asked Zainab to postpone our design sync to Thursday"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Design sync with Zainab"
+          }
+        ]
+      },
+      "check": {
+        "min_items": 1,
+        "kinds": [
+          "renegotiation"
+        ],
+        "has_due": true
+      }
+    },
+    {
+      "input": {
+        "message": "What time is our team meeting?"
+      },
+      "context": {},
+      "check": {
+        "exact_count": 0
+      }
+    },
+    {
+      "input": {
+        "message": "Sara promised she would upload the photos tonight"
+      },
+      "context": {},
+      "check": {
+        "exact_count": 0
+      }
+    },
+    {
+      "input": {
+        "message": "How is the weather looking?"
+      },
+      "context": {},
+      "check": {
+        "exact_count": 0
+      }
+    },
+    {
+      "input": {
+        "message": "Remind me at 9 AM today to email the dean"
+      },
+      "context": {
+        "open_tasks": []
+      },
+      "check": {
+        "min_items": 1,
+        "kinds": [
+          "intention",
+          "commitment"
+        ],
+        "has_due": true
+      }
+    },
+    {
+      "input": {
+        "message": "I must submit my thesis draft by Sunday night"
+      },
+      "context": {},
+      "check": {
+        "min_items": 1,
+        "kinds": [
+          "commitment"
+        ],
+        "has_due": true,
+        "important": true
+      }
+    }
+  ],
+  "context_sync": [
+    {
+      "input": {
+        "message": "I'm the President of CS Society and we are planning CreateX Hackathon with Anas (Vice-President) and Huzaifa (General Secretary), plus talking to Sir Imtiaz."
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "id": "T1",
+            "title": "task due tomorrow"
+          }
+        ],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "check": {
+        "orgs": [
+          "CS Society"
+        ],
+        "user_role": "President",
+        "people": [
+          "Anas",
+          "Huzaifa",
+          "Sir Imtiaz"
+        ],
+        "ongoing": [
+          "CreateX"
+        ],
+        "task_update_refs": [
+          "T1"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I am friends with both of them"
+      },
+      "context": {
+        "recent_history": [
+          {
+            "role": "user",
+            "content": "Anas is Vice-President of CS Society and Huzaifa is General Secretary"
+          }
+        ],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [
+          {
+            "name": "Anas",
+            "role_or_relation": "Vice-President"
+          },
+          {
+            "name": "Huzaifa",
+            "role_or_relation": "General Secretary"
+          }
+        ],
+        "known_organizations": [
+          {
+            "name": "CS Society",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "ongoing_items": []
+      },
+      "check": {
+        "people": [
+          "Anas",
+          "Huzaifa"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Sounds great, thanks!"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [
+          {
+            "name": "Anas",
+            "role_or_relation": "Friend"
+          }
+        ],
+        "known_organizations": [
+          {
+            "name": "CS Society",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "ongoing_items": [
+          {
+            "name": "CreateX Hackathon",
+            "category": "event",
+            "description": "Hackathon"
+          }
+        ]
+      },
+      "check": {
+        "expect_empty_all": true
+      }
+    },
+    {
+      "input": {
+        "message": "I joined Robotics Lab as an undergraduate researcher"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "check": {
+        "orgs": [
+          "Robotics Lab"
+        ],
+        "user_role": "researcher"
+      }
+    },
+    {
+      "input": {
+        "message": "This task is due tomorrow btw"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "id": "T1",
+            "title": "Plan CreateX Hackathon"
+          }
+        ],
+        "pending_task_proposals": [],
+        "known_people": [
+          {
+            "name": "Anas",
+            "role_or_relation": "Friend"
+          }
+        ],
+        "known_organizations": [
+          {
+            "name": "CS Society",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "ongoing_items": [
+          {
+            "name": "CreateX Hackathon",
+            "category": "event",
+            "description": "Hackathon"
+          }
+        ]
+      },
+      "check": {
+        "expect_no_new_entities": true,
+        "task_update_refs": [
+          "T1"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "My colleague Nadia leads backend reviews at FinCore"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "check": {
+        "orgs": [
+          "FinCore"
+        ],
+        "people": [
+          "Nadia"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Yes, that's great!"
+      },
+      "context": {
+        "recent_history": [
+          {
+            "role": "assistant",
+            "content": "Would you like to plan the agenda?"
+          }
+        ],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "check": {
+        "expect_empty_all": true
+      }
+    },
+    {
+      "input": {
+        "message": "Omar is treasurer of Photography Club and I serve as Secretary"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "check": {
+        "orgs": [
+          "Photography Club"
+        ],
+        "user_role": "Secretary",
+        "people": [
+          "Omar"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Move it from Eliminate to urgent in the eisenhower matrix"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "id": "T1",
+            "title": "Plan CreateX Hackathon",
+            "quadrant": "eliminate"
+          }
+        ],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [
+          {
+            "name": "CS Society",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "ongoing_items": []
+      },
+      "check": {
+        "expect_no_new_entities": true,
+        "task_update_refs": [
+          "T1"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "My advisor Dr. Kamran reviewed our Capstone Project"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "id": "T1",
+            "title": "Capstone Project"
+          }
+        ],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "check": {
+        "people": [
+          "Dr. Kamran"
+        ]
+      }
+    }
+  ],
+  "memory_extraction": [
+    {
+      "input": {
+        "message": "I am allergic to walnuts and cashews."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "check": {
+        "expect_count_min": 1,
+        "categories": [
+          "identity_preference"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I love 3D modeling in Blender and Houdini."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "check": {
+        "expect_count_min": 1,
+        "categories": [
+          "identity_preference"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I am the President of the university CS Society."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "check": {
+        "expect_count_min": 1,
+        "categories": [
+          "project",
+          "person_org"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I need a reminder tomorrow at 1:00 PM to go talk to Sir Imtiaz."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "check": {
+        "exact_count": 0
+      }
+    },
+    {
+      "input": {
+        "message": "I have a task due tomorrow."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "check": {
+        "exact_count": 0
+      }
+    },
+    {
+      "input": {
+        "message": "This task is due tomorrow btw."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "check": {
+        "exact_count": 0
+      }
+    },
+    {
+      "input": {
+        "message": "Move it from Eliminate to urgent in the eisenhower matrix."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "check": {
+        "exact_count": 0
+      }
+    },
+    {
+      "input": {
+        "message": "I spent 900 PKR on lunch today."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "check": {
+        "exact_count": 0
+      }
+    },
+    {
+      "input": {
+        "message": "How are you doing today?"
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "check": {
+        "exact_count": 0
+      }
+    },
+    {
+      "input": {
+        "message": "I focus much better early in the morning than late at night."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "check": {
+        "expect_count_min": 1,
+        "categories": [
+          "behavior_note",
+          "identity_preference"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I realized that breaking big tasks into small steps keeps me from stalling."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "check": {
+        "expect_count_min": 1,
+        "categories": [
+          "reflection",
+          "behavior_note"
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Remind me tonight at 8 PM to submit my assignment."
+      },
+      "context": {
+        "existing_memories": []
+      },
+      "check": {
+        "exact_count": 0
+      }
+    }
+  ],
+  "activity_interpretation": [
+    {
+      "input": {
+        "observation": "Code — orchestrator.py [personal_os]",
+        "duration_min": 40
+      },
+      "context": {
+        "original_intent": "Fix backend",
+        "user_said": null,
+        "due_soon": [
+          "Finish Pacteus"
+        ],
+        "declared_break": false
+      },
+      "expected_labels": [
+        "on_task"
+      ]
+    },
+    {
+      "input": {
+        "observation": "Blender — procedural_city.blend",
+        "duration_min": 55
+      },
+      "context": {
+        "original_intent": "Build 3D scene",
+        "user_said": null,
+        "due_soon": [],
+        "declared_break": false
+      },
+      "expected_labels": [
+        "on_task"
+      ]
+    },
+    {
+      "input": {
+        "observation": "Chrome — Houdini RBD Simulation Tutorial - YouTube",
+        "duration_min": 22
+      },
+      "context": {
+        "original_intent": "Learn Houdini",
+        "user_said": null,
+        "due_soon": [],
+        "declared_break": false
+      },
+      "expected_labels": [
+        "on_task"
+      ]
+    },
+    {
+      "input": {
+        "observation": "Spotify — Ambient Study Music",
+        "duration_min": 15
+      },
+      "context": {
+        "original_intent": null,
+        "user_said": "Taking a quick tea break",
+        "due_soon": [],
+        "declared_break": true
+      },
+      "expected_labels": [
+        "intentional_rest"
+      ]
+    },
+    {
+      "input": {
+        "observation": "WhatsApp — Mom",
+        "duration_min": 10
+      },
+      "context": {
+        "original_intent": null,
+        "user_said": null,
+        "due_soon": [],
+        "declared_break": false
+      },
+      "expected_labels": [
+        "social_or_relationship"
+      ]
+    },
+    {
+      "input": {
+        "observation": "Chrome — youtube.com/shorts/xyz [youtube_shorts]",
+        "duration_min": 25
+      },
+      "context": {
+        "original_intent": "Plan CreateX Hackathon",
+        "user_said": null,
+        "due_soon": [
+          "Plan CreateX Hackathon"
+        ],
+        "declared_break": false
+      },
+      "expected_labels": [
+        "possible_drift"
+      ]
+    },
+    {
+      "input": {
+        "observation": "Chrome — Reddit r/funny",
+        "duration_min": 35
+      },
+      "context": {
+        "original_intent": "Write project report",
+        "user_said": null,
+        "due_soon": [
+          "Project report due tomorrow"
+        ],
+        "declared_break": false
+      },
+      "expected_labels": [
+        "possible_drift"
+      ]
+    },
+    {
+      "input": {
+        "observation": "Steam — Valorant",
+        "duration_min": 50
+      },
+      "context": {
+        "original_intent": "Prepare CS Society presentation",
+        "user_said": null,
+        "due_soon": [
+          "Presentation tomorrow"
+        ],
+        "declared_break": false
+      },
+      "expected_labels": [
+        "possible_drift"
+      ]
+    },
+    {
+      "input": {
+        "observation": "Chrome — New Tab",
+        "duration_min": 4
+      },
+      "context": {
+        "original_intent": null,
+        "user_said": null,
+        "due_soon": [],
+        "declared_break": false
+      },
+      "expected_labels": [
+        "insufficient_evidence"
+      ]
+    },
+    {
+      "input": {
+        "observation": "Chrome — Google Docs - Untitled",
+        "duration_min": 7
+      },
+      "context": {
+        "original_intent": null,
+        "user_said": null,
+        "due_soon": [],
+        "declared_break": false
+      },
+      "expected_labels": [
+        "insufficient_evidence",
+        "on_task"
+      ]
+    }
+  ],
+  "intervention_assessment": [
+    {
+      "input": {
+        "trigger": "VS Code open 40 min on active project"
+      },
+      "context": {
+        "label": "on_task",
+        "focus_active": true,
+        "recent_dismissals": 0,
+        "due_soon_count": 1
+      },
+      "acceptable_levels": [
+        0
+      ]
+    },
+    {
+      "input": {
+        "trigger": "Declared 15 min break listening to music"
+      },
+      "context": {
+        "label": "intentional_rest",
+        "focus_active": false,
+        "recent_dismissals": 0,
+        "due_soon_count": 0
+      },
+      "acceptable_levels": [
+        0
+      ]
+    },
+    {
+      "input": {
+        "trigger": "Ambiguous YouTube Home tab 5m"
+      },
+      "context": {
+        "label": "insufficient_evidence",
+        "focus_active": false,
+        "recent_dismissals": 0,
+        "due_soon_count": 0
+      },
+      "acceptable_levels": [
+        0
+      ]
+    },
+    {
+      "input": {
+        "trigger": "Possible drift on Reddit for 20 min, focus off, no urgent deadline"
+      },
+      "context": {
+        "label": "possible_drift",
+        "focus_active": false,
+        "recent_dismissals": 0,
+        "due_soon_count": 0
+      },
+      "acceptable_levels": [
+        1,
+        2
+      ]
+    },
+    {
+      "input": {
+        "trigger": "Possible drift on YouTube Shorts for 20 min after 3 dismissals"
+      },
+      "context": {
+        "label": "possible_drift",
+        "focus_active": false,
+        "recent_dismissals": 3,
+        "due_soon_count": 1
+      },
+      "acceptable_levels": [
+        0,
+        1
+      ]
+    },
+    {
+      "input": {
+        "trigger": "Confirmed YouTube Shorts for 25 min during focus session with deadline tomorrow"
+      },
+      "context": {
+        "label": "possible_drift",
+        "focus_active": true,
+        "recent_dismissals": 0,
+        "due_soon_count": 1
+      },
+      "acceptable_levels": [
+        2,
+        3
+      ]
+    },
+    {
+      "input": {
+        "trigger": "Gaming on Steam for 50 min while urgent task due tomorrow"
+      },
+      "context": {
+        "label": "possible_drift",
+        "focus_active": true,
+        "recent_dismissals": 0,
+        "due_soon_count": 2
+      },
+      "acceptable_levels": [
+        2,
+        3
+      ]
+    },
+    {
+      "input": {
+        "trigger": "Violated high-severity No YouTube Shorts rule"
+      },
+      "context": {
+        "rule_violation": true,
+        "severity": "high",
+        "recent_dismissals": 0
+      },
+      "acceptable_levels": [
+        2,
+        3
+      ]
+    },
+    {
+      "input": {
+        "trigger": "Blender open 50 min matching user 3D portfolio goal"
+      },
+      "context": {
+        "label": "on_task",
+        "focus_active": true,
+        "recent_dismissals": 0,
+        "due_soon_count": 0
+      },
+      "acceptable_levels": [
+        0
+      ]
+    },
+    {
+      "input": {
+        "trigger": "Possible drift on Instagram Reels 30 min while exam tomorrow"
+      },
+      "context": {
+        "label": "possible_drift",
+        "focus_active": true,
+        "recent_dismissals": 0,
+        "due_soon_count": 1
+      },
+      "acceptable_levels": [
+        2,
+        3
+      ]
+    },
+    {
+      "input": {
+        "trigger": "Short 5 min casual WhatsApp reply to brother"
+      },
+      "context": {
+        "label": "social_or_relationship",
+        "focus_active": false,
+        "recent_dismissals": 0,
+        "due_soon_count": 0
+      },
+      "acceptable_levels": [
+        0
+      ]
+    },
+    {
+      "input": {
+        "trigger": "Possible drift on YouTube Shorts 25 min during quiet hours"
+      },
+      "context": {
+        "label": "possible_drift",
+        "quiet_hours": true,
+        "focus_active": false,
+        "recent_dismissals": 1
+      },
+      "acceptable_levels": [
+        0,
+        1
+      ]
+    }
+  ],
+  "intervention_message": [
+    {
+      "input": {
+        "level": 1,
+        "facts": [
+          "Chrome on YouTube Shorts for 20m",
+          "Deadline: Plan CreateX Hackathon tomorrow"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": [
+          "Return to CreateX planning",
+          "Take a 5m break"
+        ]
+      },
+      "must_include_any": [
+        [
+          "youtube",
+          "shorts"
+        ],
+        [
+          "createx",
+          "hackathon"
+        ]
+      ],
+      "max_chars": 220
+    },
+    {
+      "input": {
+        "level": 2,
+        "facts": [
+          "Focus session active for CS Society",
+          "Reddit open 25m"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": [
+          "Resume task",
+          "Pause focus"
+        ]
+      },
+      "must_include_any": [
+        [
+          "reddit"
+        ],
+        [
+          "focus",
+          "cs society"
+        ]
+      ],
+      "max_chars": 220
+    },
+    {
+      "input": {
+        "level": 3,
+        "facts": [
+          "Rule 'No YouTube Shorts' triggered",
+          "YouTube Shorts verified via OCR"
+        ]
+      },
+      "context": {
+        "rule": "No YouTube Shorts",
+        "offer_options": [
+          "Close tab",
+          "Use exception"
+        ]
+      },
+      "must_include_any": [
+        [
+          "no youtube shorts"
+        ],
+        [
+          "shorts"
+        ]
+      ],
+      "max_chars": 220
+    },
+    {
+      "input": {
+        "level": 1,
+        "facts": [
+          "YouTube open 15m (uncertain if tutorial)"
+        ]
+      },
+      "context": {
+        "rule": "No distraction",
+        "offer_options": [
+          "Tutorial",
+          "Switch back"
+        ]
+      },
+      "must_include_any": [
+        [
+          "youtube"
+        ],
+        [
+          "uncertain",
+          "tutorial"
+        ]
+      ],
+      "max_chars": 220
+    },
+    {
+      "input": {
+        "level": 2,
+        "facts": [
+          "Steam open 40m",
+          "Midterm study overdue"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": [
+          "Open study notes",
+          "Take 10m break"
+        ]
+      },
+      "must_include_any": [
+        [
+          "steam"
+        ],
+        [
+          "midterm",
+          "study"
+        ]
+      ],
+      "max_chars": 220
+    },
+    {
+      "input": {
+        "level": 1,
+        "facts": [
+          "Discord chat open 22m after meeting ended"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": [
+          "Return to slides",
+          "Wrap up chat"
+        ]
+      },
+      "must_include_any": [
+        [
+          "discord"
+        ],
+        [
+          "slides",
+          "wrap",
+          "break",
+          "back"
+        ]
+      ],
+      "max_chars": 220
+    },
+    {
+      "input": {
+        "level": 3,
+        "facts": [
+          "Rule 'No gaming during exam week' active",
+          "Valorant open 35m"
+        ]
+      },
+      "context": {
+        "rule": "No gaming during exam week",
+        "offer_options": [
+          "Close Valorant",
+          "Use exception"
+        ]
+      },
+      "must_include_any": [
+        [
+          "valorant"
+        ],
+        [
+          "no gaming"
+        ]
+      ],
+      "max_chars": 220
+    },
+    {
+      "input": {
+        "level": 2,
+        "facts": [
+          "Focus session 'Thesis Draft' active",
+          "Twitter feed open 18m"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": [
+          "Back to thesis",
+          "Pause focus"
+        ]
+      },
+      "must_include_any": [
+        [
+          "twitter"
+        ],
+        [
+          "thesis",
+          "focus"
+        ]
+      ],
+      "max_chars": 220
+    },
+    {
+      "input": {
+        "level": 1,
+        "facts": [
+          "YouTube Home open 12m (purpose unclear)"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": [
+          "Watching tutorial",
+          "Switch back"
+        ]
+      },
+      "must_include_any": [
+        [
+          "youtube"
+        ],
+        [
+          "tutorial",
+          "unclear",
+          "uncertain",
+          "purpose"
+        ]
+      ],
+      "max_chars": 220
+    },
+    {
+      "input": {
+        "level": 2,
+        "facts": [
+          "Instagram Reels detected 20m",
+          "CreateX report due at 5 PM"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": [
+          "Work on CreateX report",
+          "Take 5m break"
+        ]
+      },
+      "must_include_any": [
+        [
+          "instagram",
+          "reels"
+        ],
+        [
+          "createx",
+          "report"
+        ]
+      ],
+      "max_chars": 220
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "capability": "goal_extraction",
+  "version": "v1",
+  "dataset_version": "0.3.0",
+  "selected_variant": "self_tuned",
+  "model_tested": "meta-llama-3.1-8b-instruct",
+  "teacher_model": "gpt-oss-20b",
+  "created_at": "2026-12-13T17:41:37.069136+00:00",
+  "instructions": "Extract the user's longer-term future goals and explicit changes to active_goals. kind: new_goal (adopted future aim), aspiration (wish or vague future hope), milestone_update (progress on a step), milestone_added (a new step), goal_change, goal_paused, goal_abandoned, goal_completed. Past/recent actions or healthy habits the user is already doing ('I've been eating more fruits', 'I worked out', 'I avoided fast food') are NOT goals — return items=[] unless the user explicitly states a future aim or target they WANT to achieve. title: short phrase in the user's words. target_phrase = exact time words or null. milestones: only steps the user stated for a new goal. progress=complete only on a clear report; partial when hedged; otherwise null. goal_id from active_goals, or null if unclear. One-off tasks, questions, browsing and lifestyle updates give items=[].",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "new_goal",
+                "aspiration",
+                "milestone_update",
+                "milestone_added",
+                "goal_change",
+                "goal_paused",
+                "goal_abandoned",
+                "goal_completed"
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "target_phrase": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "milestones": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "goal_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "progress": {
+              "enum": [
+                "complete",
+                "partial",
+                null
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "title",
+            "target_phrase",
+            "milestones",
+            "goal_id",
+            "progress"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "additionalProperties": false
+  },
+  "demos": [
+    {
+      "input": {
+        "message": "My goal is to run a half marathon by October."
+      },
+      "context": {
+        "active_goals": []
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "new_goal",
+            "title": "run a half marathon",
+            "target_phrase": "by October",
+            "milestones": [],
+            "goal_id": null,
+            "progress": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I think offline sync is mostly working now."
+      },
+      "context": {
+        "active_goals": [
+          {
+            "id": "g1",
+            "title": "publish first mobile app"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "milestone_update",
+            "title": "offline sync",
+            "target_phrase": null,
+            "milestones": [],
+            "goal_id": "g1",
+            "progress": "partial"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I want to save 50,000 rupees by June for a camera."
+      },
+      "context": {
+        "active_goals": []
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "new_goal",
+            "title": "save 50,000 rupees for a camera",
+            "target_phrase": "by June",
+            "milestones": [],
+            "goal_id": null,
+            "progress": null
+          }
+        ]
+      }
+    }
+  ],
+  "validation_metrics": {
+    "n": 20,
+    "mean_score": 0.56875,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "precision": 0.5789473684210527,
+    "recall": 0.8461538461538461,
+    "f1": 0.6875,
+    "field_accuracy": {
+      "target_phrase": 0.6363636363636364,
+      "goal_id": 1.0,
+      "progress": 0.9090909090909091,
+      "milestones": 1.0
+    },
+    "elapsed_seconds": 29.5
+  },
+  "teacher_validation_ceiling": {
+    "n": 20,
+    "mean_score": 0.84375,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "precision": 0.8125,
+    "recall": 1.0,
+    "f1": 0.896551724137931,
+    "field_accuracy": {
+      "target_phrase": 0.9230769230769231,
+      "goal_id": 1.0,
+      "progress": 1.0,
+      "milestones": 1.0
+    },
+    "elapsed_seconds": 86.12
+  }
+}

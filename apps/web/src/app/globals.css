@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg: #212121;
+  --panel: #202123;
+  --panel-elevated: #303030;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #ececec;
+  --muted: #8e8e8e;
+  --accent: #ececec;
+  --emerald: #34d399;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+}
+
+select,
+option {
+  background-color: #303030;
+  color: #ececec;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+input,
+textarea,
+select,
+p,
+pre,
+span {
+  user-select: text;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Pacteus Calendar (FullCalendar v7 Monarch dark theme overrides) */
+.pos-calendar [data-color-scheme="dark"] {
+  --fc-monarch-background: #202123;
+  --fc-monarch-foreground: #ececec;
+  --fc-monarch-muted-foreground: #9ca3af;
+  --fc-monarch-faint-foreground: #6b7280;
+  --fc-monarch-border: rgba(255, 255, 255, 0.08);
+  --fc-monarch-strong-border: rgba(255, 255, 255, 0.16);
+  --fc-monarch-faint: rgba(255, 255, 255, 0.03);
+  --fc-monarch-muted: rgba(255, 255, 255, 0.07);
+  --fc-monarch-strong: rgba(255, 255, 255, 0.12);
+  --fc-monarch-stronger: rgba(255, 255, 255, 0.16);
+  --fc-monarch-strongest: rgba(255, 255, 255, 0.22);
+  --fc-monarch-primary: #38bdf8;
+  --fc-monarch-primary-foreground: #082f49;
+  --fc-monarch-highlight: rgba(56, 189, 248, 0.14);
+  --fc-monarch-now: #fb7185;
+  --fc-monarch-popover: #26272b;
+  --fc-monarch-popover-foreground: #ececec;
+  --fc-monarch-selected: #3a3b40;
+  --fc-monarch-selected-foreground: #ffffff;
+}
+
+.pos-calendar .fc {
+  height: 100%;
+  font-size: 13px;
+}
+
+.pos-calendar .fc-event {
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.pos-calendar .fc-event-done {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+/* Pacteus mascot motion curves */
+@keyframes pacteusFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes pacteusFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1.5px); }
+}
+@keyframes pacteusThinking {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  35% { transform: translateY(-2px) rotate(-3deg); }
+  70% { transform: translateY(-1px) rotate(3deg); }
+}
+@keyframes pacteusAlert {
+  0%, 100% { transform: translateX(0px); }
+  25% { transform: translateX(-1.5px); }
+  75% { transform: translateX(1.5px); }
+}
+@keyframes pacteusCelebrate {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  45% { transform: translateY(-5px) scale(1.06); }
+}
+.pacteus-float { animation: pacteusFloat 3.2s ease-in-out infinite; }
+.pacteus-float-slow { animation: pacteusFloatSlow 4.8s ease-in-out infinite; }
+.pacteus-thinking { animation: pacteusThinking 2s ease-in-out infinite; }
+.pacteus-alert { animation: pacteusAlert 0.9s ease-in-out infinite; }
+.pacteus-celebrate { animation: pacteusCelebrate 1.3s ease-in-out infinite; }

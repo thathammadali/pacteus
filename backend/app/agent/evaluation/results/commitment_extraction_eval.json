@@ -1,0 +1,86 @@
+{
+  "capability": "commitment_extraction",
+  "dataset_version": "0.3.0",
+  "model": "meta-llama-3.1-8b-instruct",
+  "teacher_model": "gpt-oss-20b",
+  "train_count": 40,
+  "validation_count": 20,
+  "baseline": {
+    "n": 20,
+    "mean_score": 0.4444444444444445,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.2,
+    "precision": 0.4,
+    "recall": 0.6153846153846154,
+    "f1": 0.48484848484848486,
+    "field_accuracy": {
+      "due_phrase": 0.625,
+      "counterparty": 1.0,
+      "needs_clarification": 0.75
+    },
+    "elapsed_seconds": 47.07
+  },
+  "teacher_distilled": {
+    "n": 20,
+    "mean_score": 0.5333333333333333,
+    "schema_valid_rate": 0.95,
+    "critical_error_rate": 0.15,
+    "precision": 0.5,
+    "recall": 0.6153846153846154,
+    "f1": 0.5517241379310345,
+    "field_accuracy": {
+      "due_phrase": 0.625,
+      "counterparty": 0.625,
+      "needs_clarification": 0.75
+    },
+    "elapsed_seconds": 11.21
+  },
+  "tuned": {
+    "n": 20,
+    "mean_score": 0.5333333333333333,
+    "schema_valid_rate": 0.95,
+    "critical_error_rate": 0.15,
+    "precision": 0.5,
+    "recall": 0.6153846153846154,
+    "f1": 0.5517241379310345,
+    "field_accuracy": {
+      "due_phrase": 0.625,
+      "counterparty": 0.625,
+      "needs_clarification": 0.75
+    },
+    "elapsed_seconds": 11.21
+  },
+  "self_tuned": {
+    "n": 20,
+    "mean_score": 0.39722222222222225,
+    "schema_valid_rate": 0.65,
+    "critical_error_rate": 0.15,
+    "precision": 0.46153846153846156,
+    "recall": 0.46153846153846156,
+    "f1": 0.46153846153846156,
+    "field_accuracy": {
+      "due_phrase": 0.5,
+      "counterparty": 1.0,
+      "needs_clarification": 1.0
+    },
+    "elapsed_seconds": 18.25
+  },
+  "mipro_light": null,
+  "teacher_ceiling": {
+    "n": 20,
+    "mean_score": 0.7083333333333333,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.05,
+    "precision": 0.6428571428571429,
+    "recall": 0.6923076923076923,
+    "f1": 0.6666666666666666,
+    "field_accuracy": {
+      "due_phrase": 0.5555555555555556,
+      "counterparty": 0.8888888888888888,
+      "needs_clarification": 0.8888888888888888
+    },
+    "elapsed_seconds": 268.94
+  },
+  "selected": "baseline",
+  "artifact_path": "/run/media/hammadali/work/personal_os/backend/app/agent/prompts/artifacts/commitment_extraction.v1.json"
+}

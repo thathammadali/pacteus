@@ -1,0 +1,26 @@
+{
+  "name": "pacteus-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 18421",
+    "build": "next build",
+    "start": "next start -p 18421"
+  },
+  "dependencies": {
+    "@fullcalendar/react": "^7.2.0",
+    "lucide-react": "^0.469.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "temporal-polyfill": "^1.0.9"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.2"
+  }
+}

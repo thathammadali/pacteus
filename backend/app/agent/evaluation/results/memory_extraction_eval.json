@@ -1,0 +1,91 @@
+{
+  "capability": "memory_extraction",
+  "dataset_version": "0.3.0",
+  "model": "meta-llama-3.1-8b-instruct",
+  "teacher_model": "gpt-oss-20b",
+  "train_count": 40,
+  "validation_count": 23,
+  "baseline": {
+    "n": 23,
+    "mean_score": 0.358695652173913,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.34782608695652173,
+    "precision": 0.391304347826087,
+    "recall": 0.6,
+    "f1": 0.47368421052631576,
+    "field_accuracy": {
+      "category": 0.7777777777777778,
+      "basis": 1.0,
+      "action": 0.5555555555555556,
+      "target_id": 1.0
+    },
+    "elapsed_seconds": 39.41
+  },
+  "teacher_distilled": {
+    "n": 23,
+    "mean_score": 0.5978260869565217,
+    "schema_valid_rate": 0.9130434782608695,
+    "critical_error_rate": 0.08695652173913043,
+    "precision": 0.5625,
+    "recall": 0.6,
+    "f1": 0.5806451612903226,
+    "field_accuracy": {
+      "category": 0.8888888888888888,
+      "basis": 1.0,
+      "action": 0.8888888888888888,
+      "target_id": 1.0
+    },
+    "elapsed_seconds": 20.72
+  },
+  "tuned": {
+    "n": 23,
+    "mean_score": 0.5978260869565217,
+    "schema_valid_rate": 0.9130434782608695,
+    "critical_error_rate": 0.08695652173913043,
+    "precision": 0.5625,
+    "recall": 0.6,
+    "f1": 0.5806451612903226,
+    "field_accuracy": {
+      "category": 0.8888888888888888,
+      "basis": 1.0,
+      "action": 0.8888888888888888,
+      "target_id": 1.0
+    },
+    "elapsed_seconds": 20.72
+  },
+  "self_tuned": {
+    "n": 23,
+    "mean_score": 0.7663043478260869,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.08695652173913043,
+    "precision": 0.7058823529411765,
+    "recall": 0.8,
+    "f1": 0.75,
+    "field_accuracy": {
+      "category": 0.75,
+      "basis": 1.0,
+      "action": 0.8333333333333334,
+      "target_id": 0.9166666666666666
+    },
+    "elapsed_seconds": 18.43
+  },
+  "mipro_light": null,
+  "teacher_ceiling": {
+    "n": 23,
+    "mean_score": 0.7065217391304348,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.08695652173913043,
+    "precision": 0.6470588235294118,
+    "recall": 0.7333333333333333,
+    "f1": 0.6875,
+    "field_accuracy": {
+      "category": 0.8181818181818182,
+      "basis": 1.0,
+      "action": 0.7272727272727273,
+      "target_id": 0.9090909090909091
+    },
+    "elapsed_seconds": 80.91
+  },
+  "selected": "self_tuned",
+  "artifact_path": "/run/media/hammadali/work/personal_os/backend/app/agent/prompts/artifacts/memory_extraction.v1.json"
+}

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Pacteus Companion
+Comment=Local-first Tauri 2 always-on floating chat
+Exec=%h/.local/bin/pacteus
+Terminal=false
+X-GNOME-Autostart-enabled=true
+Categories=Utility;

@@ -1,0 +1,66 @@
+{
+  "capability": "structured_record_extraction",
+  "version": "v1",
+  "selected_variant": "baseline",
+  "instructions": "Extract ONLY explicitly stated structured records from the user's message across Me (constitution rules/distractions, profile fields, personality notes), Present (opportunities, focus actions, financial goals, ongoing item conclusions), and Past (decisions/outcomes, Hall of Fame/Shame, moral events). NEVER invent fields, URLs, app names, amounts, or reasoning the user did not state. Leave all untouched arrays empty []. For constitution_rules: extract URL patterns into content_patterns (e.g. https://instagram.com/*), app names into applications (e.g. Chrome, Firefox, Spotify), trigger_mode (always | during_focus | when_urgent_due | after_minutes), and allow_close if the user asks to close/block it.",
+  "demos": [
+    {
+      "input": {
+        "message": "Block Instagram on Firefox with URL https://instagram.com/* and close it when I get distracted"
+      },
+      "context": {},
+      "output": {
+        "constitution_rules": [
+          {
+            "title": "No Instagram on Firefox",
+            "description": "Block Instagram during work and allow closing Firefox if distracted",
+            "rule_type": "explicit_prohibition",
+            "applications": ["Firefox"],
+            "content_patterns": ["https://instagram.com/*"],
+            "trigger_mode": "always",
+            "grace_minutes": 0,
+            "severity": "high",
+            "allow_close": true,
+            "exceptions": []
+          }
+        ],
+        "opportunities": [],
+        "decisions": [],
+        "hall_records": [],
+        "moral_events": [],
+        "profile_updates": {"profile_fields": {}, "personality_notes": []},
+        "focus_actions": [],
+        "financial_goals": [],
+        "ongoing_conclusions": []
+      }
+    },
+    {
+      "input": {
+        "message": "Log decision: Switched backend to PostgreSQL 18 with pgvector because SQLite vectors caused unreliable retrieval."
+      },
+      "context": {},
+      "output": {
+        "constitution_rules": [],
+        "opportunities": [],
+        "decisions": [
+          {
+            "action": "create",
+            "title": "Switch backend to PostgreSQL 18 with pgvector",
+            "context": "Previous SQLite setup had unreliable retrieval",
+            "alternatives": ["Keep SQLite"],
+            "reasoning": "SQLite vectors caused unreliable retrieval; PostgreSQL 18 + pgvector provides native distance queries",
+            "expected_outcome": "Reliable semantic memory retrieval",
+            "actual_outcome": null,
+            "lessons_learned": null
+          }
+        ],
+        "hall_records": [],
+        "moral_events": [],
+        "profile_updates": {"profile_fields": {}, "personality_notes": []},
+        "focus_actions": [],
+        "financial_goals": [],
+        "ongoing_conclusions": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "core_evidence_classification",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "report": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "report"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "source": {
+        "enum": [
+          "user_report"
+        ]
+      }
+    },
+    "required": [
+      "source"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "links": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "core": {
+              "enum": [
+                "health",
+                "honor",
+                "credibility",
+                "discipline",
+                "wisdom",
+                "mastery",
+                "relationships",
+                "financial_responsibility"
+              ]
+            },
+            "signal": {
+              "enum": [
+                "positive",
+                "negative",
+                "unclear"
+              ]
+            }
+          },
+          "required": [
+            "core",
+            "signal"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "needs_more_info": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "links",
+      "needs_more_info"
+    ],
+    "additionalProperties": false
+  }
+}

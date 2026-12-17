@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "domain_router",
+  "version": "1.0",
+  "output": {
+    "additionalProperties": false,
+    "properties": {
+      "turn_kind": {
+        "enum": [
+          "conversation",
+          "read_only_query",
+          "state_change",
+          "control",
+          "mixed"
+        ],
+        "title": "Turn Kind",
+        "type": "string"
+      },
+      "routing_groups": {
+        "items": {
+          "enum": [
+            "SELF",
+            "AGENT",
+            "PRESENT",
+            "PAST",
+            "FUTURE",
+            "FINANCE",
+            "RELATIONSHIPS",
+            "CORES",
+            "RULES",
+            "OPPORTUNITIES",
+            "SYSTEM",
+            "KNOWLEDGE_QUERY"
+          ],
+          "type": "string"
+        },
+        "title": "Routing Groups",
+        "type": "array"
+      },
+      "pending_question_answered": {
+        "default": false,
+        "title": "Pending Question Answered",
+        "type": "boolean"
+      },
+      "explicit_memory_request": {
+        "default": false,
+        "title": "Explicit Memory Request",
+        "type": "boolean"
+      },
+      "needs_clarification": {
+        "default": false,
+        "title": "Needs Clarification",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "turn_kind"
+    ],
+    "title": "DomainRouterOutput",
+    "type": "object"
+  }
+}

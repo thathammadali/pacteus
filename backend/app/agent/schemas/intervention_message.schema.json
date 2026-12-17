@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "intervention_message",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "level": {
+        "enum": [
+          1,
+          2,
+          3
+        ]
+      },
+      "facts": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "level",
+      "facts"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "rule": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "offer_options": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "rule",
+      "offer_options"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "message": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 220
+      }
+    },
+    "required": [
+      "message"
+    ],
+    "additionalProperties": false
+  },
+  "checks": {
+    "type": "object",
+    "properties": {
+      "must_include_any": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "must_not_include": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "max_chars": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "must_include_any",
+      "must_not_include",
+      "max_chars"
+    ],
+    "additionalProperties": false
+  }
+}

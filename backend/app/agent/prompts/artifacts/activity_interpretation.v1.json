@@ -1,0 +1,285 @@
+{
+  "capability": "activity_interpretation",
+  "version": "v1",
+  "selected_variant": "baseline",
+  "model_tested": "meta-llama-3.1-8b-instruct",
+  "created_at": "2026-12-13T10:03:02.838717+00:00",
+  "instructions": "Judge activity conservatively against original_intent, user_said, due_soon deadlines, and declared_break. Coding editors, design tools (Blender/Houdini), terminals, docs, and explicitly educational tutorials are `on_task`. Explicitly declared breaks or music while working are `intentional_rest`. Short casual messaging without urgent conflicts is `social_or_relationship`. Only label `possible_drift` when clear leisure/social feeds (Shorts, Reddit, Steam gaming) conflict with stated intent or due_soon deadlines. When title/context is too vague (e.g. 'New Tab', 'YouTube Home'), use `insufficient_evidence`. NEVER label productive or creative tools (VS Code, Blender, Houdini, terminals, IDEs, docs, Figma) as possible_drift even if original_intent names a different project — always label them on_task.",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "label": {
+        "enum": [
+          "on_task",
+          "intentional_rest",
+          "social_or_relationship",
+          "possible_drift",
+          "insufficient_evidence"
+        ]
+      },
+      "ask_user": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "label",
+      "ask_user"
+    ],
+    "additionalProperties": false
+  },
+  "demos": [
+    {
+      "input": {
+        "observation": "Code — orchestrator.py [personal_os]",
+        "duration_min": 45
+      },
+      "context": {
+        "original_intent": "Implement backend fixes",
+        "user_said": null,
+        "due_soon": [
+          "Finish Pacteus"
+        ],
+        "declared_break": false
+      },
+      "output": {
+        "label": "on_task",
+        "ask_user": false
+      }
+    },
+    {
+      "input": {
+        "observation": "Blender — scene_v3.blend",
+        "duration_min": 50
+      },
+      "context": {
+        "original_intent": "Work on 3D portfolio",
+        "user_said": null,
+        "due_soon": [],
+        "declared_break": false
+      },
+      "output": {
+        "label": "on_task",
+        "ask_user": false
+      }
+    },
+    {
+      "input": {
+        "observation": "Chrome — Houdini Pyro Simulation Tutorial - YouTube",
+        "duration_min": 25
+      },
+      "context": {
+        "original_intent": "Learn Houdini simulations",
+        "user_said": null,
+        "due_soon": [],
+        "declared_break": false
+      },
+      "output": {
+        "label": "on_task",
+        "ask_user": false
+      }
+    }
+  ],
+  "validation_metrics": {
+    "n": 5,
+    "mean_score": 0.65,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "insufficient_evidence -> insufficient_evidence": 2,
+      "on_task -> on_task": 1,
+      "possible_drift -> on_task": 1,
+      "social_or_relationship -> on_task": 1
+    },
+    "accuracy": 0.6,
+    "macro_f1": 0.375,
+    "elapsed_seconds": 4.91
+  },
+  "demo_bank": [
+    {
+      "input": {
+        "observation": "Code — orchestrator.py [personal_os]",
+        "duration_min": 45
+      },
+      "context": {
+        "original_intent": "Implement backend fixes",
+        "user_said": null,
+        "due_soon": [
+          "Finish Pacteus"
+        ],
+        "declared_break": false
+      },
+      "output": {
+        "label": "on_task",
+        "ask_user": false
+      }
+    },
+    {
+      "input": {
+        "observation": "Blender — scene_v3.blend",
+        "duration_min": 50
+      },
+      "context": {
+        "original_intent": "Work on 3D portfolio",
+        "user_said": null,
+        "due_soon": [],
+        "declared_break": false
+      },
+      "output": {
+        "label": "on_task",
+        "ask_user": false
+      }
+    },
+    {
+      "input": {
+        "observation": "Chrome — Houdini Pyro Simulation Tutorial - YouTube",
+        "duration_min": 25
+      },
+      "context": {
+        "original_intent": "Learn Houdini simulations",
+        "user_said": null,
+        "due_soon": [],
+        "declared_break": false
+      },
+      "output": {
+        "label": "on_task",
+        "ask_user": false
+      }
+    },
+    {
+      "input": {
+        "observation": "Spotify — Lo-Fi Focus Beats",
+        "duration_min": 15
+      },
+      "context": {
+        "original_intent": null,
+        "user_said": "Taking a 15 minute coffee break",
+        "due_soon": [],
+        "declared_break": true
+      },
+      "output": {
+        "label": "intentional_rest",
+        "ask_user": false
+      }
+    },
+    {
+      "input": {
+        "observation": "WhatsApp — Family Group Chat",
+        "duration_min": 12
+      },
+      "context": {
+        "original_intent": null,
+        "user_said": null,
+        "due_soon": [],
+        "declared_break": false
+      },
+      "output": {
+        "label": "social_or_relationship",
+        "ask_user": false
+      }
+    },
+    {
+      "input": {
+        "observation": "Chrome — youtube.com/shorts/abc123 [youtube_shorts]",
+        "duration_min": 25
+      },
+      "context": {
+        "original_intent": "Finish Spring Expo proposal",
+        "user_said": null,
+        "due_soon": [
+          "Plan Spring Expo for Robotics Club"
+        ],
+        "declared_break": false
+      },
+      "output": {
+        "label": "possible_drift",
+        "ask_user": true
+      }
+    },
+    {
+      "input": {
+        "observation": "Chrome — Reddit - r/memes",
+        "duration_min": 35
+      },
+      "context": {
+        "original_intent": "Prepare presentation",
+        "user_said": null,
+        "due_soon": [
+          "Slides due tomorrow"
+        ],
+        "declared_break": false
+      },
+      "output": {
+        "label": "possible_drift",
+        "ask_user": true
+      }
+    },
+    {
+      "input": {
+        "observation": "Steam — Counter-Strike 2",
+        "duration_min": 45
+      },
+      "context": {
+        "original_intent": "Study for midterm",
+        "user_said": null,
+        "due_soon": [
+          "Midterm tomorrow"
+        ],
+        "declared_break": false
+      },
+      "output": {
+        "label": "possible_drift",
+        "ask_user": true
+      }
+    },
+    {
+      "input": {
+        "observation": "Chrome — New Tab",
+        "duration_min": 5
+      },
+      "context": {
+        "original_intent": null,
+        "user_said": null,
+        "due_soon": [],
+        "declared_break": false
+      },
+      "output": {
+        "label": "insufficient_evidence",
+        "ask_user": false
+      }
+    },
+    {
+      "input": {
+        "observation": "Chrome — YouTube Home",
+        "duration_min": 6
+      },
+      "context": {
+        "original_intent": null,
+        "user_said": null,
+        "due_soon": [],
+        "declared_break": false
+      },
+      "output": {
+        "label": "insufficient_evidence",
+        "ask_user": false
+      }
+    },
+    {
+      "input": {
+        "observation": "Blender — scene.blend",
+        "duration_min": 40
+      },
+      "context": {
+        "original_intent": "Plan society event",
+        "user_said": null,
+        "due_soon": [
+          "Plan society event"
+        ],
+        "declared_break": false
+      },
+      "output": {
+        "label": "on_task",
+        "ask_user": false
+      }
+    }
+  ]
+}

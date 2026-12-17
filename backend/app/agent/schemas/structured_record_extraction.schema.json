@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "structured_record_extraction",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "message": { "type": "string" }
+    },
+    "required": ["message"],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "active_goals": { "type": "array" },
+      "active_ongoing": { "type": "array" },
+      "recent_decisions": { "type": "array" },
+      "recent_opportunities": { "type": "array" }
+    },
+    "additionalProperties": true
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "constitution_rules": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "description": { "type": "string" },
+            "rule_type": { "enum": ["explicit_prohibition", "explicit_limit", "value_principle"] },
+            "applications": { "type": "array", "items": { "type": "string" } },
+            "content_patterns": { "type": "array", "items": { "type": "string" } },
+            "trigger_mode": { "enum": ["always", "during_focus", "when_urgent_due", "after_minutes"] },
+            "grace_minutes": { "type": "integer", "minimum": 0 },
+            "severity": { "enum": ["low", "medium", "high"] },
+            "allow_close": { "type": "boolean" },
+            "exceptions": { "type": "array", "items": { "type": "string" } }
+          },
+          "required": ["title", "description", "rule_type"],
+          "additionalProperties": false
+        }
+      },
+      "opportunities": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "action": { "enum": ["create", "decide"] },
+            "title": { "type": "string" },
+            "description": { "type": ["string", "null"] },
+            "category": { "type": "string" },
+            "fit_assessment": { "enum": ["strong", "possible", "weak", "misaligned"] },
+            "blockers": { "type": "array", "items": { "type": "string" } },
+            "decision": { "enum": ["undecided", "pursue", "dismiss", null] }
+          },
+          "required": ["action", "title"],
+          "additionalProperties": false
+        }
+      },
+      "decisions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "action": { "enum": ["create", "record_outcome"] },
+            "title": { "type": "string" },
+            "context": { "type": "string" },
+            "alternatives": { "type": "array", "items": { "type": "string" } },
+            "reasoning": { "type": "string" },
+            "expected_outcome": { "type": ["string", "null"] },
+            "actual_outcome": { "type": ["string", "null"] },
+            "lessons_learned": { "type": ["string", "null"] }
+          },
+          "required": ["action", "title"],
+          "additionalProperties": false
+        }
+      },
+      "hall_records": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": { "enum": ["fame", "shame"] },
+            "title": { "type": "string" },
+            "description": { "type": "string" },
+            "lesson": { "type": ["string", "null"] }
+          },
+          "required": ["kind", "title", "description"],
+          "additionalProperties": false
+        }
+      },
+      "moral_events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "description": { "type": "string" },
+            "polarity": { "enum": ["positive", "negative", "unclear"] },
+            "impact_scale": { "enum": ["tiny", "minor", "moderate", "major", "transformative"] },
+            "reflection": { "type": ["string", "null"] }
+          },
+          "required": ["title", "description"],
+          "additionalProperties": false
+        }
+      },
+      "profile_updates": {
+        "type": "object",
+        "properties": {
+          "profile_fields": {
+            "type": "object",
+            "properties": {
+              "name": { "type": ["string", "null"] },
+              "age": { "type": ["integer", "null"] },
+              "education": { "type": ["string", "null"] },
+              "occupation": { "type": ["string", "null"] },
+              "background": { "type": ["string", "null"] },
+              "interests": { "type": "array", "items": { "type": "string" } },
+              "personal_values": { "type": "array", "items": { "type": "string" } }
+            },
+            "additionalProperties": false
+          },
+          "personality_notes": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "additionalProperties": false
+      },
+      "focus_actions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "action": { "enum": ["start", "end"] },
+            "label": { "type": "string" }
+          },
+          "required": ["action", "label"],
+          "additionalProperties": false
+        }
+      },
+      "financial_goals": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "amount_text": { "type": ["string", "null"] },
+            "currency": { "type": ["string", "null"] },
+            "target_phrase": { "type": ["string", "null"] }
+          },
+          "required": ["title"],
+          "additionalProperties": false
+        }
+      },
+      "ongoing_conclusions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "outcome": { "enum": ["completed", "cancelled", "abandoned", "concluded"] },
+            "notes": { "type": ["string", "null"] },
+            "record_to_hall": { "type": "boolean" }
+          },
+          "required": ["name", "outcome"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "constitution_rules",
+      "opportunities",
+      "decisions",
+      "hall_records",
+      "moral_events",
+      "profile_updates",
+      "focus_actions",
+      "financial_goals",
+      "ongoing_conclusions"
+    ],
+    "additionalProperties": false
+  }
+}

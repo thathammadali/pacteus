@@ -1,0 +1,13 @@
+{
+  "uuid": "pacteus-window-tracker@pacteus.local",
+  "name": "Pacteus Window Tracker",
+  "description": "Exposes focused window tracking and Pacteus companion window controls over session D-Bus.",
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50"
+  ]
+}

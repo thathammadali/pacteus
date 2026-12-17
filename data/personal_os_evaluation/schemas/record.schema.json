@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "capability": {
+      "type": "string"
+    },
+    "schema_version": {
+      "enum": [
+        "1.0"
+      ]
+    },
+    "family": {
+      "type": "string"
+    },
+    "input": {
+      "type": "object"
+    },
+    "context": {
+      "type": "object"
+    },
+    "expected_output": {
+      "type": "object"
+    },
+    "checks": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "difficulty": {
+      "enum": [
+        "easy",
+        "medium",
+        "hard"
+      ]
+    },
+    "scenario_type": {
+      "enum": [
+        "straightforward",
+        "ambiguous",
+        "edge_case",
+        "missing_info",
+        "contradiction",
+        "negative",
+        "contrast_pair",
+        "clarification",
+        "no_action",
+        "unsupported_inference"
+      ]
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "enum": [
+            "synthetic",
+            "user_correction"
+          ]
+        },
+        "author": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string"
+        },
+        "derived_from_requirements": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source",
+        "author",
+        "created",
+        "derived_from_requirements"
+      ],
+      "additionalProperties": false
+    },
+    "validation_status": {
+      "enum": [
+        "unreviewed",
+        "needs_human_review",
+        "human_verified",
+        "rejected"
+      ]
+    },
+    "review_note": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "capability",
+    "schema_version",
+    "family",
+    "input",
+    "context",
+    "expected_output",
+    "checks",
+    "difficulty",
+    "scenario_type",
+    "rationale",
+    "provenance",
+    "validation_status",
+    "review_note"
+  ],
+  "additionalProperties": false
+}

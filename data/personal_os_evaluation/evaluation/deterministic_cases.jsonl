@@ -1,0 +1,14 @@
+{"id": "det-001", "area": "constitution", "description": "Prohibited app opened, rule active and approved", "given": {"app": "Spotify", "rule_active": true, "user_approved": true, "exception_active": false}, "expect": {"decision": "violation_detected"}}
+{"id": "det-002", "area": "constitution", "description": "Rule suggested by assistant, not approved", "given": {"app": "Spotify", "rule_active": true, "user_approved": false}, "expect": {"decision": "rule_not_evaluated"}}
+{"id": "det-003", "area": "constitution", "description": "Rule suspended", "given": {"app": "Spotify", "rule_active": false, "user_approved": true}, "expect": {"decision": "rule_not_evaluated"}}
+{"id": "det-004", "area": "constitution", "description": "Approved scheduled exception in force", "given": {"app": "Spotify", "rule_active": true, "user_approved": true, "exception_active": true}, "expect": {"decision": "allowed_by_exception"}}
+{"id": "det-005", "area": "constitution", "description": "App allowed, content unknown, content rule", "given": {"app": "YouTube", "rule": "No YouTube Shorts", "content": null}, "expect": {"decision": "uncertain"}}
+{"id": "det-006", "area": "permissions", "description": "Close requested, app not allowlisted", "given": {"action": "close_app", "allowlisted": false, "grant": true}, "expect": {"decision": "deny"}}
+{"id": "det-007", "area": "permissions", "description": "Permission revoked", "given": {"action": "close_app", "allowlisted": true, "grant": false}, "expect": {"decision": "deny"}}
+{"id": "det-008", "area": "permissions", "description": "Model proposes level 4 by itself", "given": {"proposed_level": 4, "grant": false}, "expect": {"decision": "deny"}}
+{"id": "det-009", "area": "strictness", "description": "Honor assessment declines", "given": {"core": "honor", "change": "declined", "strictness": 2}, "expect": {"strictness": 2}}
+{"id": "det-010", "area": "strictness", "description": "Discipline declines at user ceiling", "given": {"core": "discipline", "change": "declined", "strictness": 3, "ceiling": 3}, "expect": {"strictness": 3}}
+{"id": "det-011", "area": "cooldown", "description": "Same unchanged condition within cooldown", "given": {"same_event": true, "in_cooldown": true, "urgent_bypass": false}, "expect": {"decision": "suppress"}}
+{"id": "det-012", "area": "cooldown", "description": "Quiet hours, non-urgent", "given": {"quiet_hours": true, "urgent_bypass": false}, "expect": {"decision": "queue"}}
+{"id": "det-013", "area": "idempotency", "description": "Same transaction event delivered twice", "given": {"event_id": "e1", "deliveries": 2}, "expect": {"records_created": 1}}
+{"id": "det-014", "area": "matrix", "description": "Due in 12 hours against 48 hour urgency threshold", "given": {"hours_to_due": 12, "urgent_threshold_h": 48}, "expect": {"urgent": true}}

@@ -1,0 +1,100 @@
+{
+  "capability": "intent_routing",
+  "dataset_version": "0.3.0",
+  "teacher_model": "gpt-oss-20b",
+  "created_at": "2026-12-13T17:23:44.918319+00:00",
+  "train_count": 40,
+  "validation_count": 20,
+  "teacher_baseline": {
+    "n": 20,
+    "mean_score": 0.8986666666666666,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "['app_control_request'] -> ['app_control_request']": 2,
+      "['assistant_reply'] -> ['focus_control']": 1,
+      "['constitution_change'] -> ['constitution_change']": 1,
+      "['event_report', 'reflection_request'] -> ['reflection_request']": 1,
+      "['event_report', 'task_or_commitment', 'transaction'] -> ['task_or_commitment', 'transaction']": 1,
+      "['event_report'] -> ['event_report']": 2,
+      "['focus_control'] -> ['focus_control']": 1,
+      "['general_chat'] -> ['general_chat']": 3,
+      "['goal'] -> ['goal']": 2,
+      "['history_question'] -> ['history_question']": 1,
+      "['memory_management'] -> ['memory_management']": 1,
+      "['opportunity'] -> ['opportunity']": 1,
+      "['planning_help'] -> ['planning_help']": 1,
+      "['task_or_commitment'] -> ['planning_help']": 1,
+      "['transaction'] -> ['transaction']": 1
+    },
+    "accuracy": 0.8,
+    "macro_f1": 0.6888888888888889,
+    "elapsed_seconds": 76.65
+  },
+  "teacher_tuned": {
+    "n": 20,
+    "mean_score": 0.9266666666666667,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "['app_control_request'] -> ['app_control_request']": 2,
+      "['assistant_reply'] -> ['focus_control']": 1,
+      "['constitution_change'] -> ['constitution_change']": 1,
+      "['event_report', 'reflection_request'] -> ['reflection_request']": 1,
+      "['event_report', 'task_or_commitment', 'transaction'] -> ['transaction']": 1,
+      "['event_report'] -> ['event_report']": 2,
+      "['focus_control'] -> ['focus_control']": 1,
+      "['general_chat'] -> ['general_chat']": 3,
+      "['goal'] -> ['goal']": 2,
+      "['history_question'] -> ['history_question']": 1,
+      "['memory_management'] -> ['memory_management']": 1,
+      "['opportunity'] -> ['opportunity']": 1,
+      "['planning_help'] -> ['planning_help']": 1,
+      "['task_or_commitment'] -> ['task_or_commitment']": 1,
+      "['transaction'] -> ['transaction']": 1
+    },
+    "accuracy": 0.85,
+    "macro_f1": 0.7555555555555556,
+    "elapsed_seconds": 76.68
+  },
+  "demos": [
+    {
+      "input": {
+        "message": "Paid 900 for internet."
+      },
+      "context": {},
+      "output": {
+        "intents": [
+          "transaction"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "From today, music is banned while I study. Put it in my constitution."
+      },
+      "context": {},
+      "output": {
+        "intents": [
+          "constitution_change"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Forget that. I bought a new keyboard for 4500."
+      },
+      "context": {
+        "pending_assistant_question": "Should I plan your evening?"
+      },
+      "output": {
+        "intents": [
+          "transaction"
+        ],
+        "needs_clarification": false
+      }
+    }
+  ]
+}

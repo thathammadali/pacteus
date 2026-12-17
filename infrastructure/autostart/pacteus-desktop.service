@@ -1,0 +1,14 @@
+[Unit]
+Description=Pacteus Floating Companion & Desktop App
+PartOf=graphical-session.target
+After=graphical-session.target pacteus-backend.service
+Wants=pacteus-backend.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/pacteus
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

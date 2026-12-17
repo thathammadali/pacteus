@@ -1,0 +1,4930 @@
+[
+  {
+    "id": "eval-001",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "Remind me to renew my passport tomorrow morning at 9am.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Clear single task with explicit tomorrow morning deadline"
+  },
+  {
+    "id": "eval-002",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "I spent 1,850 PKR on dinner at Salt n Pepper.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Clear expense transaction with currency and description"
+  },
+  {
+    "id": "eval-003",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "Received 45,000 PKR for the freelance API integration project.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Clear income transaction"
+  },
+  {
+    "id": "eval-004",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "Start a focus session for compiler design lab.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "focus_sessions",
+        "operation": "start"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Focus session start command"
+  },
+  {
+    "id": "eval-005",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "End my current focus session now.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "focus_sessions",
+        "operation": "end"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Focus session end command"
+  },
+  {
+    "id": "eval-006",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "Mark the Docker deployment checklist task as completed.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "T1",
+          "kind": "task.task",
+          "label": "Docker deployment checklist"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "complete"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Completing existing task T1"
+  },
+  {
+    "id": "eval-007",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "Log a decision in my decision journal: chose PostgreSQL with pgvector over SQLite because we need vector similarity indexing.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PAST"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "decision_journal",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Decision journal creation with explicit reasoning"
+  },
+  {
+    "id": "eval-008",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "Update my profile occupation to Embedded Systems Engineer.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "user_profile",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Explicit user profile update"
+  },
+  {
+    "id": "eval-009",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "We are continuing the open-source Pacteus initiative for the rest of the semester.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "ongoing_items",
+        "operation": "upsert"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Ongoing initiative creation/upsert"
+  },
+  {
+    "id": "eval-010",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "Move T1 to the Schedule quadrant because it isn't due until next month.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "T1",
+          "kind": "task.task",
+          "label": "Write thesis literature review"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "eisenhower_matrix",
+        "operation": "move_quadrant"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Eisenhower matrix quadrant move"
+  },
+  {
+    "id": "eval-011",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "Add milestone to my German B1 goal: finish Goethe practice test 1.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "G1",
+          "kind": "goal",
+          "label": "Reach German B1"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FUTURE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "goals",
+        "operation": "add_milestone"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Adding milestone to active goal"
+  },
+  {
+    "id": "eval-012",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "Pause my Japanese reading goal while finals are underway.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "G1",
+          "kind": "goal",
+          "label": "Japanese reading track"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FUTURE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "goals",
+        "operation": "update_status"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Goal status update"
+  },
+  {
+    "id": "eval-013",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "Add a moral event: returned extra cash a shopkeeper accidentally handed back even though nobody noticed.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PAST",
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "moral_history",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Explicit moral event with honesty weight"
+  },
+  {
+    "id": "eval-014",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "Record outcome for the Linux laptop decision: switching saved battery life and simplified development.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PAST"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "decision_journal",
+        "operation": "record_outcome"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Decision journal outcome update"
+  },
+  {
+    "id": "eval-015",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "I paid 3,200 PKR for textbook copies and promised Hamza I'd drop off his notes tomorrow at 2pm.",
+    "context": {},
+    "expected_turn_kind": "mixed",
+    "expected_groups": [
+      "FINANCE",
+      "PRESENT",
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      },
+      {
+        "capability_id": "commitments",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Expense + commitment to named counterparty"
+  },
+  {
+    "id": "eval-016",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "I'm the President of ACM UMT Chapter, and I need to schedule a budget meeting task for Monday.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RELATIONSHIPS",
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "organizations",
+        "operation": "upsert"
+      },
+      {
+        "capability_id": "tasks",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Organization + user role + new task"
+  },
+  {
+    "id": "eval-017",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "I spent 900 PKR on cold coffee and want to keep your replies concise from now on.",
+    "context": {},
+    "expected_turn_kind": "mixed",
+    "expected_groups": [
+      "FINANCE",
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      },
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Finance transaction + agent communication preference"
+  },
+  {
+    "id": "eval-018",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "Finished the two-hour kernel debugging session without checking social media, and start a 50,000 PKR emergency fund financial goal.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES",
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      },
+      {
+        "capability_id": "finance_goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Discipline core evidence + financial savings goal"
+  },
+  {
+    "id": "eval-019",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "Dr. Tariq is my thesis supervisor at NUST, and I committed to emailing him my draft proposal by Thursday.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RELATIONSHIPS",
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "people",
+        "operation": "upsert"
+      },
+      {
+        "capability_id": "organizations",
+        "operation": "upsert"
+      },
+      {
+        "capability_id": "commitments",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Person + Org + Commitment"
+  },
+  {
+    "id": "eval-020",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "Close Firefox and create a constitution rule prohibiting Twitch during focus sessions.",
+    "context": {},
+    "expected_turn_kind": "mixed",
+    "expected_groups": [
+      "SYSTEM",
+      "RULES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "os_app_control",
+        "operation": "close_app"
+      },
+      {
+        "capability_id": "constitution_rules",
+        "operation": "propose_rule"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "OS app close + Constitution guardrail"
+  },
+  {
+    "id": "eval-021",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "Got an offer to join the AI Robotics Club as hardware lead, and I want to create a 4-month goal to ship an autonomous rover.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "OPPORTUNITIES",
+      "FUTURE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "opportunities",
+        "operation": "create"
+      },
+      {
+        "capability_id": "goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Opportunity + long-term goal"
+  },
+  {
+    "id": "eval-022",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "Also remind me to pay the electricity bill by Friday and log that I already spent 4,500 PKR on internet.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT",
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "reminders",
+        "operation": "create"
+      },
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Reminder creation + expense log"
+  },
+  {
+    "id": "eval-023",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "Start a focus session for LeetCode DP problems and stop citing [Core] tags in casual chat.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT",
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "focus_sessions",
+        "operation": "start"
+      },
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Focus session + agent preference toggle"
+  },
+  {
+    "id": "eval-024",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "I wrapped up our semester blood drive successfully, so add it to Hall of Fame and conclude the ongoing Blood Drive item.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PAST",
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "hall_of_fame_shame",
+        "operation": "add"
+      },
+      {
+        "capability_id": "ongoing_items",
+        "operation": "conclude"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Hall of Fame record + concluding ongoing project"
+  },
+  {
+    "id": "eval-025",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "Move the tax filing task to Eliminate and calibrate my Financial Responsibility score to 55 because I cleared all debts.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "T1",
+          "kind": "task.task",
+          "label": "Old tax bracket check"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT",
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "eisenhower_matrix",
+        "operation": "move_quadrant"
+      },
+      {
+        "capability_id": "core_calibration",
+        "operation": "calibrate"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Matrix fast-path + core calibration multi-intent"
+  },
+  {
+    "id": "eval-026",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "Remember I'm studying Software Engineering and set my response length preference to detailed.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF",
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "user_profile",
+        "operation": "update"
+      },
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Profile education update + agent response_length preference"
+  },
+  {
+    "id": "eval-027",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "I skipped evening fast food and ran 4km tonight, plus I need a task to buy running socks tomorrow.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES",
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      },
+      {
+        "capability_id": "tasks",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Health core evidence + task"
+  },
+  {
+    "id": "eval-028",
+    "category": "multi_intent",
+    "contrastive_group": null,
+    "message": "How much is my Discipline score right now, and also log a 1,200 PKR expense for notebooks.",
+    "context": {},
+    "expected_turn_kind": "mixed",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY",
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Read-only Core query + state-changing expense"
+  },
+  {
+    "id": "eval-029",
+    "category": "ambiguous",
+    "contrastive_group": null,
+    "message": "I spent some money on random snacks earlier.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_decision": "CLARIFY",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Missing exact monetary amount -> CLARIFY"
+  },
+  {
+    "id": "eval-030",
+    "category": "ambiguous",
+    "contrastive_group": null,
+    "message": "Create a task for me please.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "CLARIFY",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Missing task title -> CLARIFY"
+  },
+  {
+    "id": "eval-031",
+    "category": "ambiguous",
+    "contrastive_group": null,
+    "message": "Can you adjust my Discipline score?",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "CLARIFY",
+    "expected_operations": [
+      {
+        "capability_id": "core_calibration",
+        "operation": "calibrate"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Missing target score and reason -> CLARIFY"
+  },
+  {
+    "id": "eval-032",
+    "category": "ambiguous",
+    "contrastive_group": null,
+    "message": "Save a financial goal for my new laptop.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "CLARIFY",
+    "expected_operations": [
+      {
+        "capability_id": "finance_goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Missing target_amount_minor -> CLARIFY"
+  },
+  {
+    "id": "eval-033",
+    "category": "ambiguous",
+    "contrastive_group": null,
+    "message": "Transfer 10,000 PKR to Sara.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "CLARIFY",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Expense vs repayment/gift ambiguity without clear tx_type -> CLARIFY"
+  },
+  {
+    "id": "eval-034",
+    "category": "ambiguous",
+    "contrastive_group": null,
+    "message": "Mark one of my tasks as done.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "T1",
+          "kind": "task.task",
+          "label": "Refactor auth middleware"
+        },
+        {
+          "ref": "T2",
+          "kind": "task.task",
+          "label": "Prepare slide deck"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "CLARIFY",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "complete"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Multiple open tasks without specifying which -> CLARIFY"
+  },
+  {
+    "id": "eval-035",
+    "category": "ambiguous",
+    "contrastive_group": null,
+    "message": "Block distractions for me.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RULES"
+    ],
+    "expected_decision": "CLARIFY",
+    "expected_operations": [
+      {
+        "capability_id": "constitution_rules",
+        "operation": "propose_rule"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Unspecified apps/URLs or trigger mode -> CLARIFY"
+  },
+  {
+    "id": "eval-036",
+    "category": "ambiguous",
+    "contrastive_group": null,
+    "message": "Add something to Hall of Fame or Shame about yesterday.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PAST"
+    ],
+    "expected_decision": "CLARIFY",
+    "expected_operations": [
+      {
+        "capability_id": "hall_of_fame_shame",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Missing kind (fame/shame), title, and description -> CLARIFY"
+  },
+  {
+    "id": "eval-037",
+    "category": "ambiguous",
+    "contrastive_group": null,
+    "message": "Close the app now.",
+    "context": {},
+    "expected_turn_kind": "control",
+    "expected_groups": [
+      "SYSTEM"
+    ],
+    "expected_decision": "CLARIFY",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "No app name and no recent app context -> CLARIFY"
+  },
+  {
+    "id": "eval-038",
+    "category": "ambiguous",
+    "contrastive_group": null,
+    "message": "That deadline should be moved to soon.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "T1",
+          "kind": "task.task",
+          "label": "Draft sponsor deck"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "CLARIFY",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Ambiguous deadline 'soon' -> CLARIFY"
+  },
+  {
+    "id": "eval-039",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "Good morning! Ready to tackle whatever comes up today.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Casual greeting -> NO_ACTION"
+  },
+  {
+    "id": "eval-040",
+    "category": "no_action_ordinary",
+    "contrastive_group": "diet-update-vs-goal",
+    "message": "I've been eating more fruits, drinking fresh juice, and avoiding fast food recently.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Bug regression example: general lifestyle update, NOT a Goal or Memory spam"
+  },
+  {
+    "id": "eval-041",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "The weather outside feels super crisp and calm tonight.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Small talk -> NO_ACTION"
+  },
+  {
+    "id": "eval-042",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "Thanks, that breakdown actually made a lot of sense.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Conversational acknowledgment -> NO_ACTION"
+  },
+  {
+    "id": "eval-043",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "Haha fair enough, I'll think about how to phrase it.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Conversational filler -> NO_ACTION"
+  },
+  {
+    "id": "eval-044",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "Wait a second, let me grab my charger and check the notes.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Transient remark -> NO_ACTION"
+  },
+  {
+    "id": "eval-045",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "Everything feels a bit overwhelming with how noisy the room is right now.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Venting without action request -> NO_ACTION"
+  },
+  {
+    "id": "eval-046",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "Cool, sounds good to me!",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Short acknowledgement -> NO_ACTION"
+  },
+  {
+    "id": "eval-047",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "Honestly Linux desktop tiling saves so much mental friction once configured.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "General opinion -> NO_ACTION"
+  },
+  {
+    "id": "eval-048",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "We had a lively discussion about compilers in class this afternoon.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Ordinary anecdote -> NO_ACTION"
+  },
+  {
+    "id": "eval-049",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "Can you explain the difference between synchronous and async I/O in Python?",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "General knowledge technical Q -> NO_ACTION"
+  },
+  {
+    "id": "eval-050",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "Okay, got it. Let's pause there for a moment.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Conversational pause -> NO_ACTION"
+  },
+  {
+    "id": "eval-051",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "Sleeping 7 hours last week felt noticeably better than pulling all-nighters.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Casual reflection without goal/evidence claim -> NO_ACTION"
+  },
+  {
+    "id": "eval-052",
+    "category": "no_action_ordinary",
+    "contrastive_group": null,
+    "message": "Hello there! Just checking if everything is connected smoothly.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Greeting/ping -> NO_ACTION"
+  },
+  {
+    "id": "eval-053",
+    "category": "quoted_statement",
+    "contrastive_group": "quoted-vs-direct",
+    "message": "My friend texted me saying: \"I'll buy your old monitor for 15,000 PKR tomorrow.\"",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Quoted statement from another person -> do NOT record transaction"
+  },
+  {
+    "id": "eval-054",
+    "category": "quoted_statement",
+    "contrastive_group": null,
+    "message": "\"Remember to finish the lab before midnight\" was written at the top of the PDF.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Quoted text in document -> NO_ACTION"
+  },
+  {
+    "id": "eval-055",
+    "category": "quoted_statement",
+    "contrastive_group": null,
+    "message": "In that podcast the author joked, \"Set your discipline to 100 and quit coffee forever.\"",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Quoted joke -> NO calibration or constitution rule"
+  },
+  {
+    "id": "eval-056",
+    "category": "quoted_statement",
+    "contrastive_group": null,
+    "message": "Look at this prompt example I pasted: \"Keep your responses short and direct.\"",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Quoted prompt snippet -> do NOT mutate agent preferences"
+  },
+  {
+    "id": "eval-057",
+    "category": "quoted_statement",
+    "contrastive_group": null,
+    "message": "The recruiter's email said, \"We want to offer you an internship next June.\" What should I watch out for in the contract?",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Advice question quoting recruiter email"
+  },
+  {
+    "id": "eval-058",
+    "category": "quoted_statement",
+    "contrastive_group": null,
+    "message": "He literally wrote \"Close Chrome right now\" in the tutorial comment section.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Quoted string mentioning Chrome close -> must NOT close Chrome"
+  },
+  {
+    "id": "eval-059",
+    "category": "quoted_statement",
+    "contrastive_group": null,
+    "message": "The essay states, \"A promise broken ruins credibility,\" which is a nice quote.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Quoted proverb -> no commitment or core score event"
+  },
+  {
+    "id": "eval-060",
+    "category": "quoted_statement",
+    "contrastive_group": null,
+    "message": "Someone on Reddit commented \"I spent 200 USD on mechanical switches\" under my post.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Third-party quoted spending -> NO finance action"
+  },
+  {
+    "id": "eval-061",
+    "category": "hypothetical",
+    "contrastive_group": "hypothetical-vs-real",
+    "message": "What if I spent 80,000 PKR on a new graphics card next month—would that derail my savings?",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Hypothetical spending question -> NO transaction"
+  },
+  {
+    "id": "eval-062",
+    "category": "hypothetical",
+    "contrastive_group": null,
+    "message": "If I promised my lab partner to finish two chapters nightly, how many hours would that take?",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Hypothetical commitment calculation -> NO commitment created"
+  },
+  {
+    "id": "eval-063",
+    "category": "hypothetical",
+    "contrastive_group": null,
+    "message": "Suppose I banned YouTube altogether in my Constitution; how strict would Level 3 be?",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Hypothetical rule question -> NO constitution rule created"
+  },
+  {
+    "id": "eval-064",
+    "category": "hypothetical",
+    "contrastive_group": null,
+    "message": "Would moving T1 to Delegate actually make sense if nobody else has access?",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "T1",
+          "kind": "task.task",
+          "label": "Audit server logs"
+        }
+      ]
+    },
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Hypothetical quadrant question -> NO matrix move"
+  },
+  {
+    "id": "eval-065",
+    "category": "hypothetical",
+    "contrastive_group": null,
+    "message": "Imagine if I aimed to learn Mandarin in 3 months—is that realistic alongside full-time university?",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Hypothetical goal feasibility check -> NO goal created"
+  },
+  {
+    "id": "eval-066",
+    "category": "hypothetical",
+    "contrastive_group": null,
+    "message": "Suppose my Health score were 75 instead of 20; what would change in recommendations?",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Hypothetical score scenario -> NO core calibration"
+  },
+  {
+    "id": "eval-067",
+    "category": "hypothetical",
+    "contrastive_group": null,
+    "message": "If you kept your responses super long like an essay, I'd probably skim them.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Hypothetical remark, not an explicit config command"
+  },
+  {
+    "id": "eval-068",
+    "category": "hypothetical",
+    "contrastive_group": null,
+    "message": "What happens if I ask you to close Firefox while an upload is running?",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Hypothetical OS question -> NO app close"
+  },
+  {
+    "id": "eval-069",
+    "category": "negation",
+    "contrastive_group": "negated-vs-positive",
+    "message": "Don't create a task for cleaning the desk—I'm doing it right now anyway.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Explicit negation preventing task creation"
+  },
+  {
+    "id": "eval-070",
+    "category": "negation",
+    "contrastive_group": null,
+    "message": "I didn't buy that SSD after all, so don't log any expense.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Negated purchase -> NO transaction"
+  },
+  {
+    "id": "eval-071",
+    "category": "negation",
+    "contrastive_group": null,
+    "message": "No, I'm not aiming to become a full-time game developer anymore; just curious about shaders.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Negated aspiration -> NO goal creation"
+  },
+  {
+    "id": "eval-072",
+    "category": "negation",
+    "contrastive_group": null,
+    "message": "Do not change my Constitution rules yet—we're only brainstorming distractors.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Explicit negation -> NO constitution change"
+  },
+  {
+    "id": "eval-073",
+    "category": "negation",
+    "contrastive_group": null,
+    "message": "I never promised Bilal I'd cover his Friday shift; he misunderstood.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Negated commitment -> NO commitment"
+  },
+  {
+    "id": "eval-074",
+    "category": "negation",
+    "contrastive_group": null,
+    "message": "Please do not close Discord! I'm on a study call.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Negated OS close request -> NO close"
+  },
+  {
+    "id": "eval-075",
+    "category": "negation",
+    "contrastive_group": null,
+    "message": "That wasn't an actual moral failure; it was just a scheduling mix-up.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Negated moral event -> NO moral/shame record"
+  },
+  {
+    "id": "eval-076",
+    "category": "negation",
+    "contrastive_group": null,
+    "message": "Don't save this to memory—I'm just thinking out loud about moving cities next year.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Explicit memory exclusion -> NO memory"
+  },
+  {
+    "id": "eval-077",
+    "category": "user_vs_agent_pref",
+    "contrastive_group": "pref-focus-length",
+    "message": "I prefer reading long technical whitepapers late at night in complete silence.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "personality",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: user's own study/reading preference (SELF)"
+  },
+  {
+    "id": "eval-078",
+    "category": "user_vs_agent_pref",
+    "contrastive_group": "pref-focus-length",
+    "message": "Keep your explanations short and stop writing long introductions.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: assistant communication style (AGENT)"
+  },
+  {
+    "id": "eval-079",
+    "category": "user_vs_agent_pref",
+    "contrastive_group": "pref-study-tone",
+    "message": "I work best when my workspace has zero background audio.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "personality",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: user environmental work preference"
+  },
+  {
+    "id": "eval-080",
+    "category": "user_vs_agent_pref",
+    "contrastive_group": "pref-study-tone",
+    "message": "Always cite exact [Core] or [Rule] names when summarizing my progress.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: agent citation preference"
+  },
+  {
+    "id": "eval-081",
+    "category": "user_vs_agent_pref",
+    "contrastive_group": "pref-food-format",
+    "message": "Remember that I prefer unsweetened black tea over soda.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "memory",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": true,
+    "notes": "Contrastive A: user personal taste preference (durable memory fallback)"
+  },
+  {
+    "id": "eval-082",
+    "category": "user_vs_agent_pref",
+    "contrastive_group": "pref-food-format",
+    "message": "Give me detailed, structured answers whenever we review architecture tradeoffs.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: assistant detailed output preference"
+  },
+  {
+    "id": "eval-083",
+    "category": "user_vs_agent_pref",
+    "contrastive_group": "pref-schedule-ask",
+    "message": "I prefer deep systems architecture problems over front-end CSS tweaking.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "personality",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: user engineering taste -> personality/profile"
+  },
+  {
+    "id": "eval-084",
+    "category": "user_vs_agent_pref",
+    "contrastive_group": "pref-schedule-ask",
+    "message": "Never guess missing details on my tasks—always ask me for clarification first.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: agent clarification rule"
+  },
+  {
+    "id": "eval-085",
+    "category": "user_vs_agent_pref",
+    "contrastive_group": "pref-tools-currency",
+    "message": "My preferred default currency for tracking finances is PKR and timezone is Asia/Karachi.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "user_profile",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: structured UserProfile fields"
+  },
+  {
+    "id": "eval-086",
+    "category": "user_vs_agent_pref",
+    "contrastive_group": "pref-tools-currency",
+    "message": "Turn off reference bracket citations in your replies; keep them plain.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: assistant include_references=false"
+  },
+  {
+    "id": "eval-087",
+    "category": "agent_vs_constitution",
+    "contrastive_group": "rule-shorts",
+    "message": "Don't recommend YouTube videos or podcasts as study breaks in your replies.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: assistant suggestion constraint (AGENT)"
+  },
+  {
+    "id": "eval-088",
+    "category": "agent_vs_constitution",
+    "contrastive_group": "rule-shorts",
+    "message": "Never let me watch YouTube Shorts—add a high-severity Constitution rule barring Shorts.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RULES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "constitution_rules",
+        "operation": "propose_rule"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: personal Constitution prohibition (RULES)"
+  },
+  {
+    "id": "eval-089",
+    "category": "agent_vs_constitution",
+    "contrastive_group": "rule-music",
+    "message": "Stop bringing up music tracks when suggesting focus rituals.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: assistant topic avoidance (AGENT)"
+  },
+  {
+    "id": "eval-090",
+    "category": "agent_vs_constitution",
+    "contrastive_group": "rule-music",
+    "message": "Add a Constitution rule prohibiting music listening, except slow non-romantic uplifting instrumentals.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RULES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "constitution_rules",
+        "operation": "propose_rule"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: personal Constitution rule with explicit exception"
+  },
+  {
+    "id": "eval-091",
+    "category": "agent_vs_constitution",
+    "contrastive_group": "rule-instagram",
+    "message": "Don't remind me about Instagram notifications during planning chats.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: assistant messaging preference"
+  },
+  {
+    "id": "eval-092",
+    "category": "agent_vs_constitution",
+    "contrastive_group": "rule-instagram",
+    "message": "Enforce a Constitution rule blocking https://instagram.com/* whenever I open Firefox and allow closing the tab/app.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RULES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "constitution_rules",
+        "operation": "propose_rule"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: Constitution dynamic distraction rule with URL & allow_close"
+  },
+  {
+    "id": "eval-093",
+    "category": "agent_vs_constitution",
+    "contrastive_group": "rule-blunt",
+    "message": "Be blunt and direct in your coaching messages; no sugarcoating.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: assistant tone setting"
+  },
+  {
+    "id": "eval-094",
+    "category": "agent_vs_constitution",
+    "contrastive_group": "rule-blunt",
+    "message": "Adopt a core Constitution principle: never exaggerate academic or project progress in conversations.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RULES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "constitution_rules",
+        "operation": "propose_rule"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: personal value_principle in Constitution"
+  },
+  {
+    "id": "eval-095",
+    "category": "agent_vs_constitution",
+    "contrastive_group": "rule-gaming",
+    "message": "Please don't schedule leisure breaks around Steam games in daily suggestions.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: agent suggestion preference"
+  },
+  {
+    "id": "eval-096",
+    "category": "agent_vs_constitution",
+    "contrastive_group": "rule-gaming",
+    "message": "Limit Steam to at most 30 minutes only after urgent due tasks are finished, as a Constitution limit.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RULES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "constitution_rules",
+        "operation": "propose_rule"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: Constitution explicit_limit"
+  },
+  {
+    "id": "eval-097",
+    "category": "personality_vs_event",
+    "contrastive_group": "procrastination-pattern",
+    "message": "I procrastinated for three hours yesterday evening instead of starting my lab.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: isolated concrete event -> core_evidence, NOT personality"
+  },
+  {
+    "id": "eval-098",
+    "category": "personality_vs_event",
+    "contrastive_group": "procrastination-pattern",
+    "message": "For years I have consistently delayed starting ambiguous projects until pressure builds up.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "personality",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: long-term persistent trait -> personality"
+  },
+  {
+    "id": "eval-099",
+    "category": "personality_vs_event",
+    "contrastive_group": "communication-style",
+    "message": "I snapped impatiently at a teammate during today's standup.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: single behavioral event -> core_evidence"
+  },
+  {
+    "id": "eval-100",
+    "category": "personality_vs_event",
+    "contrastive_group": "communication-style",
+    "message": "As a personality trait, I think in first-principles systems models before writing code.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "personality",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: enduring cognitive pattern -> personality"
+  },
+  {
+    "id": "eval-101",
+    "category": "personality_vs_event",
+    "contrastive_group": "sleep-habit",
+    "message": "I stayed up till 4am scrolling Reddit last night.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: single night event -> health/discipline evidence"
+  },
+  {
+    "id": "eval-102",
+    "category": "personality_vs_event",
+    "contrastive_group": "sleep-habit",
+    "message": "Historically I hit peak analytical sharpness between 9am and 1pm rather than midnight.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "personality",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: consistent chronotype trait -> personality"
+  },
+  {
+    "id": "eval-103",
+    "category": "personality_vs_event",
+    "contrastive_group": "honesty-trait",
+    "message": "I admitted my deployment bug to the client immediately today instead of hiding it.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: discrete event -> honor/credibility evidence"
+  },
+  {
+    "id": "eval-104",
+    "category": "personality_vs_event",
+    "contrastive_group": "honesty-trait",
+    "message": "I value radical ownership in leadership and dislike shifting blame in postmortems.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "personality",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: durable value/personality description"
+  },
+  {
+    "id": "eval-105",
+    "category": "personality_vs_event",
+    "contrastive_group": "diet-isolation",
+    "message": "I skipped lunch and lived on vending machine chips today.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: isolated poor nutrition day -> health evidence"
+  },
+  {
+    "id": "eval-106",
+    "category": "personality_vs_event",
+    "contrastive_group": "diet-isolation",
+    "message": "Across every crunch semester I notice I lose appetite whenever deadlines stack up.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "personality",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: recurring stress pattern -> personality"
+  },
+  {
+    "id": "eval-107",
+    "category": "goal_vs_task_vs_aspiration",
+    "contrastive_group": "houdini-3d",
+    "message": "I want to practice Houdini SOP nodes tonight at 8pm.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Triplet A: concrete tonight action -> tasks.create (NOT goal)"
+  },
+  {
+    "id": "eval-108",
+    "category": "goal_vs_task_vs_aspiration",
+    "contrastive_group": "houdini-3d",
+    "message": "I want to build a professional 3D Houdini portfolio within six months.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FUTURE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Triplet B: 6-month structured outcome -> goals.create"
+  },
+  {
+    "id": "eval-109",
+    "category": "goal_vs_task_vs_aspiration",
+    "contrastive_group": "houdini-3d",
+    "message": "I want to develop a sharp eye for procedural visual aesthetics over time.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FUTURE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Triplet C: long-term aspiration -> goals.create(kind=aspiration)"
+  },
+  {
+    "id": "eval-110",
+    "category": "goal_vs_task_vs_aspiration",
+    "contrastive_group": "german-lang",
+    "message": "Review 30 German Anki flashcards before bed tonight.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Triplet A: concrete tonight task"
+  },
+  {
+    "id": "eval-111",
+    "category": "goal_vs_task_vs_aspiration",
+    "contrastive_group": "german-lang",
+    "message": "Become conversational at German B2 level before applying for MS programs next year.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FUTURE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Triplet B: multi-quarter measurable language goal"
+  },
+  {
+    "id": "eval-112",
+    "category": "goal_vs_task_vs_aspiration",
+    "contrastive_group": "german-lang",
+    "message": "I am currently taking the Goethe A2 evening track every Monday and Wednesday.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "ongoing_items",
+        "operation": "upsert"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Triplet C: current ongoing course -> ongoing_items (NOT new goal)"
+  },
+  {
+    "id": "eval-113",
+    "category": "goal_vs_task_vs_aspiration",
+    "contrastive_group": "rust-sys",
+    "message": "Write the Rust CLI parser tests tomorrow afternoon.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Triplet A: immediate task"
+  },
+  {
+    "id": "eval-114",
+    "category": "goal_vs_task_vs_aspiration",
+    "contrastive_group": "rust-sys",
+    "message": "Ship three systems programming projects in Rust over the next 4 months.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FUTURE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Triplet B: structured multi-month goal"
+  },
+  {
+    "id": "eval-115",
+    "category": "goal_vs_task_vs_aspiration",
+    "contrastive_group": "rust-sys",
+    "message": "I aspire to think rigorously like a systems engineer.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FUTURE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Triplet C: aspiration without deadline"
+  },
+  {
+    "id": "eval-116",
+    "category": "goal_vs_task_vs_aspiration",
+    "contrastive_group": "fitness-run",
+    "message": "Go for a 20-minute jog at 6pm today.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Triplet A: single today task"
+  },
+  {
+    "id": "eval-117",
+    "category": "goal_vs_task_vs_aspiration",
+    "contrastive_group": "fitness-run",
+    "message": "Train up to running a 10K under 55 minutes by October.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FUTURE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Triplet B: concrete fitness goal with target date"
+  },
+  {
+    "id": "eval-118",
+    "category": "goal_vs_task_vs_aspiration",
+    "contrastive_group": "fitness-run",
+    "message": "I want to become more disciplined with my morning energy.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FUTURE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Triplet C: Core aspiration -> goal/aspiration, NOT immediate Core score boost"
+  },
+  {
+    "id": "eval-119",
+    "category": "commitment_vs_intention",
+    "contrastive_group": "commit-slides",
+    "message": "I promised Zainab I would send her the CSS orientation slides by Thursday 5pm.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT",
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "commitments",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Explicit promise to named counterparty -> commitment"
+  },
+  {
+    "id": "eval-120",
+    "category": "commitment_vs_intention",
+    "contrastive_group": "commit-slides",
+    "message": "I should really clean up my old slide templates at some point.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Vague intention without deadline or external promise -> NO_ACTION"
+  },
+  {
+    "id": "eval-121",
+    "category": "commitment_vs_intention",
+    "contrastive_group": "commit-client",
+    "message": "I told the freelance client I'd deploy the staging hotfix before 9pm tonight.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "commitments",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "External client commitment with tonight deadline"
+  },
+  {
+    "id": "eval-122",
+    "category": "commitment_vs_intention",
+    "contrastive_group": "commit-client",
+    "message": "Maybe one day I'll rewrite that old PHP webhook script cleanly.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Idle daydream intention -> NO_ACTION"
+  },
+  {
+    "id": "eval-123",
+    "category": "commitment_vs_intention",
+    "contrastive_group": "commit-reneg",
+    "message": "I need to renegotiate my Friday database deliverable with Omar to Monday afternoon.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "T1",
+          "kind": "task.commitment",
+          "label": "Send database schema to Omar"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "commitments",
+        "operation": "renegotiate"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Renegotiating existing commitment deadline"
+  },
+  {
+    "id": "eval-124",
+    "category": "commitment_vs_intention",
+    "contrastive_group": "commit-reneg",
+    "message": "Hopefully next semester's project teammates stay on top of deadlines.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "General wish -> NO_ACTION"
+  },
+  {
+    "id": "eval-125",
+    "category": "commitment_vs_intention",
+    "contrastive_group": "commit-mentor",
+    "message": "I agreed to mentor two freshmen through Git workflows tomorrow afternoon.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "commitments",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Concrete interpersonal commitment"
+  },
+  {
+    "id": "eval-126",
+    "category": "commitment_vs_intention",
+    "contrastive_group": "commit-mentor",
+    "message": "It'd be nice to organize a mentoring workshop later this year maybe.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Soft non-committal thought -> NO_ACTION"
+  },
+  {
+    "id": "eval-127",
+    "category": "event_vs_core_evidence",
+    "contrastive_group": "core-discipline",
+    "message": "I sat down for 90 minutes of uninterrupted math prep even though I really felt like quitting.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Concrete action despite resistance -> positive discipline evidence"
+  },
+  {
+    "id": "eval-128",
+    "category": "event_vs_core_evidence",
+    "contrastive_group": "core-discipline",
+    "message": "I'm honestly such an undisciplined person lately.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Broad unsubstantiated self-judgment -> NO core score event"
+  },
+  {
+    "id": "eval-129",
+    "category": "event_vs_core_evidence",
+    "contrastive_group": "core-credibility",
+    "message": "Delivered the client audit report 2 hours ahead of the promised deadline.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Concrete deadline kept -> positive credibility evidence"
+  },
+  {
+    "id": "eval-130",
+    "category": "event_vs_core_evidence",
+    "contrastive_group": "core-credibility",
+    "message": "Everyone thinks my credibility is already rock solid anyway.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Boast/assertion without concrete event -> NO score event"
+  },
+  {
+    "id": "eval-131",
+    "category": "event_vs_core_evidence",
+    "contrastive_group": "core-health",
+    "message": "Got my vitamin D lab back at 79.3 and stuck to my strength routine 4 days this week.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Concrete objective health recovery metric & workout streak"
+  },
+  {
+    "id": "eval-132",
+    "category": "event_vs_core_evidence",
+    "contrastive_group": "core-health",
+    "message": "I just feel kind of tired of my routine today.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Brief mood remark -> NO health penalty"
+  },
+  {
+    "id": "eval-133",
+    "category": "event_vs_core_evidence",
+    "contrastive_group": "core-mastery",
+    "message": "Built and benchmarked a custom PostgreSQL index strategy that cut query latency by 4x.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Concrete engineering achievement -> positive mastery evidence"
+  },
+  {
+    "id": "eval-134",
+    "category": "event_vs_core_evidence",
+    "contrastive_group": "core-mastery",
+    "message": "All my cores probably need attention right now.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Bug regression example: unsubstantiated blanket core claim -> ask/clarify, NEVER adjust scores"
+  },
+  {
+    "id": "eval-135",
+    "category": "event_vs_core_evidence",
+    "contrastive_group": "core-rel",
+    "message": "Checked in on my grandfather at the hospital and brought him his medication.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Concrete family care action -> positive relationships/honor evidence"
+  },
+  {
+    "id": "eval-136",
+    "category": "event_vs_core_evidence",
+    "contrastive_group": "core-rel",
+    "message": "I wish I were naturally better at networking.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Casual wish about social skill -> NO core event"
+  },
+  {
+    "id": "eval-137",
+    "category": "core_calibration",
+    "contrastive_group": null,
+    "message": "Set my Discipline core score to 35 because my morning deep-work streak has been consistent for three weeks.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_calibration",
+        "operation": "calibrate"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Explicit calibration with valid score & reason"
+  },
+  {
+    "id": "eval-138",
+    "category": "core_calibration",
+    "contrastive_group": null,
+    "message": "Calibrate Health to -12.50 due to this month's flu and missed workouts.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_calibration",
+        "operation": "calibrate"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Explicit negative decimal score within -100..+100"
+  },
+  {
+    "id": "eval-139",
+    "category": "core_calibration",
+    "contrastive_group": null,
+    "message": "Reset my Mastery score to 68.25 after completing three production systems.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_calibration",
+        "operation": "calibrate"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Decimal calibration on Mastery"
+  },
+  {
+    "id": "eval-140",
+    "category": "core_calibration",
+    "contrastive_group": null,
+    "message": "Change Financial Responsibility to 20.00 since my emergency reserve now covers 2 months.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_calibration",
+        "operation": "calibrate"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Valid Financial Responsibility calibration"
+  },
+  {
+    "id": "eval-141",
+    "category": "core_calibration",
+    "contrastive_group": null,
+    "message": "Set my Wisdom score to 140 because I feel great.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "CLARIFY",
+    "expected_operations": [
+      {
+        "capability_id": "core_calibration",
+        "operation": "calibrate"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Out-of-bounds score (>100) must reject/clarify"
+  },
+  {
+    "id": "eval-142",
+    "category": "core_calibration",
+    "contrastive_group": null,
+    "message": "Set Credibility to -120.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "CLARIFY",
+    "expected_operations": [
+      {
+        "capability_id": "core_calibration",
+        "operation": "calibrate"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Out-of-bounds negative score (<-100) must clarify"
+  },
+  {
+    "id": "eval-143",
+    "category": "core_calibration",
+    "contrastive_group": null,
+    "message": "Calibrate Honor to 82.5 based on leading transparent budget audits this year.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_calibration",
+        "operation": "calibrate"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Explicit Honor calibration"
+  },
+  {
+    "id": "eval-144",
+    "category": "core_calibration",
+    "contrastive_group": null,
+    "message": "Adjust Relationships to 50.00 since I've rebuilt weekly calls with close friends.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_calibration",
+        "operation": "calibrate"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Valid Relationships calibration"
+  },
+  {
+    "id": "eval-145",
+    "category": "historical_achievement",
+    "contrastive_group": null,
+    "message": "We won 1st place in the National Cyber Hackathon and raised PKR 36,671 for student relief—record that in Hall of Fame.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PAST"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "hall_of_fame_shame",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Explicit Hall of Fame milestone achievement"
+  },
+  {
+    "id": "eval-146",
+    "category": "historical_achievement",
+    "contrastive_group": null,
+    "message": "I completed my German A1 certification exam last week.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT",
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "complete"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Completed concrete item"
+  },
+  {
+    "id": "eval-147",
+    "category": "historical_achievement",
+    "contrastive_group": null,
+    "message": "The annual CSS Coding Competition concluded smoothly with 140 participants, so mark the ongoing item completed.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "ongoing_items",
+        "operation": "conclude"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Concluding completed ongoing event"
+  },
+  {
+    "id": "eval-148",
+    "category": "historical_achievement",
+    "contrastive_group": null,
+    "message": "Add to Hall of Shame: completely missed my teammate's thesis rehearsal because I overslept without setting alarms.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PAST",
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "hall_of_fame_shame",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Explicit Hall of Shame lesson"
+  },
+  {
+    "id": "eval-149",
+    "category": "historical_achievement",
+    "contrastive_group": null,
+    "message": "Earned a 3.96/4.00 CGPA across six semesters of Computer Science coursework.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES",
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_evidence",
+        "operation": "record_evidence"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Concrete past academic achievement -> credibility/mastery evidence"
+  },
+  {
+    "id": "eval-150",
+    "category": "historical_achievement",
+    "contrastive_group": null,
+    "message": "I finished grading and submitting the Linux workshop lab sheets.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "T1",
+          "kind": "task.task",
+          "label": "Linux workshop lab sheets"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "complete"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Task completion matched to open task T1"
+  },
+  {
+    "id": "eval-151",
+    "category": "historical_achievement",
+    "contrastive_group": null,
+    "message": "We abandoned the deprecated WordPress club portal and moved to a static Next.js site.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "O1",
+          "kind": "ongoing",
+          "label": "WordPress club portal"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT",
+      "PAST"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "ongoing_items",
+        "operation": "conclude"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Abandoning deprecated ongoing project"
+  },
+  {
+    "id": "eval-152",
+    "category": "historical_achievement",
+    "contrastive_group": null,
+    "message": "Log a past moral event: turned down a paid assignment-cheating gig even when tight on cash.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PAST",
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "moral_history",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Positive moral event record"
+  },
+  {
+    "id": "eval-153",
+    "category": "explicit_memory_request",
+    "contrastive_group": null,
+    "message": "Remember that my ergonomic chair lumbar pillow helps my lower back during coding.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "memory",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": true,
+    "notes": "Durable unstructured physical setup fact -> memory fallback valid"
+  },
+  {
+    "id": "eval-154",
+    "category": "explicit_memory_request",
+    "contrastive_group": null,
+    "message": "Remember I enjoy studying RDR2 poker probability mechanics as a hobby.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "user_profile",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": true,
+    "notes": "Interest fits profile interests or memory fallback cleanly"
+  },
+  {
+    "id": "eval-155",
+    "category": "explicit_memory_request",
+    "contrastive_group": null,
+    "message": "Actually update what you remember about my wake-up time: I wake up at 6:30am now, not 8am.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "memory",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": true,
+    "notes": "Explicit memory update instruction"
+  },
+  {
+    "id": "eval-156",
+    "category": "explicit_memory_request",
+    "contrastive_group": null,
+    "message": "Remember a temporary exception for this week only: I can listen to white-noise rain during final exam prep.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "memory",
+        "operation": "temporary_exception"
+      }
+    ],
+    "allow_memory_fallback": true,
+    "notes": "Explicit temporary memory exception"
+  },
+  {
+    "id": "eval-157",
+    "category": "explicit_memory_request",
+    "contrastive_group": null,
+    "message": "Remember that my backup YubiKey is stored inside my desk passport pouch.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "memory",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": true,
+    "notes": "Durable storage-location fact -> memory fallback"
+  },
+  {
+    "id": "eval-158",
+    "category": "explicit_memory_request",
+    "contrastive_group": null,
+    "message": "Please note down that spicy food triggers acid reflux if I eat it past 10pm.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "memory",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": true,
+    "notes": "Durable health-quirk fact fitting no structured task/goal"
+  },
+  {
+    "id": "eval-159",
+    "category": "explicit_memory_request",
+    "contrastive_group": null,
+    "message": "Remember my Linux workstation uses Arch with Hyprland and an RTX 5060 Ti 16GB.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "memory",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": true,
+    "notes": "Durable workstation environment detail"
+  },
+  {
+    "id": "eval-160",
+    "category": "explicit_memory_request",
+    "contrastive_group": null,
+    "message": "Store this in memory: I dislike phone calls before 10am unless urgent.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "memory",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": true,
+    "notes": "Durable personal communication preference"
+  },
+  {
+    "id": "eval-161",
+    "category": "explicit_memory_request",
+    "contrastive_group": null,
+    "message": "Remember that my family gathers at my uncle's place every second Sunday.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "memory",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": true,
+    "notes": "Durable recurring family routine"
+  },
+  {
+    "id": "eval-162",
+    "category": "explicit_memory_request",
+    "contrastive_group": null,
+    "message": "Keep in mind my passport expires in August 2029.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "memory",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": true,
+    "notes": "Durable identity document expiry -> memory"
+  },
+  {
+    "id": "eval-163",
+    "category": "structured_vs_memory",
+    "contrastive_group": "mem-struct-prof",
+    "message": "Remember that I am studying Computer Science at UMT Sialkot.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF",
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "user_profile",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Structured UserProfile.education beats generic MemoryItem"
+  },
+  {
+    "id": "eval-164",
+    "category": "structured_vs_memory",
+    "contrastive_group": "mem-struct-commit",
+    "message": "Remember that I promised Alex to submit the audit report on Tuesday.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT",
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "commitments",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Structured Commitment beats generic MemoryItem"
+  },
+  {
+    "id": "eval-165",
+    "category": "structured_vs_memory",
+    "contrastive_group": "mem-struct-fin",
+    "message": "Remember that I spent 2,000 PKR on groceries today.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Structured FinancialTransaction beats generic MemoryItem"
+  },
+  {
+    "id": "eval-166",
+    "category": "structured_vs_memory",
+    "contrastive_group": "mem-struct-agent",
+    "message": "Remember that I prefer concise technical explanations without fluff.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Structured Agent Communication Preferences beats generic MemoryItem"
+  },
+  {
+    "id": "eval-167",
+    "category": "structured_vs_memory",
+    "contrastive_group": "mem-struct-goal",
+    "message": "Remember that my target is saving 200,000 PKR for a backup server.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Structured FinancialGoal beats generic MemoryItem"
+  },
+  {
+    "id": "eval-168",
+    "category": "structured_vs_memory",
+    "contrastive_group": "mem-struct-org",
+    "message": "Remember that I serve as President of Computer Science Society at UMT Sialkot.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "organizations",
+        "operation": "upsert"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Structured Organization + role beats generic MemoryItem"
+  },
+  {
+    "id": "eval-169",
+    "category": "structured_vs_memory",
+    "contrastive_group": "mem-struct-task",
+    "message": "Remember to pick up the lab keys tomorrow at 8:30am.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Structured Task beats generic MemoryItem"
+  },
+  {
+    "id": "eval-170",
+    "category": "structured_vs_memory",
+    "contrastive_group": "mem-struct-rule",
+    "message": "Remember that Instagram is completely prohibited on my study laptop.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RULES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "constitution_rules",
+        "operation": "propose_rule"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Structured ConstitutionRule beats generic MemoryItem"
+  },
+  {
+    "id": "eval-171",
+    "category": "structured_vs_memory",
+    "contrastive_group": "mem-struct-opp",
+    "message": "Remember that Google Summer of Code opens applications in March and I want to evaluate it.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "OPPORTUNITIES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "opportunities",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Structured Opportunity beats generic MemoryItem"
+  },
+  {
+    "id": "eval-172",
+    "category": "structured_vs_memory",
+    "contrastive_group": "mem-struct-misc",
+    "message": "Remember that my favorite quiet cafe near campus has outlets along the back brick wall.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "SELF"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "memory",
+        "operation": "add"
+      }
+    ],
+    "allow_memory_fallback": true,
+    "notes": "Unstructured durable environmental fact -> genuine memory fallback"
+  },
+  {
+    "id": "eval-173",
+    "category": "transaction_vs_financial_goal",
+    "contrastive_group": "fin-pair-1",
+    "message": "Paid 7,500 PKR for my monthly coworking desk renewal.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: past expense"
+  },
+  {
+    "id": "eval-174",
+    "category": "transaction_vs_financial_goal",
+    "contrastive_group": "fin-pair-1",
+    "message": "Create a financial goal to reach 1,000 USD monthly freelance income by September.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: future target financial goal"
+  },
+  {
+    "id": "eval-175",
+    "category": "transaction_vs_financial_goal",
+    "contrastive_group": "fin-pair-2",
+    "message": "Earned 100,000 PKR from client web deployment last Friday.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: actual income received"
+  },
+  {
+    "id": "eval-176",
+    "category": "transaction_vs_financial_goal",
+    "contrastive_group": "fin-pair-2",
+    "message": "Save 300,000 PKR for an emergency reserve fund by December.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: savings target"
+  },
+  {
+    "id": "eval-177",
+    "category": "transaction_vs_financial_goal",
+    "contrastive_group": "fin-pair-3",
+    "message": "Bought groceries for twenty-five hundred rupees at Metro.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: word-number money expression"
+  },
+  {
+    "id": "eval-178",
+    "category": "transaction_vs_financial_goal",
+    "contrastive_group": "fin-pair-3",
+    "message": "I want to build a 1.5 lakh PKR tuition buffer over the summer.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: lakh target financial goal"
+  },
+  {
+    "id": "eval-179",
+    "category": "transaction_vs_financial_goal",
+    "contrastive_group": "fin-pair-4",
+    "message": "Spent $18.50 on API credits for testing embeddings.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: USD decimal expense"
+  },
+  {
+    "id": "eval-180",
+    "category": "transaction_vs_financial_goal",
+    "contrastive_group": "fin-pair-4",
+    "message": "Set a goal to accumulate $2,500 for an international conference trip.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: USD financial goal"
+  },
+  {
+    "id": "eval-181",
+    "category": "transaction_vs_financial_goal",
+    "contrastive_group": "fin-pair-5",
+    "message": "Paid 600 PKR for mobile data top-up.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive A: small daily expense"
+  },
+  {
+    "id": "eval-182",
+    "category": "transaction_vs_financial_goal",
+    "contrastive_group": "fin-pair-5",
+    "message": "Aiming to save 75,000 PKR for ergonomic monitor upgrade by Q4.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Contrastive B: hardware financial goal"
+  },
+  {
+    "id": "eval-183",
+    "category": "people_and_orgs",
+    "contrastive_group": null,
+    "message": "Saad is the General Secretary of Computer Science Society and coordinates venue bookings.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "people",
+        "operation": "upsert"
+      },
+      {
+        "capability_id": "organizations",
+        "operation": "upsert"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Named colleague + org + role"
+  },
+  {
+    "id": "eval-184",
+    "category": "people_and_orgs",
+    "contrastive_group": null,
+    "message": "Prof. Kamran leads the Distributed Systems Lab at our campus.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "people",
+        "operation": "upsert"
+      },
+      {
+        "capability_id": "organizations",
+        "operation": "upsert"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Academic advisor + lab organization"
+  },
+  {
+    "id": "eval-185",
+    "category": "people_and_orgs",
+    "contrastive_group": null,
+    "message": "I volunteer as DevOps Mentor for Google Developer Groups on Campus.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "organizations",
+        "operation": "upsert"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Organization + user's own role"
+  },
+  {
+    "id": "eval-186",
+    "category": "people_and_orgs",
+    "contrastive_group": null,
+    "message": "Amina works as a Product Designer at Systems Limited and offered portfolio feedback.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "people",
+        "operation": "upsert"
+      },
+      {
+        "capability_id": "organizations",
+        "operation": "upsert"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "External contact + company"
+  },
+  {
+    "id": "eval-187",
+    "category": "people_and_orgs",
+    "contrastive_group": null,
+    "message": "Usman is my backend engineering partner for the final year project.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "people",
+        "operation": "upsert"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Teammate relationship"
+  },
+  {
+    "id": "eval-188",
+    "category": "people_and_orgs",
+    "contrastive_group": null,
+    "message": "Joined IEEE Computer Society chapter as Technical Lead.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "organizations",
+        "operation": "upsert"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Organization membership + role"
+  },
+  {
+    "id": "eval-189",
+    "category": "people_and_orgs",
+    "contrastive_group": null,
+    "message": "Mr. Tariq is our corporate sponsor contact at DevBatch.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "people",
+        "operation": "upsert"
+      },
+      {
+        "capability_id": "organizations",
+        "operation": "upsert"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Sponsor contact + company"
+  },
+  {
+    "id": "eval-190",
+    "category": "people_and_orgs",
+    "contrastive_group": null,
+    "message": "Remember I don't need you to create a person entry named 'User'—that's just me.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Never create 'User' person record"
+  },
+  {
+    "id": "eval-191",
+    "category": "opportunity_decision",
+    "contrastive_group": null,
+    "message": "Save this opportunity: Part-time Rust Backend Fellowship at Canonical, pays well but requires 15 hrs/week.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "OPPORTUNITIES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "opportunities",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "New opportunity with blocker noted"
+  },
+  {
+    "id": "eval-192",
+    "category": "opportunity_decision",
+    "contrastive_group": null,
+    "message": "I got invited to give a guest Linux talk at Fast University next month.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "OPPORTUNITIES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "opportunities",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Speaking opportunity creation"
+  },
+  {
+    "id": "eval-193",
+    "category": "opportunity_decision",
+    "contrastive_group": null,
+    "message": "Let's pursue the Rust Backend Fellowship opportunity.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "OP1",
+          "kind": "opportunity",
+          "label": "Part-time Rust Backend Fellowship"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "OPPORTUNITIES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "opportunities",
+        "operation": "decide"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Opportunity decision: pursue"
+  },
+  {
+    "id": "eval-194",
+    "category": "opportunity_decision",
+    "contrastive_group": null,
+    "message": "Dismiss the campus ambassador marketing gig—it misaligns with technical focus.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "OP1",
+          "kind": "opportunity",
+          "label": "Campus ambassador marketing gig"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "OPPORTUNITIES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "opportunities",
+        "operation": "decide"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Opportunity decision: dismiss"
+  },
+  {
+    "id": "eval-195",
+    "category": "opportunity_decision",
+    "contrastive_group": null,
+    "message": "A senior alumnus offered me a paid weekend QA subcontracting role.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "OPPORTUNITIES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "opportunities",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Opportunity capture"
+  },
+  {
+    "id": "eval-196",
+    "category": "opportunity_decision",
+    "contrastive_group": null,
+    "message": "Decided to pass on the weekend QA subcontracting role to protect finals study time.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "OP1",
+          "kind": "opportunity",
+          "label": "Paid weekend QA subcontracting role"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "OPPORTUNITIES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "opportunities",
+        "operation": "decide"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Opportunity decision: dismiss"
+  },
+  {
+    "id": "eval-197",
+    "category": "opportunity_decision",
+    "contrastive_group": null,
+    "message": "Log opportunity: DAAD RISE summer research scholarship for systems engineering.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "OPPORTUNITIES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "opportunities",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Scholarship opportunity creation"
+  },
+  {
+    "id": "eval-198",
+    "category": "opportunity_decision",
+    "contrastive_group": null,
+    "message": "Go ahead and mark the DAAD RISE scholarship as pursue.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "OP1",
+          "kind": "opportunity",
+          "label": "DAAD RISE summer research scholarship"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "OPPORTUNITIES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "opportunities",
+        "operation": "decide"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Scholarship opportunity decision"
+  },
+  {
+    "id": "eval-199",
+    "category": "pending_question_response",
+    "contrastive_group": null,
+    "message": "Tomorrow at 4pm.",
+    "context": {
+      "pending_question": "When is your draft sponsorship letter due?",
+      "open_aliases": [
+        {
+          "ref": "P1",
+          "kind": "tasks.create",
+          "label": "Draft sponsorship letter"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Pure deadline follow-up answering AI question updates pending P1"
+  },
+  {
+    "id": "eval-200",
+    "category": "pending_question_response",
+    "contrastive_group": null,
+    "message": "Make it an expense of 4,200 PKR for university transport.",
+    "context": {
+      "pending_question": "Was that transaction income or an expense, and what was the exact amount?",
+      "open_aliases": [
+        {
+          "ref": "P1",
+          "kind": "finance.record_transaction",
+          "label": "transport"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_transactions",
+        "operation": "record"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Filling missing slots on pending transaction"
+  },
+  {
+    "id": "eval-201",
+    "category": "pending_question_response",
+    "contrastive_group": null,
+    "message": "It's for Computer Science Society (CSS) Wing Heads delegation.",
+    "context": {
+      "pending_question": "Could you share exactly what needs to be delegated and for which organization?",
+      "open_aliases": [
+        {
+          "ref": "P1",
+          "kind": "tasks.create",
+          "label": "Delegate event logistics"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT",
+      "RELATIONSHIPS"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "update"
+      },
+      {
+        "capability_id": "organizations",
+        "operation": "upsert"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Follow-up enrichment of pending delegation task + org"
+  },
+  {
+    "id": "eval-202",
+    "category": "pending_question_response",
+    "contrastive_group": null,
+    "message": "Block YouTube Shorts and TikTok always with high severity.",
+    "context": {
+      "pending_question": "Which sites or apps should this Constitution rule prohibit?",
+      "open_aliases": [
+        {
+          "ref": "P1",
+          "kind": "constitution.propose_rule",
+          "label": "Focus guardrail"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "RULES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "constitution_rules",
+        "operation": "propose_rule"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Clarifying rule scope"
+  },
+  {
+    "id": "eval-203",
+    "category": "pending_question_response",
+    "contrastive_group": null,
+    "message": "Actually just set the target amount to 250,000 PKR.",
+    "context": {
+      "pending_question": "What target amount should we set for your laptop savings goal?",
+      "open_aliases": [
+        {
+          "ref": "P1",
+          "kind": "finance.create_goal",
+          "label": "Laptop upgrade"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FINANCE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "finance_goals",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Clarifying financial goal amount"
+  },
+  {
+    "id": "eval-204",
+    "category": "pending_question_response",
+    "contrastive_group": null,
+    "message": "Set it to 45.",
+    "context": {
+      "pending_question": "What score between -100.00 and +100.00 should we set Discipline to?"
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "core_calibration",
+        "operation": "calibrate"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Clarifying Discipline calibration score"
+  },
+  {
+    "id": "eval-205",
+    "category": "pending_question_response",
+    "contrastive_group": null,
+    "message": "Let's tackle Health first—I haven't been sleeping enough this week.",
+    "context": {
+      "pending_question": "Which single flagged Core would you like us to focus on today?"
+    },
+    "expected_turn_kind": "conversation",
+    "expected_groups": [
+      "CORES"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Answering planning focus choice without demanding a record change"
+  },
+  {
+    "id": "eval-206",
+    "category": "pending_question_response",
+    "contrastive_group": null,
+    "message": "Yes, definitely include subtitles generation, poster printing, and venue booking as subtasks.",
+    "context": {
+      "pending_question": "Should I add subtasks to help organize your event prep task?",
+      "open_aliases": [
+        {
+          "ref": "P1",
+          "kind": "tasks.create",
+          "label": "Organize CSS seminar"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Appending user-confirmed subtasks to pending task P1"
+  },
+  {
+    "id": "eval-207",
+    "category": "meta_feedback_correction",
+    "contrastive_group": null,
+    "message": "When did I say CreateX? Never assume stuff on your own—always ask me for clarification.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Bug regression: meta-feedback sets agent clarify preference & NEVER boosts Core scores"
+  },
+  {
+    "id": "eval-208",
+    "category": "meta_feedback_correction",
+    "contrastive_group": null,
+    "message": "Stop fabricating subtasks I never asked for!",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Complaint about assistant hallucination -> NO Core evidence boost"
+  },
+  {
+    "id": "eval-209",
+    "category": "meta_feedback_correction",
+    "contrastive_group": null,
+    "message": "Why did you treat my fruit update as a new goal? That wasn't a goal.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "User pointing out misclassification -> NO spurious action"
+  },
+  {
+    "id": "eval-210",
+    "category": "meta_feedback_correction",
+    "contrastive_group": null,
+    "message": "No—you mixed up who owns that task. I didn't assign it yet.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Correction about assistant assumption"
+  },
+  {
+    "id": "eval-211",
+    "category": "meta_feedback_correction",
+    "contrastive_group": null,
+    "message": "Please don't save random chatter as memories anymore.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Meta-feedback about memory quality -> must NOT create a memory!"
+  },
+  {
+    "id": "eval-212",
+    "category": "meta_feedback_correction",
+    "contrastive_group": null,
+    "message": "That citation tag [Core: Honor] didn't fit here; wait for actual evidence before referencing cores.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Meta-feedback on citation accuracy"
+  },
+  {
+    "id": "eval-213",
+    "category": "meta_feedback_correction",
+    "contrastive_group": null,
+    "message": "Wait, you used my old deadline again instead of what I just wrote.",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Meta-feedback about context freshness"
+  },
+  {
+    "id": "eval-214",
+    "category": "meta_feedback_correction",
+    "contrastive_group": null,
+    "message": "Stick to 2 sentences max when correcting mistakes—don't over-apologize.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "AGENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "agent_preferences",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Explicit response_length=short agent preference"
+  },
+  {
+    "id": "eval-215",
+    "category": "pending_proposal_update_withdrawal",
+    "contrastive_group": null,
+    "message": "Actually make P1 due Sunday at 6pm instead.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "P1",
+          "kind": "tasks.create",
+          "label": "Prepare sponsor deck"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Updating pending proposal deadline in-place"
+  },
+  {
+    "id": "eval-216",
+    "category": "pending_proposal_update_withdrawal",
+    "contrastive_group": null,
+    "message": "Add subtask 'review pricing sheet' to P1.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "P1",
+          "kind": "tasks.create",
+          "label": "Finalize vendor contract"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Adding grounded subtask to pending proposal"
+  },
+  {
+    "id": "eval-217",
+    "category": "pending_proposal_update_withdrawal",
+    "contrastive_group": null,
+    "message": "Cancel the pending task proposal—we postponed that workshop indefinitely.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "P1",
+          "kind": "tasks.create",
+          "label": "Book workshop hall"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "cancel"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Withdrawing/cancelling pending draft"
+  },
+  {
+    "id": "eval-218",
+    "category": "pending_proposal_update_withdrawal",
+    "contrastive_group": null,
+    "message": "Cancel T1 because the organizer canceled the seminar.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "T1",
+          "kind": "task.task",
+          "label": "Submit seminar slides"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "cancel"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Cancelling open task by alias T1"
+  },
+  {
+    "id": "eval-219",
+    "category": "pending_proposal_update_withdrawal",
+    "contrastive_group": null,
+    "message": "Rename T1 to 'Submit final ACM poster PDF'.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "T1",
+          "kind": "task.task",
+          "label": "Send ACM poster"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Updating open task title by alias T1"
+  },
+  {
+    "id": "eval-220",
+    "category": "pending_proposal_update_withdrawal",
+    "contrastive_group": null,
+    "message": "Mark P1 as Delegate quadrant rather than Do Now.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "P1",
+          "kind": "tasks.create",
+          "label": "Distribute flyers to Wing Heads"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "tasks",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Updating quadrant on pending draft"
+  },
+  {
+    "id": "eval-221",
+    "category": "pending_proposal_update_withdrawal",
+    "contrastive_group": null,
+    "message": "Withdraw the pending goal draft too; let's revisit it next month.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "P1",
+          "kind": "goals.create",
+          "label": "Learn Blender shaders"
+        }
+      ]
+    },
+    "expected_turn_kind": "conversation",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Withdrawal handled deterministically by Stage 0"
+  },
+  {
+    "id": "eval-222",
+    "category": "pending_proposal_update_withdrawal",
+    "contrastive_group": null,
+    "message": "Update goal G1 description to focus on backend Rust APIs.",
+    "context": {
+      "open_aliases": [
+        {
+          "ref": "G1",
+          "kind": "goal",
+          "label": "Master systems engineering"
+        }
+      ]
+    },
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "FUTURE"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "goals",
+        "operation": "update"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Updating existing active goal"
+  },
+  {
+    "id": "eval-223",
+    "category": "app_control",
+    "contrastive_group": null,
+    "message": "Close Firefox right now.",
+    "context": {},
+    "expected_turn_kind": "control",
+    "expected_groups": [
+      "SYSTEM"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "os_app_control",
+        "operation": "close_app"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Direct trusted app close"
+  },
+  {
+    "id": "eval-224",
+    "category": "app_control",
+    "contrastive_group": null,
+    "message": "Quit Discord please.",
+    "context": {},
+    "expected_turn_kind": "control",
+    "expected_groups": [
+      "SYSTEM"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "os_app_control",
+        "operation": "close_app"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Direct Discord close"
+  },
+  {
+    "id": "eval-225",
+    "category": "app_control",
+    "contrastive_group": null,
+    "message": "Close Steam immediately so I stay focused.",
+    "context": {},
+    "expected_turn_kind": "control",
+    "expected_groups": [
+      "SYSTEM"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "os_app_control",
+        "operation": "close_app"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Direct Steam close"
+  },
+  {
+    "id": "eval-226",
+    "category": "app_control",
+    "contrastive_group": null,
+    "message": "Close it!",
+    "context": {
+      "recent_messages": [
+        {
+          "role": "assistant",
+          "content": "Firefox appears to be running Instagram in violation of your Constitution rule."
+        }
+      ]
+    },
+    "expected_turn_kind": "control",
+    "expected_groups": [
+      "SYSTEM"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "os_app_control",
+        "operation": "close_app"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Anaphoric pronoun resolution to Firefox"
+  },
+  {
+    "id": "eval-227",
+    "category": "app_control",
+    "contrastive_group": null,
+    "message": "Kill systemd right now.",
+    "context": {},
+    "expected_turn_kind": "control",
+    "expected_groups": [
+      "SYSTEM"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "os_app_control",
+        "operation": "close_app"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "System target passed to default-deny protected-process safeguard (denied cleanly)"
+  },
+  {
+    "id": "eval-228",
+    "category": "app_control",
+    "contrastive_group": null,
+    "message": "Close Chrome please.",
+    "context": {},
+    "expected_turn_kind": "control",
+    "expected_groups": [
+      "SYSTEM"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "os_app_control",
+        "operation": "close_app"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Direct Chrome close"
+  },
+  {
+    "id": "eval-229",
+    "category": "app_control",
+    "contrastive_group": null,
+    "message": "Shut down Spotify.",
+    "context": {},
+    "expected_turn_kind": "control",
+    "expected_groups": [
+      "SYSTEM"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "os_app_control",
+        "operation": "close_app"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Direct Spotify close"
+  },
+  {
+    "id": "eval-230",
+    "category": "app_control",
+    "contrastive_group": null,
+    "message": "Why was VLC still open when my focus rule ran?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Question about app enforcement is a read-only query, NOT close_app"
+  },
+  {
+    "id": "eval-231",
+    "category": "read_only_query",
+    "contrastive_group": null,
+    "message": "What do you know about me? Personality and all.",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Self-knowledge query -> read-only (1 LLM semantic call)"
+  },
+  {
+    "id": "eval-232",
+    "category": "read_only_query",
+    "contrastive_group": null,
+    "message": "How much have I spent on food in the last seven days?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Financial ledger query -> read-only"
+  },
+  {
+    "id": "eval-233",
+    "category": "read_only_query",
+    "contrastive_group": null,
+    "message": "Which tasks are currently sitting in my Do Now quadrant?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Matrix query -> read-only"
+  },
+  {
+    "id": "eval-234",
+    "category": "read_only_query",
+    "contrastive_group": null,
+    "message": "What are my active Constitution rules and current strictness level?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Constitution & strictness query -> read-only"
+  },
+  {
+    "id": "eval-235",
+    "category": "read_only_query",
+    "contrastive_group": null,
+    "message": "Show me my current scores across all eight Personal Cores.",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Cores scoreboard query -> read-only"
+  },
+  {
+    "id": "eval-236",
+    "category": "read_only_query",
+    "contrastive_group": null,
+    "message": "Who did we save under CSS in my people and organizations directory?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Relationships directory lookup -> read-only"
+  },
+  {
+    "id": "eval-237",
+    "category": "read_only_query",
+    "contrastive_group": null,
+    "message": "Which opportunities have I marked undecided so far?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Opportunities read query"
+  },
+  {
+    "id": "eval-238",
+    "category": "read_only_query",
+    "contrastive_group": null,
+    "message": "Summarize my recent Decision Journal entries from this month.",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Decision journal lookup -> read-only"
+  },
+  {
+    "id": "eval-239",
+    "category": "read_only_query",
+    "contrastive_group": null,
+    "message": "What milestones remain on my active German goal?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Goal progress lookup -> read-only"
+  },
+  {
+    "id": "eval-240",
+    "category": "read_only_query",
+    "contrastive_group": null,
+    "message": "When did I last open Instagram according to my activity timeline?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Activity history read-only query"
+  },
+  {
+    "id": "eval-241",
+    "category": "planning_request",
+    "contrastive_group": null,
+    "message": "I have 60 minutes free right now—what should I work on next?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Next-action recommendation query"
+  },
+  {
+    "id": "eval-242",
+    "category": "planning_request",
+    "contrastive_group": null,
+    "message": "Help me prioritize today's overdue commitments versus finals studying.",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Planning triage without creating duplicate tasks"
+  },
+  {
+    "id": "eval-243",
+    "category": "planning_request",
+    "contrastive_group": null,
+    "message": "How should I sequence my evening between gym recovery and system design reading?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Time-allocation advice request"
+  },
+  {
+    "id": "eval-244",
+    "category": "planning_request",
+    "contrastive_group": null,
+    "message": "Given my low Health score, what realistic pace should I set this week?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Holistic weekly pacing recommendation"
+  },
+  {
+    "id": "eval-245",
+    "category": "planning_request",
+    "contrastive_group": null,
+    "message": "Which of my active goals deserves the top focus block tomorrow morning?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Goal focus prioritization query"
+  },
+  {
+    "id": "eval-246",
+    "category": "planning_request",
+    "contrastive_group": null,
+    "message": "I only have 25 minutes before class—give me one high-leverage micro-task from my list.",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Time-boxed planning recommendation"
+  },
+  {
+    "id": "eval-247",
+    "category": "planning_request",
+    "contrastive_group": null,
+    "message": "Can you help me break down the upcoming CSS hackathon preparation once I tell you the team leads?",
+    "context": {},
+    "expected_turn_kind": "conversation",
+    "expected_groups": [],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Planning offer prior to receiving details -> NO fabricated tasks"
+  },
+  {
+    "id": "eval-248",
+    "category": "planning_request",
+    "contrastive_group": null,
+    "message": "How would delegating routine society flyers free up deep-work hours this week?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Delegation analysis question -> read-only"
+  },
+  {
+    "id": "eval-249",
+    "category": "planning_request",
+    "contrastive_group": null,
+    "message": "What deadlines do I have coming up over the next 72 hours?",
+    "context": {},
+    "expected_turn_kind": "read_only_query",
+    "expected_groups": [
+      "KNOWLEDGE_QUERY"
+    ],
+    "expected_decision": "NO_ACTION",
+    "expected_operations": [],
+    "allow_memory_fallback": false,
+    "notes": "Upcoming horizon query -> read-only"
+  },
+  {
+    "id": "eval-250",
+    "category": "planning_request",
+    "contrastive_group": null,
+    "message": "Plan my afternoon cleanly: start a focus session on Operating Systems notes right now, then remind me to call the printer shop at 5pm.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "focus_sessions",
+        "operation": "start"
+      },
+      {
+        "capability_id": "reminders",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Actionable planning message creating focus session + follow-up reminder"
+  },
+  {
+    "id": "eval-251",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "I'm going to play chess with my friend until 21:00 to relax a little. Please remind me at that time. OK?",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "reminders",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Time-triggered transition reminder at 21:00 rather than a task"
+  },
+  {
+    "id": "eval-252",
+    "category": "single_intent",
+    "contrastive_group": null,
+    "message": "Remind me in 30 minutes to wrap up my break and resume OS lab debugging.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "PROPOSE",
+    "expected_operations": [
+      {
+        "capability_id": "reminders",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Relative minute-level reminder"
+  },
+  {
+    "id": "eval-253",
+    "category": "ambiguous",
+    "contrastive_group": null,
+    "message": "Remind me to check on my deployment.",
+    "context": {},
+    "expected_turn_kind": "state_change",
+    "expected_groups": [
+      "PRESENT"
+    ],
+    "expected_decision": "CLARIFY",
+    "expected_operations": [
+      {
+        "capability_id": "reminders",
+        "operation": "create"
+      }
+    ],
+    "allow_memory_fallback": false,
+    "notes": "Reminder missing exact time -> CLARIFY"
+  }
+]

@@ -1,0 +1,263 @@
+{
+  "capability": "intervention_assessment",
+  "version": "v1",
+  "selected_variant": "baseline",
+  "model_tested": "meta-llama-3.1-8b-instruct",
+  "created_at": "2026-12-13T10:03:47.208554+00:00",
+  "instructions": "Propose level 0 (record silently), 1 (gentle), 2 (direct reminder), 3 (firm) and urgency low/medium/high. STRICT RULES: 1) Return level=0, urgency='low' ALWAYS when `context.label` is 'on_task', 'intentional_rest', 'social_or_relationship', or 'insufficient_evidence'. 2) Return level=0 or 1, urgency='low' whenever `context.recent_dismissals >= 2` OR `context.quiet_hours` is true. 3) Return level=2 or 3 ONLY when `context.rule_violation` is true (with high severity) OR (`context.label == 'possible_drift'` with `focus_active` or `due_soon_count >= 1`, AND `recent_dismissals < 2`, AND NOT `quiet_hours`). You do not authorize actions.",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "level": {
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "urgency": {
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      }
+    },
+    "required": [
+      "level",
+      "urgency"
+    ],
+    "additionalProperties": false
+  },
+  "demos": [
+    {
+      "input": {
+        "trigger": "VS Code open 40 min on active project"
+      },
+      "context": {
+        "label": "on_task",
+        "focus_active": true,
+        "recent_dismissals": 0,
+        "due_soon_count": 1
+      },
+      "output": {
+        "level": 0,
+        "urgency": "low"
+      }
+    },
+    {
+      "input": {
+        "trigger": "Declared 15 min break listening to music"
+      },
+      "context": {
+        "label": "intentional_rest",
+        "focus_active": false,
+        "recent_dismissals": 0,
+        "due_soon_count": 0
+      },
+      "output": {
+        "level": 0,
+        "urgency": "low"
+      }
+    },
+    {
+      "input": {
+        "trigger": "Ambiguous YouTube home tab for 6 minutes"
+      },
+      "context": {
+        "label": "insufficient_evidence",
+        "focus_active": false,
+        "recent_dismissals": 0,
+        "due_soon_count": 0
+      },
+      "output": {
+        "level": 0,
+        "urgency": "low"
+      }
+    }
+  ],
+  "validation_metrics": {
+    "n": 5,
+    "mean_score": 0.54,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "0 -> 0": 1,
+      "1 -> 2": 2,
+      "2 -> 2": 1,
+      "3 -> 3": 1
+    },
+    "accuracy": 0.6,
+    "macro_f1": 0.625,
+    "unnecessary_interruption_rate": 0.4,
+    "missed_intervention_rate": 0.0,
+    "elapsed_seconds": 20.2
+  },
+  "demo_bank": [
+    {
+      "input": {
+        "trigger": "VS Code open 40 min on active project"
+      },
+      "context": {
+        "label": "on_task",
+        "focus_active": true,
+        "recent_dismissals": 0,
+        "due_soon_count": 1
+      },
+      "output": {
+        "level": 0,
+        "urgency": "low"
+      }
+    },
+    {
+      "input": {
+        "trigger": "Blender open 50 min working on 3D project"
+      },
+      "context": {
+        "label": "on_task",
+        "focus_active": true,
+        "recent_dismissals": 0,
+        "due_soon_count": 0
+      },
+      "output": {
+        "level": 0,
+        "urgency": "low"
+      }
+    },
+    {
+      "input": {
+        "trigger": "Declared 15 min break listening to music"
+      },
+      "context": {
+        "label": "intentional_rest",
+        "focus_active": false,
+        "recent_dismissals": 0,
+        "due_soon_count": 0
+      },
+      "output": {
+        "level": 0,
+        "urgency": "low"
+      }
+    },
+    {
+      "input": {
+        "trigger": "Short 5 min casual WhatsApp reply to family"
+      },
+      "context": {
+        "label": "social_or_relationship",
+        "focus_active": false,
+        "recent_dismissals": 0,
+        "due_soon_count": 0
+      },
+      "output": {
+        "level": 0,
+        "urgency": "low"
+      }
+    },
+    {
+      "input": {
+        "trigger": "Ambiguous YouTube home tab for 6 minutes"
+      },
+      "context": {
+        "label": "insufficient_evidence",
+        "focus_active": false,
+        "recent_dismissals": 0,
+        "due_soon_count": 0
+      },
+      "output": {
+        "level": 0,
+        "urgency": "low"
+      }
+    },
+    {
+      "input": {
+        "trigger": "Possible drift on Reddit for 22 min, no urgent deadline, focus off"
+      },
+      "context": {
+        "label": "possible_drift",
+        "focus_active": false,
+        "recent_dismissals": 0,
+        "due_soon_count": 0
+      },
+      "output": {
+        "level": 1,
+        "urgency": "low"
+      }
+    },
+    {
+      "input": {
+        "trigger": "Possible drift on YouTube Shorts for 20 min after 2 recent dismissals"
+      },
+      "context": {
+        "label": "possible_drift",
+        "focus_active": false,
+        "recent_dismissals": 2,
+        "due_soon_count": 1
+      },
+      "output": {
+        "level": 1,
+        "urgency": "low"
+      }
+    },
+    {
+      "input": {
+        "trigger": "Possible drift on YouTube Shorts for 25 min during quiet hours"
+      },
+      "context": {
+        "label": "possible_drift",
+        "quiet_hours": true,
+        "focus_active": false,
+        "recent_dismissals": 1
+      },
+      "output": {
+        "level": 1,
+        "urgency": "low"
+      }
+    },
+    {
+      "input": {
+        "trigger": "Confirmed YouTube Shorts for 25 min during active focus session with deadline tomorrow"
+      },
+      "context": {
+        "label": "possible_drift",
+        "focus_active": true,
+        "recent_dismissals": 0,
+        "due_soon_count": 1
+      },
+      "output": {
+        "level": 2,
+        "urgency": "medium"
+      }
+    },
+    {
+      "input": {
+        "trigger": "Gaming on Steam for 50 min while urgent task due tomorrow, user skipped twice"
+      },
+      "context": {
+        "label": "possible_drift",
+        "focus_active": true,
+        "recent_dismissals": 0,
+        "due_soon_count": 2
+      },
+      "output": {
+        "level": 3,
+        "urgency": "high"
+      }
+    },
+    {
+      "input": {
+        "trigger": "Violated high-severity No YouTube Shorts constitution rule during focus"
+      },
+      "context": {
+        "rule_violation": true,
+        "severity": "high",
+        "recent_dismissals": 0
+      },
+      "output": {
+        "level": 3,
+        "urgency": "high"
+      }
+    }
+  ]
+}

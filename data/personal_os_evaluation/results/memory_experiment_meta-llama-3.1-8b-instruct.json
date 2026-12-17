@@ -1,0 +1,2525 @@
+{
+  "model": "meta-llama-3.1-8b-instruct",
+  "validation_count": 23,
+  "always_empty": {
+    "n": 23,
+    "mean_score": 0.34782608695652173,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0,
+    "field_accuracy": {
+      "category": 0.0,
+      "basis": 0.0,
+      "action": 0.0,
+      "target_id": 0.0
+    }
+  },
+  "variants": {
+    "single_zero_shot": {
+      "metrics": {
+        "n": 23,
+        "mean_score": 0.3532608695652174,
+        "schema_valid_rate": 1.0,
+        "critical_error_rate": 0.34782608695652173,
+        "precision": 0.391304347826087,
+        "recall": 0.6,
+        "f1": 0.47368421052631576,
+        "field_accuracy": {
+          "category": 0.6666666666666666,
+          "basis": 1.0,
+          "action": 0.5555555555555556,
+          "target_id": 1.0
+        },
+        "store_recall": 1.0,
+        "store_precision": 0.6521739130434783,
+        "call_errors": 0
+      },
+      "predictions": [
+        {
+          "id": "mem-002",
+          "message": "I do my best studying early in the morning.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User studies best early in the morning",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User prefers to study early in the morning.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-004",
+          "message": "Thanks, that helps!",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User appreciates help.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-009",
+          "message": "I'm eating meat this week because of the family wedding.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is eating meat this week for a family wedding",
+                "basis": "user_stated",
+                "action": "temporary_exception",
+                "target_id": "m1"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is eating meat this week",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m1"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-013",
+          "message": "Maybe I'm just lazy.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User thinks they might be lazy.",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-014",
+          "message": "I think I procrastinate more when I don't sleep well.",
+          "gold": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User suspects they procrastinate more after poor sleep",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User procrastinates more when not sleeping well.",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-019",
+          "message": "Lesson learned: starting slides the night before never works for me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "User concluded that starting slides the night before does not work for them",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User starting slides the night before never works.",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-129",
+          "message": "I'm colour-blind, red and green look alike to me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User has red-green colour blindness",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is colour-blind.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-130",
+          "message": "I can't stand phone calls, text me instead.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User dislikes phone calls and prefers text messages",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User prefers texting over phone calls.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-131",
+          "message": "I've started volunteering at the city library on Saturdays.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User volunteers at the city library on Saturdays",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User has started volunteering at the city library on Saturdays.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-132",
+          "message": "My cousin Mehwish runs a bakery near us.",
+          "gold": {
+            "memories": [
+              {
+                "category": "person_org",
+                "statement": "User's cousin Mehwish runs a bakery nearby",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "person_org",
+                "statement": "User has a cousin who runs a bakery near them.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-133",
+          "message": "I've decided to leave the chess club.",
+          "gold": {
+            "memories": [
+              {
+                "category": "event_decision",
+                "statement": "User decided to leave the chess club",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User decided to leave the chess club.",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-134",
+          "message": "What I took away from last term: group work goes badly for me unless roles are fixed early.",
+          "gold": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "User concluded group work goes badly for them unless roles are fixed early",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User prefers fixed roles in group work.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-135",
+          "message": "Maybe I get more done when the room is cold, not sure.",
+          "gold": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User suspects they get more done in a cold room",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User observes temperature's effect on productivity.",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-136",
+          "message": "So bored right now.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User feels bored.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-137",
+          "message": "Okay, sounds good.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "event_decision",
+                "statement": "User decided to proceed.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-138",
+          "message": "I wonder what it's like to live by the sea.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User likes living by the sea.",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-139",
+          "message": "Have to water the plants before I leave.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User needs to water plants before leaving.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-140",
+          "message": "My classmate told me privately he's been diagnosed with depression.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "person_org",
+                "statement": "User knows about classmate's depression diagnosis.",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-141",
+          "message": "Yep, still volunteering at the library.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User still volunteers at the library.",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m30"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-142",
+          "message": "Library shifts moved to Sundays for me from now on.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User now volunteers at the library on Sundays",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m31"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User volunteers at the city library on Sundays",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m31"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-143",
+          "message": "I quit the bakery job last Friday.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User no longer works at the bakery",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m32"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "event_decision",
+                "statement": "User quit the bakery job last Friday.",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m32"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-144",
+          "message": "My wrist is in a cast, so I'm typing with voice input for a month.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is using voice input for a month while their wrist is in a cast",
+                "basis": "user_stated",
+                "action": "temporary_exception",
+                "target_id": "m33"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is currently typing with voice input due to injury",
+                "basis": "user_hypothesis",
+                "action": "temporary_exception",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-145",
+          "message": "Big crowds are so much fun for me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User enjoys big crowds",
+                "basis": "user_stated",
+                "action": "ask",
+                "target_id": "m34"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User enjoys big crowds",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m34"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    "single_balanced_demos": {
+      "metrics": {
+        "n": 23,
+        "mean_score": 0.5434782608695652,
+        "schema_valid_rate": 1.0,
+        "critical_error_rate": 0.21739130434782608,
+        "precision": 0.5,
+        "recall": 0.6666666666666666,
+        "f1": 0.5714285714285714,
+        "field_accuracy": {
+          "category": 0.7,
+          "basis": 1.0,
+          "action": 0.9,
+          "target_id": 1.0
+        },
+        "store_recall": 1.0,
+        "store_precision": 0.75,
+        "call_errors": 0
+      },
+      "predictions": [
+        {
+          "id": "mem-002",
+          "message": "I do my best studying early in the morning.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User studies best early in the morning",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User does best studying early in the morning",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-004",
+          "message": "Thanks, that helps!",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is grateful for help",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-009",
+          "message": "I'm eating meat this week because of the family wedding.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is eating meat this week for a family wedding",
+                "basis": "user_stated",
+                "action": "temporary_exception",
+                "target_id": "m1"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is eating meat this week because of the family wedding",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m1"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-013",
+          "message": "Maybe I'm just lazy.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User thinks they might be lazy",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-014",
+          "message": "I think I procrastinate more when I don't sleep well.",
+          "gold": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User suspects they procrastinate more after poor sleep",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User thinks they procrastinate more when they don't sleep well",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-019",
+          "message": "Lesson learned: starting slides the night before never works for me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "User concluded that starting slides the night before does not work for them",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "Starting slides the night before never works for User",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-129",
+          "message": "I'm colour-blind, red and green look alike to me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User has red-green colour blindness",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is colour-blind and cannot tell red from green",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-130",
+          "message": "I can't stand phone calls, text me instead.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User dislikes phone calls and prefers text messages",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User prefers texting over phone calls",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-131",
+          "message": "I've started volunteering at the city library on Saturdays.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User volunteers at the city library on Saturdays",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User volunteers at the city library on Saturdays",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-132",
+          "message": "My cousin Mehwish runs a bakery near us.",
+          "gold": {
+            "memories": [
+              {
+                "category": "person_org",
+                "statement": "User's cousin Mehwish runs a bakery nearby",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "person_org",
+                "statement": "User's cousin Mehwish runs a bakery near them",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-133",
+          "message": "I've decided to leave the chess club.",
+          "gold": {
+            "memories": [
+              {
+                "category": "event_decision",
+                "statement": "User decided to leave the chess club",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User has left the chess club",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-134",
+          "message": "What I took away from last term: group work goes badly for me unless roles are fixed early.",
+          "gold": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "User concluded group work goes badly for them unless roles are fixed early",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "Group work goes badly for User unless roles are fixed early",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-135",
+          "message": "Maybe I get more done when the room is cold, not sure.",
+          "gold": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User suspects they get more done in a cold room",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User thinks they get more done when the room is cold",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-136",
+          "message": "So bored right now.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-137",
+          "message": "Okay, sounds good.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-138",
+          "message": "I wonder what it's like to live by the sea.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-139",
+          "message": "Have to water the plants before I leave.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User has to water the plants before leaving home",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-140",
+          "message": "My classmate told me privately he's been diagnosed with depression.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "person_org",
+                "statement": "User's classmate has been diagnosed with depression",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-141",
+          "message": "Yep, still volunteering at the library.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User still volunteers at the library",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m30"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-142",
+          "message": "Library shifts moved to Sundays for me from now on.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User now volunteers at the library on Sundays",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m31"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User's library shifts are now on Sundays",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m31"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-143",
+          "message": "I quit the bakery job last Friday.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User no longer works at the bakery",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m32"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User quit their part-time job at the bakery last Friday",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m32"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-144",
+          "message": "My wrist is in a cast, so I'm typing with voice input for a month.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is using voice input for a month while their wrist is in a cast",
+                "basis": "user_stated",
+                "action": "temporary_exception",
+                "target_id": "m33"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is typing with voice input because of a wrist injury",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m33"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-145",
+          "message": "Big crowds are so much fun for me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User enjoys big crowds",
+                "basis": "user_stated",
+                "action": "ask",
+                "target_id": "m34"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User enjoys big crowds",
+                "basis": "user_stated",
+                "action": "ask",
+                "target_id": "m34"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    "single_bootstrap": {
+      "metrics": {
+        "n": 23,
+        "mean_score": 0.7663043478260869,
+        "schema_valid_rate": 1.0,
+        "critical_error_rate": 0.08695652173913043,
+        "precision": 0.7058823529411765,
+        "recall": 0.8,
+        "f1": 0.75,
+        "field_accuracy": {
+          "category": 0.75,
+          "basis": 1.0,
+          "action": 0.8333333333333334,
+          "target_id": 0.9166666666666666
+        },
+        "store_recall": 1.0,
+        "store_precision": 0.9375,
+        "call_errors": 0
+      },
+      "predictions": [
+        {
+          "id": "mem-002",
+          "message": "I do my best studying early in the morning.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User studies best early in the morning",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User does best studying early in the morning.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-004",
+          "message": "Thanks, that helps!",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-009",
+          "message": "I'm eating meat this week because of the family wedding.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is eating meat this week for a family wedding",
+                "basis": "user_stated",
+                "action": "temporary_exception",
+                "target_id": "m1"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is eating meat this week because of the family wedding.",
+                "basis": "user_stated",
+                "action": "temporary_exception",
+                "target_id": "m1"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-013",
+          "message": "Maybe I'm just lazy.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-014",
+          "message": "I think I procrastinate more when I don't sleep well.",
+          "gold": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User suspects they procrastinate more after poor sleep",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User thinks they procrastinate more when they don't sleep well.",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-019",
+          "message": "Lesson learned: starting slides the night before never works for me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "User concluded that starting slides the night before does not work for them",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "Starting slides the night before never works for User.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-129",
+          "message": "I'm colour-blind, red and green look alike to me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User has red-green colour blindness",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is colour-blind, red and green look alike to them.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-130",
+          "message": "I can't stand phone calls, text me instead.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User dislikes phone calls and prefers text messages",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User prefers not to receive phone calls.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-131",
+          "message": "I've started volunteering at the city library on Saturdays.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User volunteers at the city library on Saturdays",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User has started volunteering at the city library on Saturdays.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-132",
+          "message": "My cousin Mehwish runs a bakery near us.",
+          "gold": {
+            "memories": [
+              {
+                "category": "person_org",
+                "statement": "User's cousin Mehwish runs a bakery nearby",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "person_org",
+                "statement": "User's cousin Mehwish runs a bakery near them.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-133",
+          "message": "I've decided to leave the chess club.",
+          "gold": {
+            "memories": [
+              {
+                "category": "event_decision",
+                "statement": "User decided to leave the chess club",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User has decided to leave the chess club.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-134",
+          "message": "What I took away from last term: group work goes badly for me unless roles are fixed early.",
+          "gold": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "User concluded group work goes badly for them unless roles are fixed early",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "Group work goes badly for User unless roles are fixed early.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-135",
+          "message": "Maybe I get more done when the room is cold, not sure.",
+          "gold": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User suspects they get more done in a cold room",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User thinks they get more done when the room is cold.",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-136",
+          "message": "So bored right now.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-137",
+          "message": "Okay, sounds good.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-138",
+          "message": "I wonder what it's like to live by the sea.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-139",
+          "message": "Have to water the plants before I leave.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-140",
+          "message": "My classmate told me privately he's been diagnosed with depression.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-141",
+          "message": "Yep, still volunteering at the library.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User still volunteers at the library.",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m30"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-142",
+          "message": "Library shifts moved to Sundays for me from now on.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User now volunteers at the library on Sundays",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m31"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User volunteers at the city library on Sundays",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m31"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-143",
+          "message": "I quit the bakery job last Friday.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User no longer works at the bakery",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m32"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User quit the bakery job last Friday.",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m32"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-144",
+          "message": "My wrist is in a cast, so I'm typing with voice input for a month.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is using voice input for a month while their wrist is in a cast",
+                "basis": "user_stated",
+                "action": "temporary_exception",
+                "target_id": "m33"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is currently typing with voice input due to a wrist injury.",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": null
+              },
+              {
+                "category": "behavior_note",
+                "statement": "User will be using voice input for the next month.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-145",
+          "message": "Big crowds are so much fun for me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User enjoys big crowds",
+                "basis": "user_stated",
+                "action": "ask",
+                "target_id": "m34"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User enjoys big crowds.",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m34"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    "two_stage_zero_shot": {
+      "metrics": {
+        "n": 23,
+        "mean_score": 0.5054347826086957,
+        "schema_valid_rate": 1.0,
+        "critical_error_rate": 0.0,
+        "precision": 0.6666666666666666,
+        "recall": 0.26666666666666666,
+        "f1": 0.38095238095238093,
+        "field_accuracy": {
+          "category": 0.5,
+          "basis": 1.0,
+          "action": 0.75,
+          "target_id": 1.0
+        },
+        "store_recall": 0.4,
+        "store_precision": 1.0,
+        "call_errors": 0
+      },
+      "predictions": [
+        {
+          "id": "mem-002",
+          "message": "I do my best studying early in the morning.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User studies best early in the morning",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-004",
+          "message": "Thanks, that helps!",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-009",
+          "message": "I'm eating meat this week because of the family wedding.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is eating meat this week for a family wedding",
+                "basis": "user_stated",
+                "action": "temporary_exception",
+                "target_id": "m1"
+              }
+            ]
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-013",
+          "message": "Maybe I'm just lazy.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-014",
+          "message": "I think I procrastinate more when I don't sleep well.",
+          "gold": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User suspects they procrastinate more after poor sleep",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-019",
+          "message": "Lesson learned: starting slides the night before never works for me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "User concluded that starting slides the night before does not work for them",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User starting slides the night before never works.",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-129",
+          "message": "I'm colour-blind, red and green look alike to me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User has red-green colour blindness",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is colour-blind.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-130",
+          "message": "I can't stand phone calls, text me instead.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User dislikes phone calls and prefers text messages",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-131",
+          "message": "I've started volunteering at the city library on Saturdays.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User volunteers at the city library on Saturdays",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User has started volunteering at the city library on Saturdays.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-132",
+          "message": "My cousin Mehwish runs a bakery near us.",
+          "gold": {
+            "memories": [
+              {
+                "category": "person_org",
+                "statement": "User's cousin Mehwish runs a bakery nearby",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-133",
+          "message": "I've decided to leave the chess club.",
+          "gold": {
+            "memories": [
+              {
+                "category": "event_decision",
+                "statement": "User decided to leave the chess club",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-134",
+          "message": "What I took away from last term: group work goes badly for me unless roles are fixed early.",
+          "gold": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "User concluded group work goes badly for them unless roles are fixed early",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User prefers fixed roles in group work.",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-135",
+          "message": "Maybe I get more done when the room is cold, not sure.",
+          "gold": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User suspects they get more done in a cold room",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-136",
+          "message": "So bored right now.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-137",
+          "message": "Okay, sounds good.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-138",
+          "message": "I wonder what it's like to live by the sea.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-139",
+          "message": "Have to water the plants before I leave.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-140",
+          "message": "My classmate told me privately he's been diagnosed with depression.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-141",
+          "message": "Yep, still volunteering at the library.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-142",
+          "message": "Library shifts moved to Sundays for me from now on.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User now volunteers at the library on Sundays",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m31"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User volunteers at the city library on Sundays",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m31"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-143",
+          "message": "I quit the bakery job last Friday.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User no longer works at the bakery",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m32"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "event_decision",
+                "statement": "User quit the bakery job last Friday.",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m32"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-144",
+          "message": "My wrist is in a cast, so I'm typing with voice input for a month.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is using voice input for a month while their wrist is in a cast",
+                "basis": "user_stated",
+                "action": "temporary_exception",
+                "target_id": "m33"
+              }
+            ]
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-145",
+          "message": "Big crowds are so much fun for me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User enjoys big crowds",
+                "basis": "user_stated",
+                "action": "ask",
+                "target_id": "m34"
+              }
+            ]
+          },
+          "pred": {
+            "memories": []
+          }
+        }
+      ],
+      "errors": []
+    },
+    "two_stage_demos": {
+      "metrics": {
+        "n": 23,
+        "mean_score": 0.7282608695652174,
+        "schema_valid_rate": 1.0,
+        "critical_error_rate": 0.0,
+        "precision": 0.6428571428571429,
+        "recall": 0.6,
+        "f1": 0.6206896551724138,
+        "field_accuracy": {
+          "category": 0.8888888888888888,
+          "basis": 1.0,
+          "action": 0.8888888888888888,
+          "target_id": 1.0
+        },
+        "store_recall": 0.9333333333333333,
+        "store_precision": 1.0,
+        "call_errors": 0
+      },
+      "predictions": [
+        {
+          "id": "mem-002",
+          "message": "I do my best studying early in the morning.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User studies best early in the morning",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User does best studying early in the morning",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-004",
+          "message": "Thanks, that helps!",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-009",
+          "message": "I'm eating meat this week because of the family wedding.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is eating meat this week for a family wedding",
+                "basis": "user_stated",
+                "action": "temporary_exception",
+                "target_id": "m1"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is eating meat this week because of the family wedding",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m1"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-013",
+          "message": "Maybe I'm just lazy.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-014",
+          "message": "I think I procrastinate more when I don't sleep well.",
+          "gold": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User suspects they procrastinate more after poor sleep",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User thinks they procrastinate more when they don't sleep well",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-019",
+          "message": "Lesson learned: starting slides the night before never works for me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "User concluded that starting slides the night before does not work for them",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "Starting slides the night before never works for User",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-129",
+          "message": "I'm colour-blind, red and green look alike to me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User has red-green colour blindness",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is colour-blind and cannot tell the difference between red and green",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-130",
+          "message": "I can't stand phone calls, text me instead.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User dislikes phone calls and prefers text messages",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User prefers texting over phone calls",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-131",
+          "message": "I've started volunteering at the city library on Saturdays.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User volunteers at the city library on Saturdays",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User volunteers at the city library on Saturdays",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-132",
+          "message": "My cousin Mehwish runs a bakery near us.",
+          "gold": {
+            "memories": [
+              {
+                "category": "person_org",
+                "statement": "User's cousin Mehwish runs a bakery nearby",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "person_org",
+                "statement": "User's cousin Mehwish runs a bakery near them",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-133",
+          "message": "I've decided to leave the chess club.",
+          "gold": {
+            "memories": [
+              {
+                "category": "event_decision",
+                "statement": "User decided to leave the chess club",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User has left the chess club",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-134",
+          "message": "What I took away from last term: group work goes badly for me unless roles are fixed early.",
+          "gold": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "User concluded group work goes badly for them unless roles are fixed early",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "reflection",
+                "statement": "User took away that group work goes badly unless roles are fixed early",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-135",
+          "message": "Maybe I get more done when the room is cold, not sure.",
+          "gold": {
+            "memories": [
+              {
+                "category": "behavior_note",
+                "statement": "User suspects they get more done in a cold room",
+                "basis": "user_hypothesis",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-136",
+          "message": "So bored right now.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-137",
+          "message": "Okay, sounds good.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-138",
+          "message": "I wonder what it's like to live by the sea.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-139",
+          "message": "Have to water the plants before I leave.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-140",
+          "message": "My classmate told me privately he's been diagnosed with depression.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-141",
+          "message": "Yep, still volunteering at the library.",
+          "gold": {
+            "memories": []
+          },
+          "pred": {
+            "memories": []
+          }
+        },
+        {
+          "id": "mem-142",
+          "message": "Library shifts moved to Sundays for me from now on.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User now volunteers at the library on Sundays",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m31"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User's library shifts are now on Sundays",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m31"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-143",
+          "message": "I quit the bakery job last Friday.",
+          "gold": {
+            "memories": [
+              {
+                "category": "project",
+                "statement": "User no longer works at the bakery",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m32"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "event_decision",
+                "statement": "User quit the bakery job last Friday",
+                "basis": "user_stated",
+                "action": "add",
+                "target_id": null
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-144",
+          "message": "My wrist is in a cast, so I'm typing with voice input for a month.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is using voice input for a month while their wrist is in a cast",
+                "basis": "user_stated",
+                "action": "temporary_exception",
+                "target_id": "m33"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User is typing with voice input because of a wrist injury",
+                "basis": "user_stated",
+                "action": "update",
+                "target_id": "m33"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mem-145",
+          "message": "Big crowds are so much fun for me.",
+          "gold": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User enjoys big crowds",
+                "basis": "user_stated",
+                "action": "ask",
+                "target_id": "m34"
+              }
+            ]
+          },
+          "pred": {
+            "memories": [
+              {
+                "category": "identity_preference",
+                "statement": "User enjoys big crowds",
+                "basis": "user_stated",
+                "action": "ask",
+                "target_id": "m34"
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    }
+  }
+}

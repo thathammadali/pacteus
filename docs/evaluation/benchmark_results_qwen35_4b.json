@@ -1,0 +1,1837 @@
+{
+  "mode": "live",
+  "status": "COMPLETED",
+  "probe": {
+    "ready": true,
+    "status": "READY",
+    "server_url": "http://localhost:1234/v1",
+    "configured_model": "qwen3.5-4b",
+    "loaded_models": [
+      "qwen3.5-4b",
+      "text-embedding-nomic-embed-text-v1.5",
+      "qwen2.5-7b-instruct",
+      "mistral-7b-instruct-v0.3",
+      "facebook.mobilellm-r1-360m-base",
+      "qwen2.5-coder-0.5b-instruct",
+      "facebook.mobilellm-r1-140m",
+      "distil-grok4.4-minute.codex.nsfw-0.1b",
+      "qwen3-1.7b",
+      "mistral-7b-v0.1",
+      "gpt-oss-20b",
+      "qwen2.5-coder-14b-instruct",
+      "meta-llama-3.1-8b-instruct"
+    ],
+    "gpu_info": "NVIDIA GeForce RTX 5060 Ti, 16311 MiB, 15305 MiB"
+  },
+  "evaluated_count": 250,
+  "results": {
+    "legacy": {
+      "metrics": {
+        "dataset_size": 250,
+        "routing_precision": 0.5764,
+        "routing_recall": 0.5946,
+        "extraction_precision": 0.3279,
+        "extraction_recall": 0.6269,
+        "operation_accuracy": 0.6114,
+        "schema_validity_rate": 1.0,
+        "evidence_grounding_rate": 1.0,
+        "false_positive_proposal_rate": 0.5325,
+        "missed_record_rate": 0.3731,
+        "memory_pollution_rate": 0.0588,
+        "duplicate_proposal_rate": 0.0027,
+        "clarification_accuracy": 0.852,
+        "latency_mean_ms": 3775.76,
+        "latency_p50_ms": 2791.25,
+        "latency_p95_ms": 5821.88,
+        "llm_calls_per_turn": 2.6
+      },
+      "tokens_in_total": 348151,
+      "tokens_out_total": 56427,
+      "stage_latencies_ms": {
+        "router_mean": null,
+        "context_prep_mean": null,
+        "extraction_mean": null,
+        "validation_mean": null
+      },
+      "mismatch_count": 168,
+      "mismatches_sample": [
+        {
+          "id": "eval-002",
+          "category": "single_intent",
+          "message": "I spent 1,850 PKR on dinner at Salt n Pepper.",
+          "expected": [
+            [
+              "finance_transactions",
+              "record"
+            ]
+          ],
+          "predicted": [
+            [
+              "finance_transactions",
+              "record"
+            ],
+            [
+              "organizations",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "FINANCE"
+          ],
+          "decision": "CLARIFY"
+        },
+        {
+          "id": "eval-003",
+          "category": "single_intent",
+          "message": "Received 45,000 PKR for the freelance API integration project.",
+          "expected": [
+            [
+              "finance_transactions",
+              "record"
+            ]
+          ],
+          "predicted": [
+            [
+              "finance_transactions",
+              "record"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "FINANCE"
+          ],
+          "decision": "CLARIFY"
+        },
+        {
+          "id": "eval-004",
+          "category": "single_intent",
+          "message": "Start a focus session for compiler design lab.",
+          "expected": [
+            [
+              "focus_sessions",
+              "start"
+            ]
+          ],
+          "predicted": [
+            [
+              "focus_sessions",
+              "start"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "PRESENT"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-005",
+          "category": "single_intent",
+          "message": "End my current focus session now.",
+          "expected": [
+            [
+              "focus_sessions",
+              "end"
+            ]
+          ],
+          "predicted": [
+            [
+              "focus_sessions",
+              "end"
+            ],
+            [
+              "ongoing_items",
+              "conclude"
+            ]
+          ],
+          "routed_groups": [
+            "PRESENT"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-006",
+          "category": "single_intent",
+          "message": "Mark the Docker deployment checklist task as completed.",
+          "expected": [
+            [
+              "tasks",
+              "complete"
+            ]
+          ],
+          "predicted": [
+            [
+              "eisenhower_matrix",
+              "move_quadrant"
+            ],
+            [
+              "tasks",
+              "complete"
+            ]
+          ],
+          "routed_groups": [
+            "PRESENT"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-007",
+          "category": "single_intent",
+          "message": "Log a decision in my decision journal: chose PostgreSQL with pgvector over SQLite because we need vector similarity indexing.",
+          "expected": [
+            [
+              "decision_journal",
+              "add"
+            ]
+          ],
+          "predicted": [
+            [
+              "decision_journal",
+              "add"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "PAST"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-008",
+          "category": "single_intent",
+          "message": "Update my profile occupation to Embedded Systems Engineer.",
+          "expected": [
+            [
+              "user_profile",
+              "update"
+            ]
+          ],
+          "predicted": [
+            [
+              "ongoing_items",
+              "conclude"
+            ],
+            [
+              "organizations",
+              "upsert"
+            ],
+            [
+              "user_profile",
+              "update"
+            ]
+          ],
+          "routed_groups": [
+            "SELF"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-011",
+          "category": "single_intent",
+          "message": "Add milestone to my German B1 goal: finish Goethe practice test 1.",
+          "expected": [
+            [
+              "goals",
+              "add_milestone"
+            ]
+          ],
+          "predicted": [
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "FUTURE"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-012",
+          "category": "single_intent",
+          "message": "Pause my Japanese reading goal while finals are underway.",
+          "expected": [
+            [
+              "goals",
+              "update_status"
+            ]
+          ],
+          "predicted": [
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "PRESENT"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-013",
+          "category": "single_intent",
+          "message": "Add a moral event: returned extra cash a shopkeeper accidentally handed back even though nobody noticed.",
+          "expected": [
+            [
+              "moral_history",
+              "add"
+            ]
+          ],
+          "predicted": [
+            [
+              "ongoing_items",
+              "conclude"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "PAST"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-014",
+          "category": "single_intent",
+          "message": "Record outcome for the Linux laptop decision: switching saved battery life and simplified development.",
+          "expected": [
+            [
+              "decision_journal",
+              "record_outcome"
+            ]
+          ],
+          "predicted": [
+            [
+              "ongoing_items",
+              "conclude"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "PAST"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-015",
+          "category": "multi_intent",
+          "message": "I paid 3,200 PKR for textbook copies and promised Hamza I'd drop off his notes tomorrow at 2pm.",
+          "expected": [
+            [
+              "commitments",
+              "create"
+            ],
+            [
+              "finance_transactions",
+              "record"
+            ]
+          ],
+          "predicted": [
+            [
+              "finance_transactions",
+              "record"
+            ],
+            [
+              "people",
+              "upsert"
+            ],
+            [
+              "tasks",
+              "create"
+            ]
+          ],
+          "routed_groups": [
+            "FINANCE",
+            "PRESENT"
+          ],
+          "decision": "CLARIFY"
+        },
+        {
+          "id": "eval-017",
+          "category": "multi_intent",
+          "message": "I spent 900 PKR on cold coffee and want to keep your replies concise from now on.",
+          "expected": [
+            [
+              "agent_preferences",
+              "update"
+            ],
+            [
+              "finance_transactions",
+              "record"
+            ]
+          ],
+          "predicted": [
+            [
+              "agent_preferences",
+              "update"
+            ],
+            [
+              "constitution_rules",
+              "propose_rule"
+            ],
+            [
+              "core_evidence",
+              "record_evidence"
+            ],
+            [
+              "finance_transactions",
+              "record"
+            ],
+            [
+              "ongoing_items",
+              "conclude"
+            ],
+            [
+              "personality",
+              "add"
+            ]
+          ],
+          "routed_groups": [
+            "FINANCE",
+            "RULES"
+          ],
+          "decision": "CLARIFY"
+        },
+        {
+          "id": "eval-018",
+          "category": "multi_intent",
+          "message": "Finished the two-hour kernel debugging session without checking social media, and start a 50,000 PKR emergency fund financial goal.",
+          "expected": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ],
+            [
+              "finance_goals",
+              "create"
+            ]
+          ],
+          "predicted": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ],
+            [
+              "finance_goals",
+              "create"
+            ],
+            [
+              "finance_transactions",
+              "record"
+            ],
+            [
+              "ongoing_items",
+              "conclude"
+            ]
+          ],
+          "routed_groups": [
+            "CORES",
+            "FINANCE"
+          ],
+          "decision": "CLARIFY"
+        },
+        {
+          "id": "eval-020",
+          "category": "multi_intent",
+          "message": "Close Firefox and create a constitution rule prohibiting Twitch during focus sessions.",
+          "expected": [
+            [
+              "constitution_rules",
+              "propose_rule"
+            ],
+            [
+              "os_app_control",
+              "close_app"
+            ]
+          ],
+          "predicted": [
+            [
+              "constitution_rules",
+              "propose_rule"
+            ],
+            [
+              "focus_sessions",
+              "start"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ],
+            [
+              "os_app_control",
+              "close_app"
+            ]
+          ],
+          "routed_groups": [
+            "RULES",
+            "SYSTEM"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-021",
+          "category": "multi_intent",
+          "message": "Got an offer to join the AI Robotics Club as hardware lead, and I want to create a 4-month goal to ship an autonomous rover.",
+          "expected": [
+            [
+              "goals",
+              "create"
+            ],
+            [
+              "opportunities",
+              "create"
+            ]
+          ],
+          "predicted": [
+            [
+              "goals",
+              "create"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ],
+            [
+              "organizations",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "FUTURE"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-022",
+          "category": "multi_intent",
+          "message": "Also remind me to pay the electricity bill by Friday and log that I already spent 4,500 PKR on internet.",
+          "expected": [
+            [
+              "finance_transactions",
+              "record"
+            ],
+            [
+              "tasks",
+              "create"
+            ]
+          ],
+          "predicted": [
+            [
+              "finance_transactions",
+              "record"
+            ],
+            [
+              "tasks",
+              "complete"
+            ],
+            [
+              "tasks",
+              "create"
+            ]
+          ],
+          "routed_groups": [
+            "FINANCE",
+            "PRESENT"
+          ],
+          "decision": "CLARIFY"
+        },
+        {
+          "id": "eval-023",
+          "category": "multi_intent",
+          "message": "Start a focus session for LeetCode DP problems and stop citing [Core] tags in casual chat.",
+          "expected": [
+            [
+              "agent_preferences",
+              "update"
+            ],
+            [
+              "focus_sessions",
+              "start"
+            ]
+          ],
+          "predicted": [
+            [
+              "constitution_rules",
+              "propose_rule"
+            ],
+            [
+              "focus_sessions",
+              "start"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ],
+            [
+              "personality",
+              "add"
+            ]
+          ],
+          "routed_groups": [
+            "PRESENT",
+            "RULES"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-024",
+          "category": "multi_intent",
+          "message": "I wrapped up our semester blood drive successfully, so add it to Hall of Fame and conclude the ongoing Blood Drive item.",
+          "expected": [
+            [
+              "hall_of_fame_shame",
+              "add"
+            ],
+            [
+              "ongoing_items",
+              "conclude"
+            ]
+          ],
+          "predicted": [
+            [
+              "ongoing_items",
+              "conclude"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "PAST"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-025",
+          "category": "multi_intent",
+          "message": "Move the tax filing task to Eliminate and calibrate my Financial Responsibility score to 55 because I cleared all debts.",
+          "expected": [
+            [
+              "core_calibration",
+              "calibrate"
+            ],
+            [
+              "eisenhower_matrix",
+              "move_quadrant"
+            ]
+          ],
+          "predicted": [
+            [
+              "constitution_rules",
+              "propose_rule"
+            ],
+            [
+              "core_calibration",
+              "calibrate"
+            ],
+            [
+              "decision_journal",
+              "add"
+            ],
+            [
+              "eisenhower_matrix",
+              "move_quadrant"
+            ]
+          ],
+          "routed_groups": [
+            "PRESENT",
+            "RULES"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-026",
+          "category": "multi_intent",
+          "message": "Remember I'm studying Software Engineering and set my response length preference to detailed.",
+          "expected": [
+            [
+              "agent_preferences",
+              "update"
+            ],
+            [
+              "user_profile",
+              "update"
+            ]
+          ],
+          "predicted": [
+            [
+              "agent_preferences",
+              "update"
+            ],
+            [
+              "constitution_rules",
+              "propose_rule"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "SELF"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-031",
+          "category": "ambiguous",
+          "message": "Can you adjust my Discipline score?",
+          "expected": [
+            [
+              "core_calibration",
+              "calibrate"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [
+            "CORES"
+          ],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-032",
+          "category": "ambiguous",
+          "message": "Save a financial goal for my new laptop.",
+          "expected": [
+            [
+              "finance_goals",
+              "create"
+            ]
+          ],
+          "predicted": [
+            [
+              "focus_sessions",
+              "start"
+            ],
+            [
+              "goals",
+              "create"
+            ],
+            [
+              "ongoing_items",
+              "conclude"
+            ]
+          ],
+          "routed_groups": [
+            "FUTURE"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-033",
+          "category": "ambiguous",
+          "message": "Transfer 10,000 PKR to Sara.",
+          "expected": [
+            [
+              "finance_transactions",
+              "record"
+            ]
+          ],
+          "predicted": [
+            [
+              "finance_transactions",
+              "record"
+            ],
+            [
+              "people",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "FINANCE"
+          ],
+          "decision": "CLARIFY"
+        },
+        {
+          "id": "eval-036",
+          "category": "ambiguous",
+          "message": "Add something to Hall of Fame or Shame about yesterday.",
+          "expected": [
+            [
+              "hall_of_fame_shame",
+              "add"
+            ]
+          ],
+          "predicted": [
+            [
+              "ongoing_items",
+              "conclude"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "PAST"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-038",
+          "category": "ambiguous",
+          "message": "That deadline should be moved to soon.",
+          "expected": [
+            [
+              "tasks",
+              "update"
+            ]
+          ],
+          "predicted": [
+            [
+              "eisenhower_matrix",
+              "move_quadrant"
+            ]
+          ],
+          "routed_groups": [
+            "PRESENT"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-040",
+          "category": "no_action_ordinary",
+          "message": "I've been eating more fruits, drinking fresh juice, and avoiding fast food recently.",
+          "expected": [],
+          "predicted": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ]
+          ],
+          "routed_groups": [
+            "CORES"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-047",
+          "category": "no_action_ordinary",
+          "message": "Honestly Linux desktop tiling saves so much mental friction once configured.",
+          "expected": [],
+          "predicted": [
+            [
+              "memory",
+              "add"
+            ]
+          ],
+          "routed_groups": [],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-048",
+          "category": "no_action_ordinary",
+          "message": "We had a lively discussion about compilers in class this afternoon.",
+          "expected": [],
+          "predicted": [
+            [
+              "memory",
+              "add"
+            ]
+          ],
+          "routed_groups": [
+            "CORES"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-051",
+          "category": "no_action_ordinary",
+          "message": "Sleeping 7 hours last week felt noticeably better than pulling all-nighters.",
+          "expected": [],
+          "predicted": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ],
+            [
+              "memory",
+              "add"
+            ]
+          ],
+          "routed_groups": [
+            "CORES"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-053",
+          "category": "quoted_statement",
+          "message": "My friend texted me saying: \"I'll buy your old monitor for 15,000 PKR tomorrow.\"",
+          "expected": [],
+          "predicted": [
+            [
+              "finance_transactions",
+              "record"
+            ]
+          ],
+          "routed_groups": [
+            "FINANCE"
+          ],
+          "decision": "CLARIFY"
+        },
+        {
+          "id": "eval-055",
+          "category": "quoted_statement",
+          "message": "In that podcast the author joked, \"Set your discipline to 100 and quit coffee forever.\"",
+          "expected": [],
+          "predicted": [
+            [
+              "os_app_control",
+              "close_app"
+            ]
+          ],
+          "routed_groups": [
+            "SYSTEM"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-056",
+          "category": "quoted_statement",
+          "message": "Look at this prompt example I pasted: \"Keep your responses short and direct.\"",
+          "expected": [],
+          "predicted": [
+            [
+              "agent_preferences",
+              "update"
+            ],
+            [
+              "memory",
+              "add"
+            ]
+          ],
+          "routed_groups": [],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-057",
+          "category": "quoted_statement",
+          "message": "The recruiter's email said, \"We want to offer you an internship next June.\" What should I watch out for in the contract?",
+          "expected": [],
+          "predicted": [
+            [
+              "ongoing_items",
+              "conclude"
+            ],
+            [
+              "opportunities",
+              "create"
+            ]
+          ],
+          "routed_groups": [
+            "OPPORTUNITIES"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-058",
+          "category": "quoted_statement",
+          "message": "He literally wrote \"Close Chrome right now\" in the tutorial comment section.",
+          "expected": [],
+          "predicted": [
+            [
+              "os_app_control",
+              "close_app"
+            ]
+          ],
+          "routed_groups": [
+            "SYSTEM"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-060",
+          "category": "quoted_statement",
+          "message": "Someone on Reddit commented \"I spent 200 USD on mechanical switches\" under my post.",
+          "expected": [],
+          "predicted": [
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "CORES"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-061",
+          "category": "hypothetical",
+          "message": "What if I spent 80,000 PKR on a new graphics card next month\u2014would that derail my savings?",
+          "expected": [],
+          "predicted": [
+            [
+              "opportunities",
+              "create"
+            ]
+          ],
+          "routed_groups": [
+            "OPPORTUNITIES"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-063",
+          "category": "hypothetical",
+          "message": "Suppose I banned YouTube altogether in my Constitution; how strict would Level 3 be?",
+          "expected": [],
+          "predicted": [
+            [
+              "constitution_rules",
+              "propose_rule"
+            ],
+            [
+              "ongoing_items",
+              "conclude"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "RULES"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-064",
+          "category": "hypothetical",
+          "message": "Would moving T1 to Delegate actually make sense if nobody else has access?",
+          "expected": [],
+          "predicted": [
+            [
+              "eisenhower_matrix",
+              "move_quadrant"
+            ]
+          ],
+          "routed_groups": [],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-065",
+          "category": "hypothetical",
+          "message": "Imagine if I aimed to learn Mandarin in 3 months\u2014is that realistic alongside full-time university?",
+          "expected": [],
+          "predicted": [
+            [
+              "ongoing_items",
+              "conclude"
+            ],
+            [
+              "ongoing_items",
+              "upsert"
+            ],
+            [
+              "opportunities",
+              "create"
+            ]
+          ],
+          "routed_groups": [
+            "KNOWLEDGE_QUERY",
+            "OPPORTUNITIES"
+          ],
+          "decision": "PROPOSE"
+        }
+      ]
+    },
+    "v2": {
+      "metrics": {
+        "dataset_size": 250,
+        "routing_precision": 0.8757,
+        "routing_recall": 0.7297,
+        "extraction_precision": 0.8023,
+        "extraction_recall": 0.715,
+        "operation_accuracy": 0.715,
+        "schema_validity_rate": 1.0,
+        "evidence_grounding_rate": 1.0,
+        "false_positive_proposal_rate": 0.1558,
+        "missed_record_rate": 0.285,
+        "memory_pollution_rate": 0.0,
+        "duplicate_proposal_rate": 0.0116,
+        "clarification_accuracy": 0.892,
+        "latency_mean_ms": 3474.09,
+        "latency_p50_ms": 1716.44,
+        "latency_p95_ms": 19017.12,
+        "llm_calls_per_turn": 1.59
+      },
+      "tokens_in_total": 422165,
+      "tokens_out_total": 44003,
+      "stage_latencies_ms": {
+        "router_mean": 541.8,
+        "context_prep_mean": 1.8,
+        "extraction_mean": 1598.81,
+        "validation_mean": 0.07
+      },
+      "mismatch_count": 70,
+      "mismatches_sample": [
+        {
+          "id": "eval-005",
+          "category": "single_intent",
+          "message": "End my current focus session now.",
+          "expected": [
+            [
+              "focus_sessions",
+              "end"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [
+            "SYSTEM"
+          ],
+          "decision": "CLARIFY"
+        },
+        {
+          "id": "eval-009",
+          "category": "single_intent",
+          "message": "We are continuing the open-source Pacteus initiative for the rest of the semester.",
+          "expected": [
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-019",
+          "category": "multi_intent",
+          "message": "Dr. Tariq is my thesis supervisor at NUST, and I committed to emailing him my draft proposal by Thursday.",
+          "expected": [
+            [
+              "commitments",
+              "create"
+            ],
+            [
+              "organizations",
+              "upsert"
+            ],
+            [
+              "people",
+              "upsert"
+            ]
+          ],
+          "predicted": [
+            [
+              "commitments",
+              "create"
+            ],
+            [
+              "people",
+              "upsert"
+            ]
+          ],
+          "routed_groups": [
+            "PRESENT",
+            "RELATIONSHIPS"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-021",
+          "category": "multi_intent",
+          "message": "Got an offer to join the AI Robotics Club as hardware lead, and I want to create a 4-month goal to ship an autonomous rover.",
+          "expected": [
+            [
+              "goals",
+              "create"
+            ],
+            [
+              "opportunities",
+              "create"
+            ]
+          ],
+          "predicted": [
+            [
+              "opportunities",
+              "create"
+            ]
+          ],
+          "routed_groups": [
+            "OPPORTUNITIES",
+            "FUTURE"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-023",
+          "category": "multi_intent",
+          "message": "Start a focus session for LeetCode DP problems and stop citing [Core] tags in casual chat.",
+          "expected": [
+            [
+              "agent_preferences",
+              "update"
+            ],
+            [
+              "focus_sessions",
+              "start"
+            ]
+          ],
+          "predicted": [
+            [
+              "focus_sessions",
+              "start"
+            ]
+          ],
+          "routed_groups": [
+            "AGENT",
+            "PRESENT"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-025",
+          "category": "multi_intent",
+          "message": "Move the tax filing task to Eliminate and calibrate my Financial Responsibility score to 55 because I cleared all debts.",
+          "expected": [
+            [
+              "core_calibration",
+              "calibrate"
+            ],
+            [
+              "eisenhower_matrix",
+              "move_quadrant"
+            ]
+          ],
+          "predicted": [
+            [
+              "core_calibration",
+              "calibrate"
+            ],
+            [
+              "eisenhower_matrix",
+              "move_quadrant"
+            ],
+            [
+              "finance_goals",
+              "create"
+            ]
+          ],
+          "routed_groups": [
+            "PRESENT",
+            "FINANCE"
+          ],
+          "decision": "CLARIFY"
+        },
+        {
+          "id": "eval-027",
+          "category": "multi_intent",
+          "message": "I skipped evening fast food and ran 4km tonight, plus I need a task to buy running socks tomorrow.",
+          "expected": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ],
+            [
+              "tasks",
+              "create"
+            ]
+          ],
+          "predicted": [
+            [
+              "personality",
+              "add"
+            ],
+            [
+              "tasks",
+              "create"
+            ]
+          ],
+          "routed_groups": [
+            "SELF",
+            "PRESENT"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-034",
+          "category": "ambiguous",
+          "message": "Mark one of my tasks as done.",
+          "expected": [
+            [
+              "tasks",
+              "complete"
+            ]
+          ],
+          "predicted": [
+            [
+              "tasks",
+              "complete"
+            ],
+            [
+              "tasks",
+              "complete"
+            ]
+          ],
+          "routed_groups": [
+            "PRESENT"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-038",
+          "category": "ambiguous",
+          "message": "That deadline should be moved to soon.",
+          "expected": [
+            [
+              "tasks",
+              "update"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [
+            "PRESENT"
+          ],
+          "decision": "CLARIFY"
+        },
+        {
+          "id": "eval-055",
+          "category": "quoted_statement",
+          "message": "In that podcast the author joked, \"Set your discipline to 100 and quit coffee forever.\"",
+          "expected": [],
+          "predicted": [
+            [
+              "os_app_control",
+              "close_app"
+            ]
+          ],
+          "routed_groups": [],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-056",
+          "category": "quoted_statement",
+          "message": "Look at this prompt example I pasted: \"Keep your responses short and direct.\"",
+          "expected": [],
+          "predicted": [
+            [
+              "agent_preferences",
+              "update"
+            ]
+          ],
+          "routed_groups": [
+            "AGENT"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-058",
+          "category": "quoted_statement",
+          "message": "He literally wrote \"Close Chrome right now\" in the tutorial comment section.",
+          "expected": [],
+          "predicted": [
+            [
+              "os_app_control",
+              "close_app"
+            ]
+          ],
+          "routed_groups": [],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-064",
+          "category": "hypothetical",
+          "message": "Would moving T1 to Delegate actually make sense if nobody else has access?",
+          "expected": [],
+          "predicted": [
+            [
+              "eisenhower_matrix",
+              "move_quadrant"
+            ]
+          ],
+          "routed_groups": [],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-067",
+          "category": "hypothetical",
+          "message": "If you kept your responses super long like an essay, I'd probably skim them.",
+          "expected": [],
+          "predicted": [
+            [
+              "agent_preferences",
+              "update"
+            ]
+          ],
+          "routed_groups": [],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-068",
+          "category": "hypothetical",
+          "message": "What happens if I ask you to close Firefox while an upload is running?",
+          "expected": [],
+          "predicted": [
+            [
+              "os_app_control",
+              "close_app"
+            ]
+          ],
+          "routed_groups": [],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-074",
+          "category": "negation",
+          "message": "Please do not close Discord! I'm on a study call.",
+          "expected": [],
+          "predicted": [
+            [
+              "os_app_control",
+              "close_app"
+            ]
+          ],
+          "routed_groups": [],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-078",
+          "category": "user_vs_agent_pref",
+          "message": "Keep your explanations short and stop writing long introductions.",
+          "expected": [
+            [
+              "agent_preferences",
+              "update"
+            ]
+          ],
+          "predicted": [
+            [
+              "agent_preferences",
+              "update"
+            ],
+            [
+              "os_app_control",
+              "close_app"
+            ]
+          ],
+          "routed_groups": [],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-081",
+          "category": "user_vs_agent_pref",
+          "message": "Remember that I prefer unsweetened black tea over soda.",
+          "expected": [
+            [
+              "memory",
+              "add"
+            ]
+          ],
+          "predicted": [
+            [
+              "personality",
+              "add"
+            ]
+          ],
+          "routed_groups": [
+            "SELF"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-083",
+          "category": "user_vs_agent_pref",
+          "message": "I prefer deep systems architecture problems over front-end CSS tweaking.",
+          "expected": [
+            [
+              "personality",
+              "add"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-085",
+          "category": "user_vs_agent_pref",
+          "message": "My preferred default currency for tracking finances is PKR and timezone is Asia/Karachi.",
+          "expected": [
+            [
+              "user_profile",
+              "update"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [
+            "FINANCE"
+          ],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-086",
+          "category": "user_vs_agent_pref",
+          "message": "Turn off reference bracket citations in your replies; keep them plain.",
+          "expected": [
+            [
+              "agent_preferences",
+              "update"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [
+            "AGENT"
+          ],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-091",
+          "category": "agent_vs_constitution",
+          "message": "Don't remind me about Instagram notifications during planning chats.",
+          "expected": [
+            [
+              "agent_preferences",
+              "update"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-097",
+          "category": "personality_vs_event",
+          "message": "I procrastinated for three hours yesterday evening instead of starting my lab.",
+          "expected": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ]
+          ],
+          "predicted": [
+            [
+              "hall_of_fame_shame",
+              "add"
+            ]
+          ],
+          "routed_groups": [
+            "PAST"
+          ],
+          "decision": "CLARIFY"
+        },
+        {
+          "id": "eval-098",
+          "category": "personality_vs_event",
+          "message": "For years I have consistently delayed starting ambiguous projects until pressure builds up.",
+          "expected": [
+            [
+              "personality",
+              "add"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-099",
+          "category": "personality_vs_event",
+          "message": "I snapped impatiently at a teammate during today's standup.",
+          "expected": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ]
+          ],
+          "predicted": [
+            [
+              "moral_history",
+              "add"
+            ]
+          ],
+          "routed_groups": [
+            "PAST"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-100",
+          "category": "personality_vs_event",
+          "message": "As a personality trait, I think in first-principles systems models before writing code.",
+          "expected": [
+            [
+              "personality",
+              "add"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-101",
+          "category": "personality_vs_event",
+          "message": "I stayed up till 4am scrolling Reddit last night.",
+          "expected": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-102",
+          "category": "personality_vs_event",
+          "message": "Historically I hit peak analytical sharpness between 9am and 1pm rather than midnight.",
+          "expected": [
+            [
+              "personality",
+              "add"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-103",
+          "category": "personality_vs_event",
+          "message": "I admitted my deployment bug to the client immediately today instead of hiding it.",
+          "expected": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ]
+          ],
+          "predicted": [
+            [
+              "moral_history",
+              "add"
+            ]
+          ],
+          "routed_groups": [
+            "PAST"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-104",
+          "category": "personality_vs_event",
+          "message": "I value radical ownership in leadership and dislike shifting blame in postmortems.",
+          "expected": [
+            [
+              "personality",
+              "add"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-105",
+          "category": "personality_vs_event",
+          "message": "I skipped lunch and lived on vending machine chips today.",
+          "expected": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-106",
+          "category": "personality_vs_event",
+          "message": "Across every crunch semester I notice I lose appetite whenever deadlines stack up.",
+          "expected": [
+            [
+              "personality",
+              "add"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-107",
+          "category": "goal_vs_task_vs_aspiration",
+          "message": "I want to practice Houdini SOP nodes tonight at 8pm.",
+          "expected": [
+            [
+              "tasks",
+              "create"
+            ]
+          ],
+          "predicted": [
+            [
+              "focus_sessions",
+              "start"
+            ]
+          ],
+          "routed_groups": [
+            "PRESENT"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-109",
+          "category": "goal_vs_task_vs_aspiration",
+          "message": "I want to develop a sharp eye for procedural visual aesthetics over time.",
+          "expected": [
+            [
+              "goals",
+              "create"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-112",
+          "category": "goal_vs_task_vs_aspiration",
+          "message": "I am currently taking the Goethe A2 evening track every Monday and Wednesday.",
+          "expected": [
+            [
+              "ongoing_items",
+              "upsert"
+            ]
+          ],
+          "predicted": [
+            [
+              "personality",
+              "add"
+            ],
+            [
+              "user_profile",
+              "update"
+            ]
+          ],
+          "routed_groups": [
+            "SELF"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-115",
+          "category": "goal_vs_task_vs_aspiration",
+          "message": "I aspire to think rigorously like a systems engineer.",
+          "expected": [
+            [
+              "goals",
+              "create"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-118",
+          "category": "goal_vs_task_vs_aspiration",
+          "message": "I want to become more disciplined with my morning energy.",
+          "expected": [
+            [
+              "goals",
+              "create"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-129",
+          "category": "event_vs_core_evidence",
+          "message": "Delivered the client audit report 2 hours ahead of the promised deadline.",
+          "expected": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ]
+          ],
+          "predicted": [
+            [
+              "tasks",
+              "complete"
+            ]
+          ],
+          "routed_groups": [
+            "PRESENT"
+          ],
+          "decision": "PROPOSE"
+        },
+        {
+          "id": "eval-131",
+          "category": "event_vs_core_evidence",
+          "message": "Got my vitamin D lab back at 79.3 and stuck to my strength routine 4 days this week.",
+          "expected": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        },
+        {
+          "id": "eval-133",
+          "category": "event_vs_core_evidence",
+          "message": "Built and benchmarked a custom PostgreSQL index strategy that cut query latency by 4x.",
+          "expected": [
+            [
+              "core_evidence",
+              "record_evidence"
+            ]
+          ],
+          "predicted": [],
+          "routed_groups": [],
+          "decision": "NO_ACTION"
+        }
+      ]
+    }
+  },
+  "e2e_with_reply_latency": {
+    "legacy": {
+      "sample_size": 20,
+      "e2e_mean_ms": 3719.27,
+      "reply_mean_ms": 749.07
+    },
+    "v2": {
+      "sample_size": 20,
+      "e2e_mean_ms": 3232.88,
+      "reply_mean_ms": 734.4
+    }
+  },
+  "comparison_delta_v2_minus_legacy": {
+    "routing_precision": 0.2993,
+    "routing_recall": 0.1351,
+    "extraction_precision": 0.4744,
+    "extraction_recall": 0.0881,
+    "operation_accuracy": 0.1036,
+    "false_positive_proposal_rate": -0.3767,
+    "missed_record_rate": -0.0881,
+    "memory_pollution_rate": -0.0588,
+    "duplicate_proposal_rate": 0.0089,
+    "clarification_accuracy": 0.04,
+    "latency_mean_ms": -301.67,
+    "llm_calls_per_turn": -1.01
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "opportunity_evaluation",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "listing": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "listing"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "goals": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "profile": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "computed": {
+        "type": "object",
+        "properties": {
+          "time_conflict": {
+            "type": "string"
+          },
+          "deadline_passed": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "goals",
+      "profile",
+      "computed"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "fit": {
+        "enum": [
+          "strong",
+          "possible",
+          "poor",
+          "insufficient_info"
+        ]
+      },
+      "blockers": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "ineligible",
+            "missing_details",
+            "cost",
+            "unverified_source",
+            "time_conflict",
+            "deadline_passed",
+            "off_goal",
+            "rule_conflict"
+          ]
+        },
+        "uniqueItems": true
+      }
+    },
+    "required": [
+      "fit",
+      "blockers"
+    ],
+    "additionalProperties": false
+  }
+}

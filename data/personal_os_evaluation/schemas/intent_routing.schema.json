@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "intent_routing",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "message": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "message"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "pending_assistant_question": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "intents": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "task_or_commitment",
+            "transaction",
+            "goal",
+            "event_report",
+            "constitution_change",
+            "history_question",
+            "planning_help",
+            "general_chat",
+            "assistant_reply",
+            "opportunity",
+            "memory_management",
+            "app_control_request",
+            "focus_control",
+            "reflection_request"
+          ]
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      "needs_clarification": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "intents",
+      "needs_clarification"
+    ],
+    "additionalProperties": false
+  }
+}

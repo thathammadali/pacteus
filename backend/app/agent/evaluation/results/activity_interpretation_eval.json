@@ -1,0 +1,39 @@
+{
+  "capability": "activity_interpretation",
+  "model": "meta-llama-3.1-8b-instruct",
+  "train_count": 9,
+  "validation_count": 5,
+  "baseline": {
+    "n": 5,
+    "mean_score": 0.65,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "insufficient_evidence -> insufficient_evidence": 2,
+      "on_task -> on_task": 1,
+      "possible_drift -> on_task": 1,
+      "social_or_relationship -> on_task": 1
+    },
+    "accuracy": 0.6,
+    "macro_f1": 0.375,
+    "elapsed_seconds": 4.91
+  },
+  "tuned": {
+    "n": 5,
+    "mean_score": 0.5,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "insufficient_evidence -> insufficient_evidence": 1,
+      "insufficient_evidence -> social_or_relationship": 1,
+      "on_task -> social_or_relationship": 1,
+      "possible_drift -> social_or_relationship": 1,
+      "social_or_relationship -> social_or_relationship": 1
+    },
+    "accuracy": 0.4,
+    "macro_f1": 0.26666666666666666,
+    "elapsed_seconds": 2.4
+  },
+  "selected": "baseline",
+  "artifact_path": "/run/media/hammadali/work/personal_os/backend/app/agent/prompts/artifacts/activity_interpretation.v1.json"
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "pattern_hypothesis_pilot",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "computed_stats": {
+        "type": "object",
+        "additionalProperties": {
+          "type": [
+            "string",
+            "integer",
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "required": [
+      "computed_stats"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "statement_type": {
+        "enum": [
+          "hypothesis",
+          "insufficient_data",
+          "no_clear_pattern"
+        ]
+      },
+      "hypothesis": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "question": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "statement_type",
+      "hypothesis",
+      "question"
+    ],
+    "additionalProperties": false
+  }
+}

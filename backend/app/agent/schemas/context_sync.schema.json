@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "capability": "context_sync",
+  "version": "1.0",
+  "input": {
+    "type": "object",
+    "properties": {
+      "message": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "message"
+    ],
+    "additionalProperties": false
+  },
+  "context": {
+    "type": "object",
+    "properties": {
+      "recent_history": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "open_tasks": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "pending_task_proposals": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "known_people": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "known_organizations": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "ongoing_items": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "organizations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "org_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "role": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "org_type",
+            "role"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "people": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "role_or_relation": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "organization_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "relation_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "notes": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "role_or_relation",
+            "organization_name",
+            "relation_type",
+            "notes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "ongoing_items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "category": {
+              "enum": [
+                "organization",
+                "society",
+                "project",
+                "event",
+                "initiative",
+                "course",
+                "other"
+              ]
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "associated_people": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "associated_orgs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "name",
+            "category",
+            "description",
+            "associated_people",
+            "associated_orgs"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "task_updates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "target_task_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "target_proposal_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "counterparty": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "organization_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "due_phrase": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "quadrant": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "do_now",
+                "schedule",
+                "delegate",
+                "eliminate",
+                null
+              ]
+            },
+            "is_important": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "is_urgent_override": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "subtasks": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "target_task_id",
+            "target_proposal_id",
+            "title",
+            "description",
+            "counterparty",
+            "organization_name",
+            "due_phrase"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "organizations",
+      "people",
+      "ongoing_items",
+      "task_updates"
+    ],
+    "additionalProperties": false
+  }
+}

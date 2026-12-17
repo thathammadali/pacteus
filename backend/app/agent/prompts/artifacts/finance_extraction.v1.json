@@ -1,0 +1,130 @@
+{
+  "capability": "finance_extraction",
+  "version": "v1",
+  "dataset_version": "0.3.0",
+  "selected_variant": "baseline",
+  "model_tested": "meta-llama-3.1-8b-instruct",
+  "teacher_model": "gpt-oss-20b",
+  "created_at": "2026-12-13T17:37:31.393259+00:00",
+  "instructions": "Extract money that actually moved to or from the user. Plans, prices, questions, hypotheticals, unpaid obligations, own-account transfers and others' money give transactions=[]. amount_text = the number exactly as written, without currency words or symbols (do not convert). currency: PKR (also Rs, rupees), USD ($), EUR, GBP, only if stated, else null. type=unclear for loans and debt repayments. operation=correct only when fixing a listed recent transaction. needs_clarification if amount, source or type is missing or uncertain. date_phrase = exact time words or null.",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "transactions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "enum": [
+                "record",
+                "correct"
+              ]
+            },
+            "type": {
+              "enum": [
+                "income",
+                "expense",
+                "unclear"
+              ]
+            },
+            "amount_text": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "currency": {
+              "enum": [
+                "PKR",
+                "USD",
+                "EUR",
+                "GBP",
+                null
+              ]
+            },
+            "category": {
+              "enum": [
+                "freelance",
+                "salary",
+                "allowance",
+                "groceries",
+                "food",
+                "transport",
+                "education",
+                "bills",
+                "health",
+                "shopping",
+                "entertainment",
+                "other",
+                null
+              ]
+            },
+            "date_phrase": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "needs_clarification": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "operation",
+            "type",
+            "amount_text",
+            "currency",
+            "category",
+            "date_phrase",
+            "needs_clarification"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "transactions"
+    ],
+    "additionalProperties": false
+  },
+  "demos": [],
+  "validation_metrics": {
+    "n": 20,
+    "mean_score": 0.7678571428571429,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.2,
+    "precision": 0.8095238095238095,
+    "recall": 1.0,
+    "f1": 0.8947368421052632,
+    "field_accuracy": {
+      "type": 0.9411764705882353,
+      "operation": 1.0,
+      "amount_text": 0.9411764705882353,
+      "currency": 1.0,
+      "category": 0.7647058823529411,
+      "date_phrase": 0.8823529411764706,
+      "needs_clarification": 0.8823529411764706
+    },
+    "elapsed_seconds": 81.18
+  },
+  "teacher_validation_ceiling": {
+    "n": 20,
+    "mean_score": 0.9428571428571428,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.05,
+    "precision": 0.9444444444444444,
+    "recall": 1.0,
+    "f1": 0.9714285714285714,
+    "field_accuracy": {
+      "type": 1.0,
+      "operation": 1.0,
+      "amount_text": 1.0,
+      "currency": 1.0,
+      "category": 0.9411764705882353,
+      "date_phrase": 1.0,
+      "needs_clarification": 0.9411764705882353
+    },
+    "elapsed_seconds": 95.6
+  }
+}

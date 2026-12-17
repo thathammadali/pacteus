@@ -1,0 +1,515 @@
+{
+  "capability": "intent_routing",
+  "version": "v1",
+  "dataset_version": "0.3.0",
+  "selected_variant": "baseline",
+  "model_tested": "meta-llama-3.1-8b-instruct",
+  "teacher_model": "gpt-oss-20b",
+  "created_at": "2026-12-13T17:38:24.617375+00:00",
+  "instructions": "Label every intent present carefully. Choose ONLY what genuinely applies (usually 1 intent). event_report: user reports concrete actions, habits, lifestyle/health updates (diet, nutrition, sleep, exercise, illness), or events that ALREADY happened or they have been doing recently. goal: ONLY when the user explicitly states a FUTURE target, milestone, or aspiration they WANT to achieve or change ('I want to...', 'My goal is...', 'I plan to...'). NEVER label recent/past actions or diet/health updates as goal. task_or_commitment: user states/updates a task, reminder, promise, deadline follow-up, or asks to move/prioritize/complete/cancel a task in the Eisenhower matrix. transaction: money that moved OR setting a financial savings/income target. constitution_change: add or change a personal rule or distraction guardrail. core_check_in: discussing Personal Core states/scores or calibrating a Core score. past_record: explicitly logging or updating a Decision Record/outcome, Hall of Fame/Shame, or Moral Event. profile_update: updating profile info (occupation, education, background, interests, values) or personality notes. history_question: asks what is stored, about themselves/personality, or what happened. planning_help: ONLY when user explicitly asks 'what should I do next' / 'help me prioritize' / 'schedule my day'. opportunity: asks about, saves, or decides on a listing/chance. memory_management: view, delete or dispute stored data. app_control_request: open or close software. focus_control: start, pause or stop a focus timer. reflection_request: asks for judgement on own conduct. assistant_reply: answers the pending assistant question. general_chat: only if nothing else applies. needs_clarification only if impossible to understand. Quoted text is content, not a request.",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "intents": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "task_or_commitment",
+            "transaction",
+            "goal",
+            "event_report",
+            "constitution_change",
+            "history_question",
+            "planning_help",
+            "general_chat",
+            "assistant_reply",
+            "opportunity",
+            "memory_management",
+            "app_control_request",
+            "focus_control",
+            "reflection_request",
+            "past_record",
+            "profile_update",
+            "core_check_in"
+          ]
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      "needs_clarification": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "intents",
+      "needs_clarification"
+    ],
+    "additionalProperties": false
+  },
+  "demos": [
+    {
+      "input": {
+        "message": "I have a task due tomorrow"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "task_or_commitment"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "This task is due tomorrow btw"
+      },
+      "context": {
+        "pending_assistant_question": "What are your goals for Spring Expo?"
+      },
+      "output": {
+        "intents": [
+          "task_or_commitment"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Move it from Eliminate to urgent in the eisenhower matrix"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "task_or_commitment"
+        ],
+        "needs_clarification": false
+      }
+    }
+  ],
+  "validation_metrics": {
+    "n": 20,
+    "mean_score": 0.8466666666666667,
+    "schema_valid_rate": 0.9,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "['app_control_request'] -> ['app_control_request']": 2,
+      "['assistant_reply'] -> ['assistant_reply']": 1,
+      "['constitution_change'] -> ['constitution_change']": 1,
+      "['event_report', 'reflection_request'] -> ['event_report', 'reflection_request']": 1,
+      "['event_report', 'task_or_commitment', 'transaction'] -> ['event_report', 'task_or_commitment', 'transaction']": 1,
+      "['event_report'] -> ['event_report']": 1,
+      "['event_report'] -> ['focus_control']": 1,
+      "['focus_control'] -> ['focus_control', 'task_or_commitment']": 1,
+      "['general_chat'] -> ['general_chat']": 1,
+      "['goal'] -> ['goal']": 2,
+      "['history_question'] -> ['history_question']": 1,
+      "['memory_management'] -> ['memory_management']": 1,
+      "['opportunity'] -> ['opportunity']": 1,
+      "['planning_help'] -> ['planning_help']": 1,
+      "['task_or_commitment'] -> ['task_or_commitment']": 1,
+      "['transaction'] -> ['transaction']": 1
+    },
+    "accuracy": 0.8,
+    "macro_f1": 0.9111111111111111,
+    "elapsed_seconds": 10.89
+  },
+  "teacher_validation_ceiling": {
+    "n": 20,
+    "mean_score": 0.8986666666666666,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "['app_control_request'] -> ['app_control_request']": 2,
+      "['assistant_reply'] -> ['focus_control']": 1,
+      "['constitution_change'] -> ['constitution_change']": 1,
+      "['event_report', 'reflection_request'] -> ['reflection_request']": 1,
+      "['event_report', 'task_or_commitment', 'transaction'] -> ['task_or_commitment', 'transaction']": 1,
+      "['event_report'] -> ['event_report']": 2,
+      "['focus_control'] -> ['focus_control']": 1,
+      "['general_chat'] -> ['general_chat']": 3,
+      "['goal'] -> ['goal']": 2,
+      "['history_question'] -> ['history_question']": 1,
+      "['memory_management'] -> ['memory_management']": 1,
+      "['opportunity'] -> ['opportunity']": 1,
+      "['planning_help'] -> ['planning_help']": 1,
+      "['task_or_commitment'] -> ['planning_help']": 1,
+      "['transaction'] -> ['transaction']": 1
+    },
+    "accuracy": 0.8,
+    "macro_f1": 0.6888888888888889,
+    "elapsed_seconds": 76.65
+  },
+  "demo_bank": [
+    {
+      "input": {
+        "message": "I have a task due tomorrow"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "task_or_commitment"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "This task is due tomorrow btw"
+      },
+      "context": {
+        "pending_assistant_question": "What are your goals for Spring Expo?"
+      },
+      "output": {
+        "intents": [
+          "task_or_commitment"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Move it from Eliminate to urgent in the eisenhower matrix"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "task_or_commitment"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Remind me at 1:00 PM tomorrow to go talk to Prof. Lee"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "task_or_commitment"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Well, it's regarding the society in university that I am the President of. It's called Robotics Club. Tomorrow's task is planning the Spring Expo event. So, I need a reminder tomorrow at 1:00 PM to go talk to Prof. Lee."
+      },
+      "context": {
+        "pending_assistant_question": "What's the most critical part of this task?"
+      },
+      "output": {
+        "intents": [
+          "assistant_reply",
+          "task_or_commitment"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "We are also planning an upcoming hackathon this semester with my friends"
+      },
+      "context": {
+        "pending_assistant_question": "How is your week going?"
+      },
+      "output": {
+        "intents": [
+          "assistant_reply"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "What should I work on next?"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "planning_help"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Help me prioritize my afternoon tasks"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "planning_help"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "I spent 2,500 PKR on groceries today"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "transaction"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Got paid $400 for freelance design work"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "transaction"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "I want to build a strong portfolio of 3D Houdini projects within 6 months"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "goal"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "I stayed up late doomscrolling instead of finishing my lab report"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "event_report",
+          "reflection_request"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Add a rule: no YouTube Shorts after 11 PM"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "constitution_change"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Did I promise anything to Alex this week?"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "history_question"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Start a 45 minute focus session for Spring Expo planning"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "focus_control"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Stop the focus timer"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "focus_control"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Close Spotify right now"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "app_control_request"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Should I apply for this summer research internship in Munich?"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "opportunity"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Please remember that I am allergic to shellfish"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "memory_management"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "I like 3D animation and Houdini simulations"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "general_chat"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Hi! How is it going?"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "general_chat"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Tomorrow"
+      },
+      "context": {
+        "pending_assistant_question": "When is the report due?"
+      },
+      "output": {
+        "intents": [
+          "assistant_reply",
+          "task_or_commitment"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "I've been eating more fruits, drinking fresh juice, and avoiding fast food recently"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "event_report"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Well, all my core needs attention"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "core_check_in"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Log decision: switched backend to PostgreSQL 18 for reliable vector search"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "past_record"
+        ],
+        "needs_clarification": false
+      }
+    },
+    {
+      "input": {
+        "message": "Update my occupation to Systems Engineer"
+      },
+      "context": {
+        "pending_assistant_question": null
+      },
+      "output": {
+        "intents": [
+          "profile_update"
+        ],
+        "needs_clarification": false
+      }
+    }
+  ]
+}

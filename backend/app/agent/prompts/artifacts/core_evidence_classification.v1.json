@@ -1,0 +1,87 @@
+{
+  "capability": "core_evidence_classification",
+  "version": "v1",
+  "dataset_version": "0.3.0",
+  "selected_variant": "baseline",
+  "model_tested": "meta-llama-3.1-8b-instruct",
+  "teacher_model": "gpt-oss-20b",
+  "created_at": "2026-12-13T17:42:15.636719+00:00",
+  "instructions": "Link a user report to cores where the user's own conduct OR concrete wellbeing/health status is evidence, and estimate proportional impact_scale. Cores: health, honor, credibility, discipline, wisdom, mastery, relationships, financial_responsibility. signal: positive, negative, or unclear. impact_scale: tiny (small routine check-in/slip), minor (ordinary task/workout/single violation), moderate (notable accomplishment/session/broken commitment), major (significant milestone/project/serious breach), transformative (rare life/health milestone). Neutral events, intentions, plain leisure, opinions, and BROAD SELF-JUDGEMENTS WITHOUT ANY CONCRETE ACTION/EVENT (e.g., 'all my cores need attention', 'I feel bad lately') give links=[] and needs_more_info=true. META-FEEDBACK EXCLUSION: Instructions, corrections, or feedback directed at the AI assistant ('never assume', 'always ask for clarification') are NEVER core evidence — return links=[] and needs_more_info=false.",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "links": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "core": {
+              "enum": [
+                "health",
+                "honor",
+                "credibility",
+                "discipline",
+                "wisdom",
+                "mastery",
+                "relationships",
+                "financial_responsibility"
+              ]
+            },
+            "signal": {
+              "enum": [
+                "positive",
+                "negative",
+                "unclear"
+              ]
+            },
+            "impact_scale": {
+              "enum": [
+                "tiny",
+                "minor",
+                "moderate",
+                "major",
+                "transformative"
+              ]
+            }
+          },
+          "required": [
+            "core",
+            "signal"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "needs_more_info": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "links",
+      "needs_more_info"
+    ],
+    "additionalProperties": false
+  },
+  "demos": [],
+  "validation_metrics": {
+    "n": 20,
+    "mean_score": 0.4866666666666667,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "precision": 0.7142857142857143,
+    "recall": 0.2777777777777778,
+    "f1": 0.4,
+    "field_accuracy": {},
+    "elapsed_seconds": 13.75
+  },
+  "teacher_validation_ceiling": {
+    "n": 20,
+    "mean_score": 0.7193333333333334,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.15,
+    "precision": 0.5909090909090909,
+    "recall": 0.7222222222222222,
+    "f1": 0.65,
+    "field_accuracy": {},
+    "elapsed_seconds": 80.61
+  }
+}

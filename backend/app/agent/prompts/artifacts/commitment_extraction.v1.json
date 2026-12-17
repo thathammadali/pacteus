@@ -1,0 +1,774 @@
+{
+  "capability": "commitment_extraction",
+  "version": "v1",
+  "dataset_version": "0.3.0",
+  "selected_variant": "baseline",
+  "model_tested": "meta-llama-3.1-8b-instruct",
+  "teacher_model": "gpt-oss-20b",
+  "created_at": "2026-12-13T17:34:57.569972+00:00",
+  "instructions": "Extract the USER's actionable task/commitment operations from `input.message`. Allowed `kind`: `commitment` (firm promise/deadline), `intention` (tentative task or explicit reminder request), `consideration` (undecided personal thought ONLY; NEVER extract remarks about friends/others helping), `task_update` (updates title/description/due_phrase of an open task `T1` or pending proposal `P1` in context), `move_quadrant` (changes Eisenhower quadrant/urgency/importance of `T1`/`P1`), `completion_report`, `renegotiation`, `cancellation`. CRITICAL REF RULE: For `task_update`, `move_quadrant`, `completion_report`, `renegotiation`, or `cancellation`, NEVER leave `target_ref` null when a matching task exists in `context.open_tasks` or `context.pending_proposals` — ALWAYS copy its exact `ref` string (e.g. `'T1'` or `'P1'`) into `target_ref`. When an unapproved pending draft in `context.pending_proposals` (`P1`) matches what the user is refining, prefer `target_ref: 'P1'` over an unrelated `open_tasks` entry. QUADRANT RULE: For `move_quadrant`, ALWAYS set `quadrant`: `'delegate'` if moving to urgent without important (e.g. 'from Eliminate to urgent'), `'do_now'` for urgent+important / 'Do Now', `'schedule'` for important not urgent, `'eliminate'` for neither. NEGATIVE RULES (return items=[]): questions, third-person promises ('Sara promised she would...'), background commentary ('We organize this every semester'), and team capabilities ('My friends Alex and Jordan might be able to help'). GROUNDING RULE: NEVER copy or borrow task titles, event names, organizations, or people from prompt examples. Extract ONLY entities explicitly stated in input.message or context; leave unclear details vague or set needs_clarification=true rather than inventing specifics.",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "commitment",
+                "intention",
+                "consideration",
+                "task_update",
+                "move_quadrant",
+                "completion_report",
+                "renegotiation",
+                "cancellation"
+              ]
+            },
+            "target_ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": {
+              "type": "string"
+            },
+            "due_phrase": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "counterparty": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "quadrant": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "do_now",
+                "schedule",
+                "delegate",
+                "eliminate",
+                null
+              ]
+            },
+            "is_important": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "needs_clarification": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "description",
+            "due_phrase",
+            "counterparty",
+            "needs_clarification"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "additionalProperties": false
+  },
+  "demos": [
+    {
+      "input": {
+        "message": "I'll send the architecture slides to Ali tomorrow evening"
+      },
+      "context": {
+        "open_tasks": []
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "commitment",
+            "target_ref": null,
+            "description": "Send architecture slides to Ali",
+            "due_phrase": "tomorrow evening",
+            "counterparty": "Ali",
+            "quadrant": null,
+            "is_important": true,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I have a task due tomorrow"
+      },
+      "context": {
+        "open_tasks": []
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "intention",
+            "target_ref": null,
+            "description": "task due tomorrow",
+            "due_phrase": "tomorrow",
+            "counterparty": null,
+            "quadrant": null,
+            "is_important": false,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I need a reminder tomorrow at 1:00 PM to go talk to Prof. Lee and others"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan Spring Expo"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "intention",
+            "target_ref": null,
+            "description": "Talk to Prof. Lee and others",
+            "due_phrase": "tomorrow at 1:00 PM",
+            "counterparty": "Prof. Lee",
+            "quadrant": null,
+            "is_important": true,
+            "needs_clarification": false
+          }
+        ]
+      }
+    }
+  ],
+  "validation_metrics": {
+    "n": 20,
+    "mean_score": 0.4444444444444445,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.2,
+    "precision": 0.4,
+    "recall": 0.6153846153846154,
+    "f1": 0.48484848484848486,
+    "field_accuracy": {
+      "due_phrase": 0.625,
+      "counterparty": 1.0,
+      "needs_clarification": 0.75
+    },
+    "elapsed_seconds": 47.07
+  },
+  "teacher_validation_ceiling": {
+    "n": 20,
+    "mean_score": 0.7083333333333333,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.05,
+    "precision": 0.6428571428571429,
+    "recall": 0.6923076923076923,
+    "f1": 0.6666666666666666,
+    "field_accuracy": {
+      "due_phrase": 0.5555555555555556,
+      "counterparty": 0.8888888888888888,
+      "needs_clarification": 0.8888888888888888
+    },
+    "elapsed_seconds": 268.94
+  },
+  "demo_bank": [
+    {
+      "input": {
+        "message": "I'll send the architecture slides to Ali tomorrow evening"
+      },
+      "context": {
+        "open_tasks": []
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "commitment",
+            "target_ref": null,
+            "description": "Send architecture slides to Ali",
+            "due_phrase": "tomorrow evening",
+            "counterparty": "Ali",
+            "quadrant": null,
+            "is_important": true,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I have a task due tomorrow"
+      },
+      "context": {
+        "open_tasks": []
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "intention",
+            "target_ref": null,
+            "description": "task due tomorrow",
+            "due_phrase": "tomorrow",
+            "counterparty": null,
+            "quadrant": null,
+            "is_important": false,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I need a reminder tomorrow at 1:00 PM to go talk to Prof. Lee and others"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan Spring Expo"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "intention",
+            "target_ref": null,
+            "description": "Talk to Prof. Lee and others",
+            "due_phrase": "tomorrow at 1:00 PM",
+            "counterparty": "Prof. Lee",
+            "quadrant": null,
+            "is_important": true,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Well, it's regarding Robotics Club that I am President of. Tomorrow's task is planning the Spring Expo event. We run this every semester. My friends Alex and Jordan will be able to assist me. So, I need a reminder tomorrow at 1:00 PM to go talk to Prof. Lee and others."
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "task due tomorrow"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "task_update",
+            "target_ref": "T1",
+            "description": "Plan Spring Expo for Robotics Club",
+            "due_phrase": "tomorrow",
+            "counterparty": "Robotics Club",
+            "quadrant": null,
+            "is_important": true,
+            "needs_clarification": false
+          },
+          {
+            "kind": "intention",
+            "target_ref": null,
+            "description": "Talk to Prof. Lee and others",
+            "due_phrase": "tomorrow at 1:00 PM",
+            "counterparty": "Prof. Lee",
+            "quadrant": null,
+            "is_important": true,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I reckon my friends Alex and Jordan will be able to assist me in this hackathon"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan Spring Expo"
+          }
+        ]
+      },
+      "output": {
+        "items": []
+      }
+    },
+    {
+      "input": {
+        "message": "We run this hackathon every semester for university students"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan Spring Expo"
+          }
+        ]
+      },
+      "output": {
+        "items": []
+      }
+    },
+    {
+      "input": {
+        "message": "This task is due tomorrow btw"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan Spring Expo"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "task_update",
+            "target_ref": "T1",
+            "description": "Plan Spring Expo",
+            "due_phrase": "tomorrow",
+            "counterparty": null,
+            "quadrant": null,
+            "is_important": null,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Actually change the deadline of T1 to Friday at 3 PM"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan Spring Expo"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "task_update",
+            "target_ref": "T1",
+            "description": "Plan Spring Expo",
+            "due_phrase": "Friday at 3 PM",
+            "counterparty": null,
+            "quadrant": null,
+            "is_important": null,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Move it from Eliminate to urgent in the eisenhower matrix"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan Spring Expo",
+            "quadrant": "eliminate"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "move_quadrant",
+            "target_ref": "T1",
+            "description": "Plan Spring Expo",
+            "due_phrase": null,
+            "counterparty": null,
+            "quadrant": "delegate",
+            "is_important": false,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Move that task from Eliminate to urgent"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Submit audit"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "move_quadrant",
+            "target_ref": "T1",
+            "description": "Submit audit",
+            "due_phrase": null,
+            "counterparty": null,
+            "quadrant": "delegate",
+            "is_important": false,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Mark the Spring Expo event task as urgent and important (Do Now)"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Plan Spring Expo",
+            "quadrant": "eliminate"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "move_quadrant",
+            "target_ref": "T1",
+            "description": "Plan Spring Expo",
+            "due_phrase": null,
+            "counterparty": null,
+            "quadrant": "do_now",
+            "is_important": true,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Mark this task as Do Now in the matrix"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Prepare slides"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "move_quadrant",
+            "target_ref": "T1",
+            "description": "Prepare slides",
+            "due_phrase": null,
+            "counterparty": null,
+            "quadrant": "do_now",
+            "is_important": true,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "It's due tomorrow by the way"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Write summary"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "task_update",
+            "target_ref": "T1",
+            "description": "Write summary",
+            "due_phrase": "tomorrow",
+            "counterparty": null,
+            "quadrant": null,
+            "is_important": null,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Put T1 in Schedule"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Prepare slides"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "move_quadrant",
+            "target_ref": "T1",
+            "description": "Prepare slides",
+            "due_phrase": null,
+            "counterparty": null,
+            "quadrant": "schedule",
+            "is_important": true,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I finished preparing the Spring Expo slides"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Prepare Spring Expo slides"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "completion_report",
+            "target_ref": "T1",
+            "description": "Prepare Spring Expo slides",
+            "due_phrase": null,
+            "counterparty": null,
+            "quadrant": null,
+            "is_important": null,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Cancel the dentist appointment task"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Book dentist appointment"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "cancellation",
+            "target_ref": "T1",
+            "description": "Book dentist appointment",
+            "due_phrase": null,
+            "counterparty": null,
+            "quadrant": null,
+            "is_important": null,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I asked Sara to move our code review from today to Wednesday"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Code review with Sara"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "renegotiation",
+            "target_ref": "T1",
+            "description": "Code review with Sara",
+            "due_phrase": "Wednesday",
+            "counterparty": "Sara",
+            "quadrant": null,
+            "is_important": true,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Maybe I should buy a wireless trackpad"
+      },
+      "context": {},
+      "output": {
+        "items": [
+          {
+            "kind": "consideration",
+            "target_ref": null,
+            "description": "Buy a wireless trackpad",
+            "due_phrase": null,
+            "counterparty": null,
+            "quadrant": null,
+            "is_important": false,
+            "needs_clarification": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Should I take an extra elective next semester?"
+      },
+      "context": {},
+      "output": {
+        "items": []
+      }
+    },
+    {
+      "input": {
+        "message": "Can you remind me how Python decorators work?"
+      },
+      "context": {},
+      "output": {
+        "items": []
+      }
+    },
+    {
+      "input": {
+        "message": "My friend Bilal promised he would submit the form"
+      },
+      "context": {},
+      "output": {
+        "items": []
+      }
+    },
+    {
+      "input": {
+        "message": "Ali promised he would fix the server tonight"
+      },
+      "context": {},
+      "output": {
+        "items": []
+      }
+    },
+    {
+      "input": {
+        "message": "Shift T1 from Eliminate to urgent"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Prepare proposal",
+            "quadrant": "eliminate"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "move_quadrant",
+            "target_ref": "T1",
+            "description": "Prepare proposal",
+            "due_phrase": null,
+            "counterparty": null,
+            "quadrant": "delegate",
+            "is_important": false,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Finished the weekly budget report"
+      },
+      "context": {
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "title": "Weekly budget report"
+          }
+        ]
+      },
+      "output": {
+        "items": [
+          {
+            "kind": "completion_report",
+            "target_ref": "T1",
+            "description": "Weekly budget report",
+            "due_phrase": null,
+            "counterparty": null,
+            "quadrant": null,
+            "is_important": null,
+            "needs_clarification": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I like 3D art, Blender, and Houdini"
+      },
+      "context": {},
+      "output": {
+        "items": []
+      }
+    },
+    {
+      "input": {
+        "message": "I must submit the scholarship essay before Sunday 11:59 PM"
+      },
+      "context": {},
+      "output": {
+        "items": [
+          {
+            "kind": "commitment",
+            "target_ref": null,
+            "description": "Submit scholarship essay",
+            "due_phrase": "Sunday 11:59 PM",
+            "counterparty": null,
+            "quadrant": null,
+            "is_important": true,
+            "needs_clarification": false
+          }
+        ]
+      }
+    }
+  ]
+}

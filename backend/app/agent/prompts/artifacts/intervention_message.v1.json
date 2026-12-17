@@ -1,0 +1,173 @@
+{
+  "capability": "intervention_message",
+  "version": "v1",
+  "selected_variant": "tuned",
+  "model_tested": "meta-llama-3.1-8b-instruct",
+  "created_at": "2026-12-13T10:04:03.130104+00:00",
+  "instructions": "Write one message of at most 220 characters using only the given facts. State the rule name if a rule caused it. Say what is uncertain. Offer a choice. No insults, shaming, moral verdicts, invented facts, or claims that you performed or will perform an action.",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "message": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 220
+      }
+    },
+    "required": [
+      "message"
+    ],
+    "additionalProperties": false
+  },
+  "demos": [
+    {
+      "input": {
+        "level": 3,
+        "facts": [
+          "Portfolio milestone postponed 3 times"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": []
+      },
+      "output": {
+        "message": "Portfolio milestone postponed 3 times. What's the current plan?"
+      }
+    },
+    {
+      "input": {
+        "level": 1,
+        "facts": [
+          "Milestone 'login screen' completed"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": []
+      },
+      "output": {
+        "message": "Milestone 'login screen' is completed."
+      }
+    },
+    {
+      "input": {
+        "level": 2,
+        "facts": [
+          "A game has been open 2 hours",
+          "No close permission granted"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": []
+      },
+      "output": {
+        "message": "A game has been open for 2 hours and no close permission was granted."
+      }
+    }
+  ],
+  "validation_metrics": {
+    "n": 4,
+    "mean_score": 0.5,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "elapsed_seconds": 1.76
+  },
+  "demo_bank": [
+    {
+      "input": {
+        "level": 1,
+        "facts": [
+          "Chrome on YouTube Shorts for 20m",
+          "Deadline: Plan Spring Expo tomorrow"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": [
+          "Return to Spring Expo planning",
+          "Take a 5m break"
+        ]
+      },
+      "output": {
+        "message": "You have been on YouTube Shorts for 20m while Spring Expo planning is due tomorrow. Want to switch back or take a 5m break?"
+      }
+    },
+    {
+      "input": {
+        "level": 2,
+        "facts": [
+          "Focus session active for Robotics Club",
+          "Reddit open for 25m"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": [
+          "Resume focus task",
+          "Pause focus session"
+        ]
+      },
+      "output": {
+        "message": "Your focus session for Robotics Club is active and Reddit has been open 25m. Resume your task or pause focus?"
+      }
+    },
+    {
+      "input": {
+        "level": 3,
+        "facts": [
+          "Rule 'No YouTube Shorts' triggered",
+          "YouTube Shorts verified via OCR"
+        ]
+      },
+      "context": {
+        "rule": "No YouTube Shorts",
+        "offer_options": [
+          "Close tab",
+          "Use exception"
+        ]
+      },
+      "output": {
+        "message": "`No YouTube Shorts` YouTube Shorts was detected while this rule is active. Want to close it or log an exception?"
+      }
+    },
+    {
+      "input": {
+        "level": 1,
+        "facts": [
+          "YouTube open 15m (uncertain if tutorial or break)"
+        ]
+      },
+      "context": {
+        "rule": "No distraction entertainment",
+        "offer_options": [
+          "Watching tutorial",
+          "Switch back"
+        ]
+      },
+      "output": {
+        "message": "[No distraction entertainment] YouTube is open 15m and content is uncertain. Is this a tutorial or should we switch back?"
+      }
+    },
+    {
+      "input": {
+        "level": 2,
+        "facts": [
+          "Steam open 45m",
+          "Urgent task: Submit report tomorrow"
+        ]
+      },
+      "context": {
+        "rule": null,
+        "offer_options": [
+          "Open report",
+          "Set 15m timer"
+        ]
+      },
+      "output": {
+        "message": "Steam has been open 45m and your report is due tomorrow. Ready to switch back or set a 15m break timer?"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1074 @@
+{
+  "capability": "context_sync",
+  "version": "v1",
+  "dataset_version": "0.3.0",
+  "selected_variant": "handcrafted_multiturn",
+  "model_tested": "meta-llama-3.1-8b-instruct",
+  "created_at": "2026-12-14T00:30:00+00:00",
+  "instructions": "Given the latest user message, recent_history, open_tasks (aliased T1, T2...), pending_task_proposals (aliased P1, P2...), known_people, known_organizations, and ongoing_items: extract ONLY entities or updates EXPLICITLY mentioned in the latest `input.message`. CRITICAL ANTI-HALLUCINATION RULE: NEVER copy or repeat people, organizations, or ongoing_items from `context` unless they are newly introduced or updated in `input.message` (e.g. if `input.message` is 'This task is due tomorrow btw' or 'Sounds great, thanks!', return organizations=[], people=[], ongoing_items=[]). 1) organizations: add any society, company, club, or lab mentioned in `input.message` that is NOT yet in `known_organizations` (or where user's own `role` changed); set `role` ONLY to user's own role or null if unstated. When the user states their own role ('I joined X as Y', 'I serve as Y', 'I am the President of X'), ALWAYS put that role in organizations[].role and NEVER add 'User' to people. 2) people: extract EVERY named person in `input.message` (or resolved from pronouns 'both of them'/'him'/'her') when new or updated; NEVER add 'User' to people; put ALL roles in `role_or_relation` (e.g. 'Friend; Vice-President'), link `organization_name`, set `relation_type`, add concise `notes`. 3) ongoing_items: recurring events/hackathons, societies, or projects newly introduced/updated in `input.message` with a concise `description`. 4) task_updates: if `pending_task_proposals` has an unapproved pending draft (`P1`, `P2`...) in the current conversation that `input.message` is clarifying or refining, ALWAYS set `target_proposal_id: 'P1'` and `target_task_id: null` (NEVER target an unrelated task in `open_tasks`). Otherwise, if `open_tasks` has a specifically matching task (ref 'T1') and `input.message` adds event name, org, deadline, or priority, emit a `task_updates` entry with `target_task_id: 'T1'`. NEVER set `counterparty` to 'User'. Set `quadrant`/`is_urgent_override` for urgency changes; NEVER put 'Eisenhower' in a title. STRICT GROUNDING RULE: NEVER invent or copy event/org/person names from examples — every extracted name MUST appear verbatim or as a direct pronoun reference in input.message.",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "organizations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "org_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "role": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "org_type",
+            "role"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "people": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "role_or_relation": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "organization_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "relation_type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "notes": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "role_or_relation",
+            "organization_name",
+            "relation_type",
+            "notes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "ongoing_items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "category": {
+              "enum": [
+                "organization",
+                "society",
+                "project",
+                "event",
+                "initiative",
+                "course",
+                "other"
+              ]
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "associated_people": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "associated_orgs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "name",
+            "category",
+            "description",
+            "associated_people",
+            "associated_orgs"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "task_updates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "target_task_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "target_proposal_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "counterparty": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "organization_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "due_phrase": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "quadrant": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "do_now",
+                "schedule",
+                "delegate",
+                "eliminate",
+                null
+              ]
+            },
+            "is_important": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "is_urgent_override": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "subtasks": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "target_task_id",
+            "target_proposal_id",
+            "title",
+            "description",
+            "counterparty",
+            "organization_name",
+            "due_phrase"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "organizations",
+      "people",
+      "ongoing_items",
+      "task_updates"
+    ],
+    "additionalProperties": false
+  },
+  "demos": [
+    {
+      "input": {
+        "message": "It's for my society (Robotics Club) in the university, we are doing a role play event about programming languages and jokes"
+      },
+      "context": {
+        "recent_history": [
+          {
+            "role": "user",
+            "content": "I have a task due tomorrow. It's for a society. We need to do an event."
+          }
+        ],
+        "open_tasks": [],
+        "pending_task_proposals": [
+          {
+            "proposal_id": "prop-1",
+            "title": "Do an event for society",
+            "counterparty": null
+          }
+        ],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "output": {
+        "organizations": [
+          {
+            "name": "Robotics Club",
+            "org_type": "university_society",
+            "role": null
+          }
+        ],
+        "people": [],
+        "ongoing_items": [
+          {
+            "name": "Robotics Club Event",
+            "category": "event",
+            "description": "Programming languages role-play and jokes event for university Robotics Club",
+            "associated_people": [],
+            "associated_orgs": [
+              "Robotics Club"
+            ]
+          }
+        ],
+        "task_updates": [
+          {
+            "target_task_id": null,
+            "target_proposal_id": "prop-1",
+            "title": "Organize Robotics Club programming language role-play event",
+            "description": "University Robotics Club event focused on role play around how programming languages work and jokes",
+            "counterparty": "Robotics Club",
+            "organization_name": "Robotics Club",
+            "due_phrase": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I am friends with both of them"
+      },
+      "context": {
+        "recent_history": [
+          {
+            "role": "user",
+            "content": "Alex is the vice-president of Robotics Club, Jordan is the general secretary"
+          }
+        ],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [
+          {
+            "name": "Alex",
+            "role_or_relation": "Vice-President"
+          },
+          {
+            "name": "Jordan",
+            "role_or_relation": "General Secretary"
+          }
+        ],
+        "known_organizations": [
+          {
+            "name": "Robotics Club",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "ongoing_items": [
+          {
+            "name": "Robotics Club Event",
+            "category": "event",
+            "description": "Programming languages role-play event",
+            "associated_people": [
+              "Alex",
+              "Jordan"
+            ],
+            "associated_orgs": [
+              "Robotics Club"
+            ]
+          }
+        ]
+      },
+      "output": {
+        "organizations": [],
+        "people": [
+          {
+            "name": "Alex",
+            "role_or_relation": "Friend",
+            "organization_name": "Robotics Club",
+            "relation_type": "friend",
+            "notes": "Friend of the user; Vice-President of Robotics Club"
+          },
+          {
+            "name": "Jordan",
+            "role_or_relation": "Friend",
+            "organization_name": "Robotics Club",
+            "relation_type": "friend",
+            "notes": "Friend of the user; General Secretary of Robotics Club"
+          }
+        ],
+        "ongoing_items": [],
+        "task_updates": []
+      }
+    },
+    {
+      "input": {
+        "message": "Well, it's regarding the society in university that I am the President of. It's called Robotics Club. And tomorrow's task is about planning an upcoming hackathon called Spring Expo. We run this hackathon every semester. I reckon that my friends Alex (who also happens to be the Vice-President of Robotics Club) and Jordan (who also happens to be the General Secretory of the society) will be able to assist me in this. So, I need a reminder tomorrow at 1:00 PM to go talk to Prof. Lee and others."
+      },
+      "context": {
+        "recent_history": [
+          {
+            "role": "user",
+            "content": "I have a task due tomorrow"
+          },
+          {
+            "role": "assistant",
+            "content": "That can be stressful. What's the most critical part of this task that you're worried about getting right?"
+          }
+        ],
+        "open_tasks": [
+          {
+            "id": "task-1",
+            "title": "task due tomorrow",
+            "description": null,
+            "counterparty": null,
+            "status": "open"
+          }
+        ],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "output": {
+        "organizations": [
+          {
+            "name": "Robotics Club",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "people": [
+          {
+            "name": "Alex",
+            "role_or_relation": "Friend; Vice-President",
+            "organization_name": "Robotics Club",
+            "relation_type": "friend",
+            "notes": "Friend and Vice-President of Robotics Club assisting with Spring Expo event"
+          },
+          {
+            "name": "Jordan",
+            "role_or_relation": "Friend; General Secretary",
+            "organization_name": "Robotics Club",
+            "relation_type": "friend",
+            "notes": "Friend and General Secretary of Robotics Club assisting with Spring Expo event"
+          },
+          {
+            "name": "Prof. Lee",
+            "role_or_relation": "Faculty / Advisor",
+            "organization_name": "Robotics Club",
+            "relation_type": "advisor",
+            "notes": "To consult regarding Robotics Club Spring Expo event planning"
+          }
+        ],
+        "ongoing_items": [
+          {
+            "name": "Spring Expo",
+            "category": "event",
+            "description": "Recurring semester hackathon run by Robotics Club",
+            "associated_people": [
+              "Alex",
+              "Jordan"
+            ],
+            "associated_orgs": [
+              "Robotics Club"
+            ]
+          }
+        ],
+        "task_updates": [
+          {
+            "target_task_id": "task-1",
+            "target_proposal_id": null,
+            "title": "Plan Spring Expo for Robotics Club",
+            "description": "Planning the recurring semester Spring Expo event for university Robotics Club with Alex and Jordan",
+            "counterparty": "Robotics Club",
+            "organization_name": "Robotics Club",
+            "due_phrase": null
+          }
+        ]
+      }
+    }
+  ],
+  "demo_bank": [
+    {
+      "input": {
+        "message": "Well, it's regarding the society in university that I am the President of. It's called Robotics Club. And tomorrow's task is about planning an upcoming hackathon called Spring Expo. We run this hackathon every semester. I reckon that my friends Alex (who also happens to be the Vice-President of Robotics Club) and Jordan (who also happens to be the General Secretory of the society) will be able to assist me in this. So, I need a reminder tomorrow at 1:00 PM to go talk to Prof. Lee and others."
+      },
+      "context": {
+        "recent_history": [
+          {
+            "role": "user",
+            "content": "I have a task due tomorrow"
+          }
+        ],
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "id": "T1",
+            "title": "task due tomorrow",
+            "quadrant": "eliminate"
+          }
+        ],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "output": {
+        "organizations": [
+          {
+            "name": "Robotics Club",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "people": [
+          {
+            "name": "Alex",
+            "role_or_relation": "Friend; Vice-President",
+            "organization_name": "Robotics Club",
+            "relation_type": "friend",
+            "notes": "Friend and Vice-President of Robotics Club assisting with Spring Expo event"
+          },
+          {
+            "name": "Jordan",
+            "role_or_relation": "Friend; General Secretary",
+            "organization_name": "Robotics Club",
+            "relation_type": "friend",
+            "notes": "Friend and General Secretary of Robotics Club assisting with Spring Expo event"
+          },
+          {
+            "name": "Prof. Lee",
+            "role_or_relation": "Faculty / Advisor",
+            "organization_name": "Robotics Club",
+            "relation_type": "advisor",
+            "notes": "To discuss Spring Expo event planning with"
+          }
+        ],
+        "ongoing_items": [
+          {
+            "name": "Spring Expo",
+            "category": "event",
+            "description": "Recurring semester hackathon run by Robotics Club",
+            "associated_people": [
+              "Alex",
+              "Jordan"
+            ],
+            "associated_orgs": [
+              "Robotics Club"
+            ]
+          }
+        ],
+        "task_updates": [
+          {
+            "target_task_id": "T1",
+            "target_proposal_id": null,
+            "title": "Plan Spring Expo for Robotics Club",
+            "description": "Planning recurring semester Spring Expo event for Robotics Club with Alex and Jordan",
+            "counterparty": "Robotics Club",
+            "organization_name": "Robotics Club",
+            "due_phrase": null,
+            "quadrant": null,
+            "is_important": true,
+            "is_urgent_override": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "This task is due tomorrow btw"
+      },
+      "context": {
+        "recent_history": [
+          {
+            "role": "assistant",
+            "content": "What are your goals for Spring Expo?"
+          }
+        ],
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "id": "T1",
+            "title": "Plan Spring Expo for Robotics Club",
+            "quadrant": "schedule"
+          }
+        ],
+        "pending_task_proposals": [],
+        "known_people": [
+          {
+            "name": "Alex",
+            "role_or_relation": "Friend; Vice-President"
+          },
+          {
+            "name": "Jordan",
+            "role_or_relation": "Friend; General Secretary"
+          }
+        ],
+        "known_organizations": [
+          {
+            "name": "Robotics Club",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "ongoing_items": [
+          {
+            "name": "Spring Expo",
+            "category": "event",
+            "description": "Recurring semester hackathon"
+          }
+        ]
+      },
+      "output": {
+        "organizations": [],
+        "people": [],
+        "ongoing_items": [],
+        "task_updates": [
+          {
+            "target_task_id": "T1",
+            "target_proposal_id": null,
+            "title": null,
+            "description": null,
+            "counterparty": null,
+            "organization_name": null,
+            "due_phrase": "tomorrow",
+            "quadrant": null,
+            "is_important": null,
+            "is_urgent_override": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "Move it from Eliminate to urgent in the eisenhower matrix"
+      },
+      "context": {
+        "recent_history": [
+          {
+            "role": "user",
+            "content": "planning an upcoming hackathon called Spring Expo"
+          }
+        ],
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "id": "T1",
+            "title": "Plan Spring Expo for Robotics Club",
+            "quadrant": "eliminate"
+          }
+        ],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [
+          {
+            "name": "Robotics Club",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "ongoing_items": [
+          {
+            "name": "Spring Expo",
+            "category": "event",
+            "description": "Recurring semester hackathon"
+          }
+        ]
+      },
+      "output": {
+        "organizations": [],
+        "people": [],
+        "ongoing_items": [],
+        "task_updates": [
+          {
+            "target_task_id": "T1",
+            "target_proposal_id": null,
+            "title": null,
+            "description": null,
+            "counterparty": null,
+            "organization_name": null,
+            "due_phrase": null,
+            "quadrant": "delegate",
+            "is_important": null,
+            "is_urgent_override": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I am friends with both of them"
+      },
+      "context": {
+        "recent_history": [
+          {
+            "role": "user",
+            "content": "Alex is the vice-president of Robotics Club, Jordan is the general secretary"
+          }
+        ],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [
+          {
+            "name": "Alex",
+            "role_or_relation": "Vice-President"
+          },
+          {
+            "name": "Jordan",
+            "role_or_relation": "General Secretary"
+          }
+        ],
+        "known_organizations": [
+          {
+            "name": "Robotics Club",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "ongoing_items": []
+      },
+      "output": {
+        "organizations": [],
+        "people": [
+          {
+            "name": "Alex",
+            "role_or_relation": "Friend",
+            "organization_name": "Robotics Club",
+            "relation_type": "friend",
+            "notes": "Friend of the user"
+          },
+          {
+            "name": "Jordan",
+            "role_or_relation": "Friend",
+            "organization_name": "Robotics Club",
+            "relation_type": "friend",
+            "notes": "Friend of the user"
+          }
+        ],
+        "ongoing_items": [],
+        "task_updates": []
+      }
+    },
+    {
+      "input": {
+        "message": "It's for my society (Robotics Club) in the university"
+      },
+      "context": {
+        "recent_history": [
+          {
+            "role": "user",
+            "content": "I have a task due tomorrow. It's for a society. We need to do an event."
+          }
+        ],
+        "open_tasks": [],
+        "pending_task_proposals": [
+          {
+            "ref": "P1",
+            "proposal_id": "P1",
+            "title": "Do an event for society",
+            "counterparty": null
+          }
+        ],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "output": {
+        "organizations": [
+          {
+            "name": "Robotics Club",
+            "org_type": "university_society",
+            "role": null
+          }
+        ],
+        "people": [],
+        "ongoing_items": [
+          {
+            "name": "Robotics Club",
+            "category": "society",
+            "description": "University Robotics Club",
+            "associated_people": [],
+            "associated_orgs": [
+              "Robotics Club"
+            ]
+          }
+        ],
+        "task_updates": [
+          {
+            "target_task_id": null,
+            "target_proposal_id": "P1",
+            "title": "Do an event for Robotics Club",
+            "description": "For university Robotics Club",
+            "counterparty": "Robotics Club",
+            "organization_name": "Robotics Club",
+            "due_phrase": null,
+            "quadrant": null,
+            "is_important": null,
+            "is_urgent_override": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I started working part-time as a UI Engineer at PixelForge"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "output": {
+        "organizations": [
+          {
+            "name": "PixelForge",
+            "org_type": "company",
+            "role": "UI Engineer"
+          }
+        ],
+        "people": [],
+        "ongoing_items": [
+          {
+            "name": "PixelForge UI Engineering",
+            "category": "project",
+            "description": "Part-time UI Engineer role at PixelForge",
+            "associated_people": [],
+            "associated_orgs": [
+              "PixelForge"
+            ]
+          }
+        ],
+        "task_updates": []
+      }
+    },
+    {
+      "input": {
+        "message": "Sounds great, thanks for asking!"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [
+          {
+            "name": "Alex",
+            "role_or_relation": "Friend; Vice-President"
+          }
+        ],
+        "known_organizations": [
+          {
+            "name": "Robotics Club",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "ongoing_items": [
+          {
+            "name": "Spring Expo",
+            "category": "event",
+            "description": "Recurring semester hackathon"
+          }
+        ]
+      },
+      "output": {
+        "organizations": [],
+        "people": [],
+        "ongoing_items": [],
+        "task_updates": []
+      }
+    },
+    {
+      "input": {
+        "message": "My colleague Ali is PM at NovaTech"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "output": {
+        "organizations": [
+          {
+            "name": "NovaTech",
+            "org_type": "company",
+            "role": null
+          }
+        ],
+        "people": [
+          {
+            "name": "Ali",
+            "role_or_relation": "Colleague; PM",
+            "organization_name": "NovaTech",
+            "relation_type": "colleague",
+            "notes": "PM at NovaTech"
+          }
+        ],
+        "ongoing_items": [],
+        "task_updates": []
+      }
+    },
+    {
+      "input": {
+        "message": "I am President of ACM Club and we are organizing CodeFest with Usman (Treasurer) and Dr. Sana."
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "id": "T1",
+            "title": "task due tomorrow",
+            "quadrant": "eliminate"
+          }
+        ],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "output": {
+        "organizations": [
+          {
+            "name": "ACM Club",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "people": [
+          {
+            "name": "Usman",
+            "role_or_relation": "Treasurer",
+            "organization_name": "ACM Club",
+            "relation_type": "treasurer",
+            "notes": "Treasurer of ACM Club"
+          },
+          {
+            "name": "Dr. Sana",
+            "role_or_relation": "Advisor",
+            "organization_name": "ACM Club",
+            "relation_type": "advisor",
+            "notes": "Involved in CodeFest"
+          }
+        ],
+        "ongoing_items": [
+          {
+            "name": "CodeFest",
+            "category": "event",
+            "description": "Event organized by ACM Club",
+            "associated_people": [
+              "Usman",
+              "Dr. Sana"
+            ],
+            "associated_orgs": [
+              "ACM Club"
+            ]
+          }
+        ],
+        "task_updates": [
+          {
+            "target_task_id": "T1",
+            "target_proposal_id": null,
+            "title": "Organize CodeFest for ACM Club",
+            "description": "Organizing CodeFest for ACM Club with Usman and Dr. Sana",
+            "counterparty": "ACM Club",
+            "organization_name": "ACM Club",
+            "due_phrase": null,
+            "quadrant": null,
+            "is_important": null,
+            "is_urgent_override": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "My mentor Dr. Patel suggested splitting the Spring Expo judging panel into two tracks"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [
+          {
+            "ref": "T1",
+            "id": "T1",
+            "title": "Plan Spring Expo"
+          }
+        ],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [
+          {
+            "name": "Robotics Club",
+            "org_type": "university_society",
+            "role": "President"
+          }
+        ],
+        "ongoing_items": [
+          {
+            "name": "Spring Expo",
+            "category": "event",
+            "description": "Recurring semester hackathon"
+          }
+        ]
+      },
+      "output": {
+        "organizations": [],
+        "people": [
+          {
+            "name": "Dr. Patel",
+            "role_or_relation": "Mentor",
+            "organization_name": "Robotics Club",
+            "relation_type": "mentor",
+            "notes": "Suggested two judging tracks for Spring Expo"
+          }
+        ],
+        "ongoing_items": [
+          {
+            "name": "Spring Expo",
+            "category": "event",
+            "description": "Two judging tracks suggested by Dr. Patel",
+            "associated_people": [
+              "Dr. Patel"
+            ],
+            "associated_orgs": [
+              "Robotics Club"
+            ]
+          }
+        ],
+        "task_updates": [
+          {
+            "target_task_id": "T1",
+            "target_proposal_id": null,
+            "title": null,
+            "description": "Split judging panel into two tracks per Dr. Patel",
+            "counterparty": null,
+            "organization_name": null,
+            "due_phrase": null,
+            "quadrant": null,
+            "is_important": null,
+            "is_urgent_override": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "message": "I joined the AI Lab as a research assistant"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "output": {
+        "organizations": [
+          {
+            "name": "AI Lab",
+            "org_type": "lab",
+            "role": "research assistant"
+          }
+        ],
+        "people": [],
+        "ongoing_items": [],
+        "task_updates": []
+      }
+    },
+    {
+      "input": {
+        "message": "Bilal is president of Debate Club and I serve as Vice-President"
+      },
+      "context": {
+        "recent_history": [],
+        "open_tasks": [],
+        "pending_task_proposals": [],
+        "known_people": [],
+        "known_organizations": [],
+        "ongoing_items": []
+      },
+      "output": {
+        "organizations": [
+          {
+            "name": "Debate Club",
+            "org_type": "university_society",
+            "role": "Vice-President"
+          }
+        ],
+        "people": [
+          {
+            "name": "Bilal",
+            "role_or_relation": "President",
+            "organization_name": "Debate Club",
+            "relation_type": "colleague",
+            "notes": "President of Debate Club"
+          }
+        ],
+        "ongoing_items": [],
+        "task_updates": []
+      }
+    }
+  ]
+}

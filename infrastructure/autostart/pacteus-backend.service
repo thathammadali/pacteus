@@ -1,0 +1,15 @@
+[Unit]
+Description=Pacteus Local-First Background Runtime
+After=network-online.target postgresql.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/personal_os/backend
+ExecStart=%h/personal_os/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 18420
+Restart=on-failure
+RestartSec=5
+Environment=PACTEUS_ENABLE_BACKGROUND_LOOPS=true
+Environment=PACTEUS_DATABASE_URL=postgresql+psycopg://personal_os:personal_os_dev@127.0.0.1:5432/personal_os
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,113 @@
+{
+  "capability": "intent_routing",
+  "dataset_version": "0.3.0",
+  "model": "meta-llama-3.1-8b-instruct",
+  "teacher_model": "gpt-oss-20b",
+  "train_count": 40,
+  "validation_count": 20,
+  "baseline": {
+    "n": 20,
+    "mean_score": 0.8466666666666667,
+    "schema_valid_rate": 0.9,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "['app_control_request'] -> ['app_control_request']": 2,
+      "['assistant_reply'] -> ['assistant_reply']": 1,
+      "['constitution_change'] -> ['constitution_change']": 1,
+      "['event_report', 'reflection_request'] -> ['event_report', 'reflection_request']": 1,
+      "['event_report', 'task_or_commitment', 'transaction'] -> ['event_report', 'task_or_commitment', 'transaction']": 1,
+      "['event_report'] -> ['event_report']": 1,
+      "['event_report'] -> ['focus_control']": 1,
+      "['focus_control'] -> ['focus_control', 'task_or_commitment']": 1,
+      "['general_chat'] -> ['general_chat']": 1,
+      "['goal'] -> ['goal']": 2,
+      "['history_question'] -> ['history_question']": 1,
+      "['memory_management'] -> ['memory_management']": 1,
+      "['opportunity'] -> ['opportunity']": 1,
+      "['planning_help'] -> ['planning_help']": 1,
+      "['task_or_commitment'] -> ['task_or_commitment']": 1,
+      "['transaction'] -> ['transaction']": 1
+    },
+    "accuracy": 0.8,
+    "macro_f1": 0.9111111111111111,
+    "elapsed_seconds": 10.89
+  },
+  "teacher_distilled": {
+    "n": 20,
+    "mean_score": 0.202,
+    "schema_valid_rate": 0.25,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "['assistant_reply'] -> ['planning_help']": 1,
+      "['event_report', 'task_or_commitment', 'transaction'] -> ['event_report', 'transaction']": 1,
+      "['focus_control'] -> ['focus_control']": 1,
+      "['goal'] -> ['goal']": 1,
+      "['task_or_commitment'] -> ['task_or_commitment']": 1
+    },
+    "accuracy": 0.15,
+    "macro_f1": 0.6,
+    "elapsed_seconds": 17.43
+  },
+  "tuned": {
+    "n": 20,
+    "mean_score": 0.202,
+    "schema_valid_rate": 0.25,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "['assistant_reply'] -> ['planning_help']": 1,
+      "['event_report', 'task_or_commitment', 'transaction'] -> ['event_report', 'transaction']": 1,
+      "['focus_control'] -> ['focus_control']": 1,
+      "['goal'] -> ['goal']": 1,
+      "['task_or_commitment'] -> ['task_or_commitment']": 1
+    },
+    "accuracy": 0.15,
+    "macro_f1": 0.6,
+    "elapsed_seconds": 17.43
+  },
+  "self_tuned": {
+    "n": 20,
+    "mean_score": 0.2733333333333333,
+    "schema_valid_rate": 0.3,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "['assistant_reply'] -> ['assistant_reply']": 1,
+      "['constitution_change'] -> ['constitution_change']": 1,
+      "['focus_control'] -> ['focus_control', 'task_or_commitment']": 1,
+      "['general_chat'] -> ['general_chat']": 1,
+      "['goal'] -> ['goal']": 1,
+      "['task_or_commitment'] -> ['planning_help', 'task_or_commitment']": 1
+    },
+    "accuracy": 0.2,
+    "macro_f1": 0.6666666666666666,
+    "elapsed_seconds": 16.92
+  },
+  "mipro_light": null,
+  "teacher_ceiling": {
+    "n": 20,
+    "mean_score": 0.8986666666666666,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "confusion": {
+      "['app_control_request'] -> ['app_control_request']": 2,
+      "['assistant_reply'] -> ['focus_control']": 1,
+      "['constitution_change'] -> ['constitution_change']": 1,
+      "['event_report', 'reflection_request'] -> ['reflection_request']": 1,
+      "['event_report', 'task_or_commitment', 'transaction'] -> ['task_or_commitment', 'transaction']": 1,
+      "['event_report'] -> ['event_report']": 2,
+      "['focus_control'] -> ['focus_control']": 1,
+      "['general_chat'] -> ['general_chat']": 3,
+      "['goal'] -> ['goal']": 2,
+      "['history_question'] -> ['history_question']": 1,
+      "['memory_management'] -> ['memory_management']": 1,
+      "['opportunity'] -> ['opportunity']": 1,
+      "['planning_help'] -> ['planning_help']": 1,
+      "['task_or_commitment'] -> ['planning_help']": 1,
+      "['transaction'] -> ['transaction']": 1
+    },
+    "accuracy": 0.8,
+    "macro_f1": 0.6888888888888889,
+    "elapsed_seconds": 76.65
+  },
+  "selected": "baseline",
+  "artifact_path": "/run/media/hammadali/work/personal_os/backend/app/agent/prompts/artifacts/intent_routing.v1.json"
+}

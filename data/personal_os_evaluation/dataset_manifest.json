@@ -1,0 +1,236 @@
+{
+  "test_sha256": {
+    "activity_interpretation.jsonl": "14d1720cce9a8681ba4159c9b698e5300b442dfde52238f461a9a816e91d1f1d",
+    "commitment_extraction.jsonl": "a09059ebfd258ffe6e0961ebe14e725e8b28bd2765251be64051c3e6b387bc89",
+    "constitution_interpretation.jsonl": "09299821df5a73d8250cc6b830e90bcd8481fd5138e08e40f6954f51f4356ebc",
+    "core_evidence_classification.jsonl": "c19aacc3ad4e99556a3a8e786a5fa6cc0dc45f7e8b464a0d986b3e2cf67c4dde",
+    "finance_extraction.jsonl": "36d758dddf2cd8824dc281d973ac7345837c71e063d8752f97a1e13c4e8c6529",
+    "goal_extraction.jsonl": "dbb26e4f91e652eb49d9a211567a9473b65a05833b1d76ac989db7ab8a8e6388",
+    "intent_routing.jsonl": "d21620b9c219d7a8e3be8f636878b30d5499feba2e878e9aa4c24cf800125cda",
+    "intervention_assessment.jsonl": "60125e48bd076426e9c9b71491726c6eff4a5301ea06a4267100ebf9308f1375",
+    "intervention_message.jsonl": "3726d3cc2d40df79cfea291d2a0926400fdefdbb6b3b49a7687653c4b99a706b",
+    "memory_extraction.jsonl": "6a75dd4c2ba7d463ea946bff820992d7b674d2eac370af21c6518cfe33d7f779",
+    "next_action_recommendation.jsonl": "c604161e50ba77b8e25bd568900721b9da35817221e95f50373e0ba9989e36dc",
+    "opportunity_evaluation.jsonl": "a1ce0874a24b0ef779dcc0bf1cb60ff22516eade455b230f16ed797160a65621",
+    "pattern_hypothesis_pilot.jsonl": "c735b8ccc0643da3dae78afe33eb17f9698450e9e59ceaac586e5adb95d536a3"
+  },
+  "name": "personal_os_evaluation",
+  "version": "0.3.0",
+  "created": "2026-12-13",
+  "source_documents": [
+    "PRD v1.2",
+    "TRD v0.2"
+  ],
+  "human_verified_records": 0,
+  "total_records": 586,
+  "capabilities": {
+    "intent_routing": {
+      "readiness": "provisional",
+      "schema": "schemas/intent_routing.schema.json",
+      "counts": {
+        "training": 14,
+        "validation": 8,
+        "test": 9
+      },
+      "needs_human_review": 3,
+      "files": [
+        "datasets/training/intent_routing.jsonl",
+        "datasets/validation/intent_routing.jsonl",
+        "datasets/test/intent_routing.jsonl"
+      ]
+    },
+    "commitment_extraction": {
+      "readiness": "ready",
+      "schema": "schemas/commitment_extraction.schema.json",
+      "counts": {
+        "training": 14,
+        "validation": 8,
+        "test": 10
+      },
+      "needs_human_review": 7,
+      "files": [
+        "datasets/training/commitment_extraction.jsonl",
+        "datasets/validation/commitment_extraction.jsonl",
+        "datasets/test/commitment_extraction.jsonl"
+      ]
+    },
+    "finance_extraction": {
+      "readiness": "ready",
+      "schema": "schemas/finance_extraction.schema.json",
+      "counts": {
+        "training": 13,
+        "validation": 7,
+        "test": 8
+      },
+      "needs_human_review": 5,
+      "files": [
+        "datasets/training/finance_extraction.jsonl",
+        "datasets/validation/finance_extraction.jsonl",
+        "datasets/test/finance_extraction.jsonl"
+      ]
+    },
+    "memory_extraction": {
+      "readiness": "provisional",
+      "schema": "schemas/memory_extraction.schema.json",
+      "counts": {
+        "training": 13,
+        "validation": 7,
+        "test": 8
+      },
+      "needs_human_review": 4,
+      "files": [
+        "datasets/training/memory_extraction.jsonl",
+        "datasets/validation/memory_extraction.jsonl",
+        "datasets/test/memory_extraction.jsonl"
+      ]
+    },
+    "goal_extraction": {
+      "readiness": "provisional",
+      "schema": "schemas/goal_extraction.schema.json",
+      "counts": {
+        "training": 12,
+        "validation": 6,
+        "test": 8
+      },
+      "needs_human_review": 3,
+      "files": [
+        "datasets/training/goal_extraction.jsonl",
+        "datasets/validation/goal_extraction.jsonl",
+        "datasets/test/goal_extraction.jsonl"
+      ]
+    },
+    "constitution_interpretation": {
+      "readiness": "provisional",
+      "schema": "schemas/constitution_interpretation.schema.json",
+      "counts": {
+        "training": 13,
+        "validation": 7,
+        "test": 8
+      },
+      "needs_human_review": 6,
+      "files": [
+        "datasets/training/constitution_interpretation.jsonl",
+        "datasets/validation/constitution_interpretation.jsonl",
+        "datasets/test/constitution_interpretation.jsonl"
+      ]
+    },
+    "activity_interpretation": {
+      "readiness": "provisional",
+      "schema": "schemas/activity_interpretation.schema.json",
+      "counts": {
+        "training": 11,
+        "validation": 6,
+        "test": 8
+      },
+      "needs_human_review": 4,
+      "files": [
+        "datasets/training/activity_interpretation.jsonl",
+        "datasets/validation/activity_interpretation.jsonl",
+        "datasets/test/activity_interpretation.jsonl"
+      ]
+    },
+    "intervention_assessment": {
+      "readiness": "provisional",
+      "schema": "schemas/intervention_assessment.schema.json",
+      "counts": {
+        "training": 12,
+        "validation": 7,
+        "test": 7
+      },
+      "needs_human_review": 5,
+      "files": [
+        "datasets/training/intervention_assessment.jsonl",
+        "datasets/validation/intervention_assessment.jsonl",
+        "datasets/test/intervention_assessment.jsonl"
+      ]
+    },
+    "intervention_message": {
+      "readiness": "provisional",
+      "schema": "schemas/intervention_message.schema.json",
+      "counts": {
+        "training": 10,
+        "validation": 5,
+        "test": 6
+      },
+      "needs_human_review": 1,
+      "files": [
+        "datasets/training/intervention_message.jsonl",
+        "datasets/validation/intervention_message.jsonl",
+        "datasets/test/intervention_message.jsonl"
+      ]
+    },
+    "next_action_recommendation": {
+      "readiness": "provisional",
+      "schema": "schemas/next_action_recommendation.schema.json",
+      "counts": {
+        "training": 11,
+        "validation": 6,
+        "test": 7
+      },
+      "needs_human_review": 3,
+      "files": [
+        "datasets/training/next_action_recommendation.jsonl",
+        "datasets/validation/next_action_recommendation.jsonl",
+        "datasets/test/next_action_recommendation.jsonl"
+      ]
+    },
+    "core_evidence_classification": {
+      "readiness": "provisional",
+      "schema": "schemas/core_evidence_classification.schema.json",
+      "counts": {
+        "training": 14,
+        "validation": 7,
+        "test": 9
+      },
+      "needs_human_review": 7,
+      "files": [
+        "datasets/training/core_evidence_classification.jsonl",
+        "datasets/validation/core_evidence_classification.jsonl",
+        "datasets/test/core_evidence_classification.jsonl"
+      ]
+    },
+    "opportunity_evaluation": {
+      "readiness": "not_ready_for_optimization",
+      "schema": "schemas/opportunity_evaluation.schema.json",
+      "counts": {
+        "training": 8,
+        "validation": 4,
+        "test": 6
+      },
+      "needs_human_review": 3,
+      "files": [
+        "datasets/training/opportunity_evaluation.jsonl",
+        "datasets/validation/opportunity_evaluation.jsonl",
+        "datasets/test/opportunity_evaluation.jsonl"
+      ]
+    },
+    "pattern_hypothesis_pilot": {
+      "readiness": "not_ready_for_optimization",
+      "schema": "schemas/pattern_hypothesis_pilot.schema.json",
+      "counts": {
+        "training": 0,
+        "validation": 5,
+        "test": 5
+      },
+      "needs_human_review": 10,
+      "files": [
+        "datasets/validation/pattern_hypothesis_pilot.jsonl",
+        "datasets/test/pattern_hypothesis_pilot.jsonl"
+      ]
+    }
+  },
+  "supplement": {
+    "supplement/training/commitment_extraction.jsonl": 30,
+    "supplement/training/core_evidence_classification.jsonl": 29,
+    "supplement/training/finance_extraction.jsonl": 30,
+    "supplement/training/goal_extraction.jsonl": 29,
+    "supplement/training/intent_routing.jsonl": 29,
+    "supplement/training/memory_extraction.jsonl": 29,
+    "supplement/validation/commitment_extraction.jsonl": 12,
+    "supplement/validation/core_evidence_classification.jsonl": 14,
+    "supplement/validation/finance_extraction.jsonl": 13,
+    "supplement/validation/goal_extraction.jsonl": 15,
+    "supplement/validation/intent_routing.jsonl": 12,
+    "supplement/validation/memory_extraction.jsonl": 17
+  }
+}

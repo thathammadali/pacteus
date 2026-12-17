@@ -1,0 +1,22 @@
+{
+  "capability": "intervention_message",
+  "model": "meta-llama-3.1-8b-instruct",
+  "train_count": 10,
+  "validation_count": 4,
+  "baseline": {
+    "n": 4,
+    "mean_score": 0.0,
+    "schema_valid_rate": 0.0,
+    "critical_error_rate": 0.0,
+    "elapsed_seconds": 10.98
+  },
+  "tuned": {
+    "n": 4,
+    "mean_score": 0.5,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.0,
+    "elapsed_seconds": 1.76
+  },
+  "selected": "tuned",
+  "artifact_path": "/run/media/hammadali/work/personal_os/backend/app/agent/prompts/artifacts/intervention_message.v1.json"
+}

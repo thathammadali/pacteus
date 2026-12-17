@@ -1,0 +1,106 @@
+{
+  "capability": "finance_extraction",
+  "dataset_version": "0.3.0",
+  "model": "meta-llama-3.1-8b-instruct",
+  "teacher_model": "gpt-oss-20b",
+  "train_count": 40,
+  "validation_count": 20,
+  "baseline": {
+    "n": 20,
+    "mean_score": 0.7678571428571429,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.2,
+    "precision": 0.8095238095238095,
+    "recall": 1.0,
+    "f1": 0.8947368421052632,
+    "field_accuracy": {
+      "type": 0.9411764705882353,
+      "operation": 1.0,
+      "amount_text": 0.9411764705882353,
+      "currency": 1.0,
+      "category": 0.7647058823529411,
+      "date_phrase": 0.8823529411764706,
+      "needs_clarification": 0.8823529411764706
+    },
+    "elapsed_seconds": 81.18
+  },
+  "teacher_distilled": {
+    "n": 20,
+    "mean_score": 0.7214285714285714,
+    "schema_valid_rate": 0.85,
+    "critical_error_rate": 0.1,
+    "precision": 0.875,
+    "recall": 0.8235294117647058,
+    "f1": 0.8484848484848485,
+    "field_accuracy": {
+      "type": 1.0,
+      "operation": 1.0,
+      "amount_text": 1.0,
+      "currency": 1.0,
+      "category": 0.7142857142857143,
+      "date_phrase": 1.0,
+      "needs_clarification": 0.7142857142857143
+    },
+    "elapsed_seconds": 26.64
+  },
+  "tuned": {
+    "n": 20,
+    "mean_score": 0.7214285714285714,
+    "schema_valid_rate": 0.85,
+    "critical_error_rate": 0.1,
+    "precision": 0.875,
+    "recall": 0.8235294117647058,
+    "f1": 0.8484848484848485,
+    "field_accuracy": {
+      "type": 1.0,
+      "operation": 1.0,
+      "amount_text": 1.0,
+      "currency": 1.0,
+      "category": 0.7142857142857143,
+      "date_phrase": 1.0,
+      "needs_clarification": 0.7142857142857143
+    },
+    "elapsed_seconds": 26.64
+  },
+  "self_tuned": {
+    "n": 20,
+    "mean_score": 0.8214285714285715,
+    "schema_valid_rate": 0.95,
+    "critical_error_rate": 0.1,
+    "precision": 0.8823529411764706,
+    "recall": 0.8823529411764706,
+    "f1": 0.8823529411764706,
+    "field_accuracy": {
+      "type": 1.0,
+      "operation": 1.0,
+      "amount_text": 1.0,
+      "currency": 0.9333333333333333,
+      "category": 0.7333333333333333,
+      "date_phrase": 1.0,
+      "needs_clarification": 0.7333333333333333
+    },
+    "elapsed_seconds": 36.47
+  },
+  "mipro_light": null,
+  "teacher_ceiling": {
+    "n": 20,
+    "mean_score": 0.9428571428571428,
+    "schema_valid_rate": 1.0,
+    "critical_error_rate": 0.05,
+    "precision": 0.9444444444444444,
+    "recall": 1.0,
+    "f1": 0.9714285714285714,
+    "field_accuracy": {
+      "type": 1.0,
+      "operation": 1.0,
+      "amount_text": 1.0,
+      "currency": 1.0,
+      "category": 0.9411764705882353,
+      "date_phrase": 1.0,
+      "needs_clarification": 0.9411764705882353
+    },
+    "elapsed_seconds": 95.6
+  },
+  "selected": "baseline",
+  "artifact_path": "/run/media/hammadali/work/personal_os/backend/app/agent/prompts/artifacts/finance_extraction.v1.json"
+}
