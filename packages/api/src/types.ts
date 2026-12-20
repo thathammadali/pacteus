@@ -560,8 +560,35 @@ export interface ScreenAssistantConfig {
   max_steps: number;
   confirm_sensitive: boolean;
   refine_pointing: boolean;
+  /** Use what "Tune for this model" measured (picture size, output mode, coordinates, pointing method). */
+  adapt_to_model: boolean;
+  /** What was measured for the current vision model, or null when it has not been tuned yet. */
+  tuning: ScreenTuningSummary | null;
   vision: ScreenVisionInfo;
   levels: { id: ScreenControl; label: string; note: string }[];
+}
+
+export interface ScreenTuningSummary {
+  measured_at: string | null;
+  format: "schema" | "object" | "none";
+  max_side: number;
+  coords: string;
+  pointing: "direct" | "verify" | "zoom";
+  step_s: number | null;
+  notes: string[];
+}
+
+export interface ScreenTuneStatus {
+  state: "idle" | "running" | "done" | "error" | "cancelled";
+  phase: string;
+  done: number;
+  total: number;
+  lines: string[];
+  error: string;
+  seconds: number;
+  model?: string;
+  provider?: LLMProviderId;
+  profile?: ScreenTuningSummary | null;
 }
 
 export interface ScreenAssistantUpdate {
@@ -571,6 +598,7 @@ export interface ScreenAssistantUpdate {
   max_steps?: number;
   confirm_sensitive?: boolean;
   refine_pointing?: boolean;
+  adapt_to_model?: boolean;
 }
 
 export interface ScreenModelsResult {

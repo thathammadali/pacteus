@@ -2,6 +2,9 @@
 used for text, so choosing a different vision vendor costs no extra dependency or memory."""
 from __future__ import annotations
 
+import base64
+import contextvars
+import io
 import json
 import logging
 import re
@@ -12,6 +15,7 @@ import httpx
 
 from app.agent.providers import registry
 from app.agent.providers.transport import auth_headers
+from app.screen import profile as model_profile
 from app.screen.assistant import ScreenError, coerce_reply, resolve_vision
 
 MAX_IMAGE_B64 = 6_000_000  # ~4.5 MB of JPEG; the desktop sends far less
@@ -42,8 +46,46 @@ def _formats(name: str, schema: dict[str, Any]) -> dict[str, dict[str, Any] | No
 
 
 _working_format: dict[str, str] = {}  # vendor -> "schema" | "object" | "none"
+# While a model is being measured, its stored profile must not influence the measurement. Holds the profile to use
+# ({} = none), or None for the normal case: read it from the stored settings.
+_PROFILE_OVERRIDE: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar("pacteus_vision_profile", default=None)
+# Generous until a model has been measured (a model that ignores "do not think" needs room); then the profile sets the limit.
+STEP_TOKENS_LOCAL, STEP_TOKENS_CLOUD = 1500, 1500
+SHORT_TOKENS_LOCAL, SHORT_TOKENS_CLOUD = 300, 300
 _CELL_SCHEMA = {"type": "object", "properties": {"cell": {"type": ["string", "null"]}}, "required": ["cell"]}
 _SPOT_SCHEMA = {"type": "object", "properties": {"x": {"type": ["number", "null"]}, "y": {"type": ["number", "null"]}}, "required": ["x", "y"]}
+
+
+def active_profile(stored: dict[str, Any], provider: str, model: str) -> dict[str, Any] | None:
+    """The measured profile for this model, unless the user turned adaptation off or a measurement is running."""
+    override = _PROFILE_OVERRIDE.get()
+    if override is not None:
+        return override or None
+    if ((stored or {}).get("screen_assistant") or {}).get("adapt_to_model") is False:
+        return None
+    return model_profile.get(stored, provider, model)
+
+
+def prepare(image_b64: str, mime: str, max_side: int | None) -> tuple[str, str, int, int]:
+    """Shrink a screenshot (never enlarge it) so its longest side is at most `max_side`: smaller pictures cost a vision model
+    less time. -> (base64, mime, width, height) of what will be sent; width and height are 0 when the picture can't be read."""
+    try:
+        import PIL.Image as image
+    except Exception:  # pragma: no cover - Pillow ships with fastembed
+        return image_b64, mime, 0, 0
+    try:
+        img = image.open(io.BytesIO(base64.b64decode(image_b64)))
+        w, h = img.size
+        if not max_side or max(w, h) <= max_side:
+            return image_b64, mime, w, h
+        k = max_side / max(w, h)
+        img.load()
+        small = img.convert("RGB").resize((max(1, round(w * k)), max(1, round(h * k))), image.LANCZOS)
+        buf = io.BytesIO()
+        small.save(buf, "JPEG", quality=82)
+        return base64.b64encode(buf.getvalue()).decode(), "image/jpeg", small.width, small.height
+    except Exception:
+        return image_b64, mime, 0, 0
 
 
 def _msg(exc: httpx.HTTPStatusError, vendor: str) -> str:
@@ -80,8 +122,8 @@ def _reply_text(data: dict[str, Any]) -> str:
 
 
 async def _chat(
-    stored: dict[str, Any], *, system: str, user_text: str, image_b64: str, mime: str, max_tokens: int = 1500,
-    schema_name: str = "screen_step", schema: dict[str, Any] = _STEP_SCHEMA,
+    stored: dict[str, Any], *, system: str, user_text: str, image_b64: str, mime: str, max_tokens: int | None = None,
+    schema_name: str = "screen_step", schema: dict[str, Any] = _STEP_SCHEMA, force: str | None = None, short: bool = False,
 ) -> tuple[str, dict[str, Any], dict[str, Any], str, int]:
     """One vision request. -> (reply text, raw response, resolved vendor, response_format used, latency ms)."""
     if len(image_b64) > MAX_IMAGE_B64:
@@ -91,6 +133,13 @@ async def _chat(
     key, _ = registry.resolve_key(v["provider"], stored)
     if spec.needs_key and not key:
         raise ScreenError(f"Add your {spec.label} API key on the AI model tab first.", 412)
+    prof = active_profile(stored, v["provider"], v["model"])
+    local = v.get("kind") == "local" or v["provider"] in ("lmstudio", "ollama")
+    if max_tokens is None:
+        if short:
+            max_tokens = SHORT_TOKENS_LOCAL if local else SHORT_TOKENS_CLOUD
+        else:
+            max_tokens = int((prof or {}).get("max_tokens") or (STEP_TOKENS_LOCAL if local else STEP_TOKENS_CLOUD))
     base_body: dict[str, Any] = {
         "model": v["model"],
         "messages": [
@@ -103,14 +152,18 @@ async def _chat(
         "temperature": 0.1,
         "max_tokens": max_tokens,
     }
-    if v.get("kind") == "local" or v["provider"] in ("lmstudio", "ollama"):
+    if local:
         # Local "thinking" models can spend the whole budget reasoning and never answer. We only need the step.
         base_body["chat_template_kwargs"] = {"enable_thinking": False}
     url = f"{v['base_url'].rstrip('/')}/chat/completions"
     headers = {"Content-Type": "application/json", **auth_headers(spec, key)}
     formats = _formats(schema_name, schema)
     t0 = time.perf_counter()
-    order = [_working_format[v["provider"]]] if v["provider"] in _working_format else ["schema", "object", "none"]
+    if force:
+        order = [force]
+    else:
+        first = (prof or {}).get("format") or _working_format.get(v["provider"])
+        order = [first] + [m for m in ("schema", "object", "none") if m != first] if first else ["schema", "object", "none"]
     data: dict[str, Any] | None = None
     used = "none"
     try:
@@ -143,7 +196,8 @@ async def _chat(
         raise ScreenError(f"Could not reach {spec.label} at {v['base_url']}.", 502) from None
     if data is None:
         raise ScreenError(f"{spec.label} did not answer.", 502)
-    _working_format[v["provider"]] = used
+    if not force:
+        _working_format[v["provider"]] = used
     try:
         raw = _reply_text(data)
     except Exception:
@@ -172,7 +226,8 @@ async def look(stored: dict[str, Any], *, system: str, user_text: str, image_b64
             else "returned an empty answer. It may not be able to read images: pick a vision model in Settings > Screen assistant."
         )
         raise ScreenError(f"The vision model {why}", 502)
-    return parsed, {"provider": v["provider"], "model": v["model"], "latency_ms": ms, "format": used}
+    return parsed, {"provider": v["provider"], "model": v["model"], "latency_ms": ms, "format": used,
+                    "completion_tokens": int(((data.get("usage") or {}).get("completion_tokens")) or 0)}
 
 
 async def ask_short(
@@ -181,7 +236,7 @@ async def ask_short(
     """A small follow-up question about an image (`kind`: "cell" or "spot"). Returns the model's text, which may be anything."""
     schema_name, schema = ("grid_cell", _CELL_SCHEMA) if kind == "cell" else ("spot", _SPOT_SCHEMA)
     raw, _data, v, _used, _ms = await _chat(
-        stored, system=system, user_text=user_text, image_b64=image_b64, mime=mime, max_tokens=300, schema_name=schema_name, schema=schema,
+        stored, system=system, user_text=user_text, image_b64=image_b64, mime=mime, short=True, schema_name=schema_name, schema=schema,
     )
     log.info("screen vision %s/%s %s reply=%r", v["provider"], v["model"], kind, raw[:160])
     return raw

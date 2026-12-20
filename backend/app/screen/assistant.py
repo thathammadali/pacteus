@@ -12,6 +12,7 @@ from copy import deepcopy
 from typing import Any
 
 from app.agent.providers import registry
+from app.screen import profile as model_profile
 
 CONTROL_LEVELS = ("off", "ask", "auto")
 DEFAULTS: dict[str, Any] = {
@@ -21,6 +22,7 @@ DEFAULTS: dict[str, Any] = {
     "max_steps": 10,
     "confirm_sensitive": True,  # even in "auto", ask first for send/delete/install-like targets
     "refine_pointing": True,  # double-check a guessed position with a labelled grid and a zoomed crop (one or two extra looks)
+    "adapt_to_model": True,  # use what "Tune for this model" measured (picture size, output mode, coordinates, pointing method)
 }
 MAX_STEPS_LIMIT = 30
 
@@ -53,6 +55,8 @@ def settings_from(stored: dict[str, Any]) -> dict[str, Any]:
         cfg["confirm_sensitive"] = bool(raw["confirm_sensitive"])
     if "refine_pointing" in raw:
         cfg["refine_pointing"] = bool(raw["refine_pointing"])
+    if "adapt_to_model" in raw:
+        cfg["adapt_to_model"] = bool(raw["adapt_to_model"])
     return cfg
 
 
@@ -80,6 +84,8 @@ def merge_update(stored: dict[str, Any], changes: dict[str, Any]) -> dict[str, A
         cur["confirm_sensitive"] = bool(changes["confirm_sensitive"])
     if changes.get("refine_pointing") is not None:
         cur["refine_pointing"] = bool(changes["refine_pointing"])
+    if changes.get("adapt_to_model") is not None:
+        cur["adapt_to_model"] = bool(changes["adapt_to_model"])
     return cur
 
 
@@ -144,6 +150,7 @@ def public_view(stored: dict[str, Any]) -> dict[str, Any]:
     v = resolve_vision(stored)
     return {
         **cfg,
+        "tuning": model_profile.summary(model_profile.get(stored, v["provider"], v["model"])),
         "vision": {k: v[k] for k in ("provider", "provider_label", "kind", "model", "ready", "looks_capable", "uses_chat_model", "sends_to_cloud")},
         "levels": [
             {"id": "off", "label": "Off", "note": "Pacteus only points at things; it never clicks or types."},
@@ -382,6 +389,7 @@ def plan_step(
     app: str = "",
     window: str = "",
     confirm_sensitive: bool = True,
+    coord: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Turn the model's proposal into one safe step: {action, x, y, label, say, text, key, confirm, mode, why, finished}."""
     mode = effective_mode(control, goal)
@@ -415,7 +423,8 @@ def plan_step(
             el_text, el_role = str(e.get("text") or ""), str(e.get("role") or "")
             label = label or el_text[:80]
         else:
-            pt = normalize_point(raw.get("x"), raw.get("y"), width, height)
+            # `coord` is how this particular model writes positions, when that has been measured; otherwise guess.
+            pt = model_profile.to_fraction(raw.get("x"), raw.get("y"), coord, width, height) or normalize_point(raw.get("x"), raw.get("y"), width, height)
             if pt:
                 x, y = pt
         if x is not None:

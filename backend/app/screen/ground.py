@@ -145,9 +145,11 @@ def zoom_picture(img, box: tuple[float, float, float, float]) -> tuple[str, int,
 
 # ------------------------------------------------------------------------------------------------ the check
 async def refine(
-    stored: dict[str, Any], *, image_b64: str, target: str, goal: str, point: tuple[float, float],
+    stored: dict[str, Any], *, image_b64: str, target: str, goal: str, point: tuple[float, float], strategy: str = "verify",
 ) -> tuple[tuple[float, float], str]:
-    """-> ((x, y) as fractions, what happened: kept | moved-to-cell | moved-zoomed | skipped). Never raises."""
+    """-> ((x, y) as fractions, what happened: kept | moved-to-cell | moved-zoomed | skipped). Never raises.
+    strategy "verify": keep the model's own position when it agrees with the grid cell it names (one extra look).
+    strategy "zoom": always cut the named cell out and ask again, for models whose own positions are poor (two extra looks)."""
     modules = _pil()
     if modules is None:
         return point, "skipped"
@@ -168,7 +170,7 @@ async def refine(
         if cell is None:
             return point, "kept"
         rect = cell_rect(*cell)
-        if agrees(point, rect):
+        if strategy != "zoom" and agrees(point, rect):
             return point, "kept"
         centre = ((rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2)
         box = crop_box(rect)

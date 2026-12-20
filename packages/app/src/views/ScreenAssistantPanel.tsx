@@ -7,6 +7,7 @@ import {
   type ScreenAssistantUpdate,
   type ScreenControl,
   type ScreenModelsResult,
+  type ScreenTuneStatus,
 } from "@pacteus/api";
 import { invokeDesktopStrict, isDesktopApp, type AssistSettings, type AssistStatus } from "../lib/native";
 import { Pressable, Select, SelectOption, Text, TextInput, View } from "../ui";
@@ -60,6 +61,8 @@ export function ScreenAssistantPanel() {
   const [checking, setChecking] = useState(false);
   const [granting, setGranting] = useState(false);
   const seq = useRef(0);
+  const [tune, setTune] = useState<ScreenTuneStatus | null>(null);
+  const autoTried = useRef<string>("");
 
   const loadModels = useCallback(async (provider: LLMProviderId) => {
     const mine = ++seq.current;
@@ -84,6 +87,68 @@ export function ScreenAssistantPanel() {
       setMsg({ kind: "err", text: errText(e) });
     }
   }, [loadModels]);
+
+  const refreshTune = useCallback(async () => {
+    try {
+      const t = await apiFetch<ScreenTuneStatus>("/api/v1/screen/tune");
+      setTune(t);
+      return t;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  async function startTune() {
+    setMsg(null);
+    try {
+      setTune(await apiFetch<ScreenTuneStatus>("/api/v1/screen/tune", { method: "POST" }));
+    } catch (e) {
+      setMsg({ kind: "err", text: errText(e) });
+    }
+  }
+
+  async function stopTune() {
+    try {
+      setTune(await apiFetch<ScreenTuneStatus>("/api/v1/screen/tune/cancel", { method: "POST" }));
+    } catch (e) {
+      setMsg({ kind: "err", text: errText(e) });
+    }
+  }
+
+  async function forgetTune() {
+    try {
+      await apiFetch("/api/v1/screen/tune", { method: "DELETE" });
+      await load();
+      await refreshTune();
+    } catch (e) {
+      setMsg({ kind: "err", text: errText(e) });
+    }
+  }
+
+  // Follow a running measurement.
+  useEffect(() => {
+    void refreshTune();
+  }, [refreshTune, cfg?.vision.model, cfg?.vision.provider]);
+  useEffect(() => {
+    if (tune?.state !== "running") return;
+    const id = setInterval(() => {
+      void refreshTune().then((t) => {
+        if (t && t.state !== "running") void load();
+      });
+    }, 1500);
+    return () => clearInterval(id);
+  }, [tune?.state, refreshTune, load]);
+
+  // A local model is measured once, automatically (no cost, nothing leaves this machine). Cloud models wait for a click.
+  useEffect(() => {
+    if (!cfg || !tune || cfg.tuning || tune.state === "running" || !cfg.adapt_to_model) return;
+    const v = cfg.vision;
+    const id = `${v.provider}|${v.model}`;
+    if (v.kind !== "local" || !v.ready || autoTried.current === id) return;
+    autoTried.current = id;
+    void startTune();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cfg, tune]);
 
   useEffect(() => {
     void load();
@@ -276,6 +341,61 @@ export function ScreenAssistantPanel() {
           <Text className="text-emerald-300">Runs on your machine. Screenshots never leave it.</Text>
         )}
         {!v.ready ? <Text className="text-amber-200">Add your {v.provider_label} API key in the “AI model” tab first. It is reused here.</Text> : null}
+      </View>
+
+      <View className={CARD}>
+        <Text className="text-[#b4b4b4]">Tune for this model</Text>
+        <Text className="text-[#8e8e8e]">
+          Every vision model is different: how big a screenshot it can read, how it writes a position, whether structured output slows it down, how precisely it
+          points. Pacteus measures this once on generated test screens (about 20–30 looks, a few minutes on a local model) and then adapts on its own. Nothing to
+          configure by hand.
+        </Text>
+        {tune?.state === "running" ? (
+          <View className="space-y-2">
+            <Text className="text-[#ececec]">
+              {tune.phase || "Starting"}… look {Math.min(tune.done + 1, tune.total)} of about {tune.total}
+            </Text>
+            <View className="h-1.5 rounded-full bg-[#303030] overflow-hidden">
+              <View className="h-1.5 rounded-full bg-emerald-400" style={{ width: `${Math.round((tune.done / Math.max(tune.total, 1)) * 100)}%` }} />
+            </View>
+            <Pressable onPress={() => void stopTune()} className={BTN}>
+              <Text className="text-[#ececec]">Stop</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View className="flex flex-row flex-wrap items-center gap-2">
+            <Pressable onPress={() => void startTune()} disabled={!v.ready} className={BTN}>
+              <Text className="text-[#ececec]">{cfg.tuning ? "Tune again" : "Tune now"}</Text>
+            </Pressable>
+            {cfg.tuning ? (
+              <Pressable onPress={() => void forgetTune()} className={BTN}>
+                <Text className="text-[#ececec]">Forget</Text>
+              </Pressable>
+            ) : null}
+            <Pressable onPress={() => void update({ adapt_to_model: !cfg.adapt_to_model })} disabled={busy} className={BTN}>
+              <Text className="text-[#ececec]">Adapt automatically: {cfg.adapt_to_model ? "On" : "Off"}</Text>
+            </Pressable>
+          </View>
+        )}
+        {tune?.state === "error" ? <Text className="text-amber-200">{tune.error}</Text> : null}
+        {tune?.state === "cancelled" ? <Text className="text-[#8e8e8e]">Stopped. Nothing was saved.</Text> : null}
+        {cfg.tuning ? (
+          <View className="rounded-lg px-3 py-2 bg-emerald-950/30 border border-emerald-600/30 space-y-1">
+            <Text className="text-emerald-300">Tuned for {v.model}{cfg.tuning.step_s ? ` · about ${cfg.tuning.step_s}s per step` : ""}</Text>
+            <Text className="text-[#b4b4b4]">
+              Picture {cfg.tuning.max_side}px · output {cfg.tuning.format === "schema" ? "structured" : cfg.tuning.format === "object" ? "JSON mode" : "plain"} ·
+              positions {cfg.tuning.coords} · pointing {cfg.tuning.pointing === "direct" ? "its own" : cfg.tuning.pointing === "verify" ? "checked on a grid" : "grid + zoom"}
+            </Text>
+            {cfg.tuning.notes.map((n) => (
+              <Text key={n} className="text-[#8e8e8e]">• {n}</Text>
+            ))}
+          </View>
+        ) : tune?.state !== "running" ? (
+          <Text className="text-[#8e8e8e]">Not tuned yet: the defaults are used.</Text>
+        ) : null}
+        {tune && tune.lines.length > 0 && tune.state !== "idle" ? (
+          <Text className="font-mono text-[#8e8e8e]">{tune.lines.join("\n")}</Text>
+        ) : null}
       </View>
 
       {desktop ? (

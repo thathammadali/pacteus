@@ -114,6 +114,29 @@ Settings → Screen assistant → **Approve desktop control** runs the approval 
 **Forget saved approval** revokes it on Pacteus's side (you can also revoke it in GNOME Settings → Privacy → Screen Sharing / Remote Desktop).
 Order tried in Automatic: xdotool on X11 → portal → ydotool; pick one in Settings to force it.
 
+## Tuning for the vision model (no per-model configuration)
+
+Vision models differ in ways that decide both speed and precision, and the same GGUF can behave differently from one build to the
+next (for example Unsloth's Gemma against a Qwen-VL). Instead of per-model settings, Pacteus **measures the model once** and adapts:
+Settings → Screen assistant → **Tune for this model** (local models are measured automatically the first time they are used),
+or `bash tools/tune-vision.sh` (prints the findings; paste it when reporting a problem).
+
+The run draws a test screen with buttons at known places and asks the model to find them under different settings (about 20-30
+looks; stop it any time, nothing is saved unless it finishes). It decides, per vendor and model:
+
+| What | How it is measured | What changes afterwards |
+|---|---|---|
+| **Output mode** | The same look in structured, JSON and plain mode. | Structured output is kept unless it is at least 1.4x slower than a mode that works as well (grammar-constrained output is slow on models with very large vocabularies, such as Gemma). |
+| **Picture size** | 1280, 896 and 640 px on the medium and small buttons. | Screenshots are shrunk before they are sent to the smallest size that reads as well, which cuts the time of every look. |
+| **Coordinates** | Where it says each button is, against where it really is, fitted per axis. | Positions are read the way this model writes them: 0..1, 0..1000, pixels of the picture it was given, or a fixed internal frame (896x896 models). Without this, a model that answers in 0..1000 is read as pixels. |
+| **Pointing method** | Its own position, then the grid check, then grid + zoom, scored by how often the point lands on the button. | The cheapest method that is as accurate as the best one: no extra looks when its own positions are good, grid check, or grid + zoom when they are poor. |
+| **Answer limit** | How long its answers are. | A limit with room to spare, so a model that rambles after its JSON cannot run for a minute. |
+
+What was measured is stored with the other model settings (`screen_profiles`) and applies to that model only. **Adapt automatically**
+(on by default) can be turned off; **Forget** removes the measurement. Re-run it after updating the model or its server settings.
+The measuring uses a synthetic screen, so it cannot see problems that only a real screen has (very small text, unusual themes); the
+pointing check on real screens (`PACTEUS_SCREEN_DEBUG=1`, below) remains the way to look at those.
+
 ## Limits and honest notes
 
 - **Single monitor first.** Screenpipe frames and the portal stream are matched by assuming they are the same monitor (the one you
@@ -125,8 +148,8 @@ Order tried in Automatic: xdotool on X11 → portal → ydotool; pick one in Set
 
 ## Files
 
-Server: `backend/app/screen/{assistant,vision}.py` (policy, prompt, vision call), `backend/app/api/routes/screen.py`
-(`GET/PUT /api/v1/screen/config`, `POST /api/v1/screen/models`, `POST /api/v1/screen/step`).
+Server: `backend/app/screen/{assistant,vision,ground,profile,tune}.py` (policy, prompt, vision call, pointing check, per-model profile, measuring), `backend/app/api/routes/screen.py`
+(`GET/PUT /api/v1/screen/config`, `POST /api/v1/screen/models`, `POST /api/v1/screen/step`, `GET/POST/DELETE /api/v1/screen/tune`, `POST /api/v1/screen/tune/cancel`).
 Desktop: `src-tauri/src/{assist,screen_capture,overlay,input}.rs`, `frontend/companion.{html,js}`.
 UI: `packages/app/src/views/{ScreenAssistantPanel,AssistStatusPill}.tsx`.
 
