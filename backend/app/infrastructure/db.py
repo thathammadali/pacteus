@@ -179,6 +179,7 @@ def ensure_postgres_schema_upgrades(eng: Engine | None = None) -> None:
         conn.execute(text("ALTER TABLE core_assessments ADD COLUMN IF NOT EXISTS delta DOUBLE PRECISION NOT NULL DEFAULT 0.0"))
         conn.execute(text("ALTER TABLE core_assessments ADD COLUMN IF NOT EXISTS impact_scale VARCHAR(24) NOT NULL DEFAULT 'minor'"))
         conn.execute(text("ALTER TABLE core_assessments ADD COLUMN IF NOT EXISTS event_source VARCHAR(64) NOT NULL DEFAULT 'legacy_unscored'"))
+        conn.execute(text("ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS jwt_secret VARCHAR(128)"))
 
 
 engine = build_engine()

@@ -70,6 +70,7 @@ interface ConnectionContextValue {
   /** Why setup is being requested (e.g. the server rejected the token). */
   reason: string | null;
   save: (baseUrl: string, token: string | null) => Promise<ServerProbe>;
+  setSessionToken: (token: string | null) => void;
   requestSetup: (reason?: string) => void;
   dismissSetup: () => void;
 }
@@ -85,14 +86,6 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     configureConnection(() => connRef.current);
-    const off = onUnauthorized(() => {
-      setReason(
-        connRef.current.token
-          ? "The server rejected the saved token. Enter a valid API token to continue."
-          : "This server needs an API token. Enter it to continue.",
-      );
-      setStatus("needs-setup");
-    });
     (async () => {
       const { conn, configured } = await loadConnection();
       connRef.current = conn;
@@ -101,20 +94,15 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
         setStatus("needs-setup");
         return;
       }
-      // Check the token before mounting the app so we never fire a burst of 401s / failed sockets.
-      const probe = await probeServer(conn.baseUrl, conn.token);
-      if (probe.status === "unauthorized") {
-        setReason(
-          conn.token
-            ? "The server rejected the saved token. Enter a valid API token to continue."
-            : "This server needs an API token. Enter it to continue.",
-        );
-        setStatus("needs-setup");
-        return;
-      }
       setStatus("ready");
     })();
-    return off;
+  }, []);
+
+  const setSessionToken = useCallback((token: string | null) => {
+    const clean = token?.trim() || null;
+    const next: Connection = { baseUrl: connRef.current.baseUrl, token: clean };
+    connRef.current = next;
+    setConnection(next);
   }, []);
 
   const save = useCallback(async (baseUrl: string, token: string | null) => {
@@ -141,13 +129,14 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
       connection,
       reason,
       save,
+      setSessionToken,
       requestSetup: (r) => {
         setReason(r ?? null);
         setStatus("needs-setup");
       },
       dismissSetup: () => setStatus("ready"),
     }),
-    [status, connection, reason, save],
+    [status, connection, reason, save, setSessionToken],
   );
   return <ConnectionContext.Provider value={value}>{children}</ConnectionContext.Provider>;
 }

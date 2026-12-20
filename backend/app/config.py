@@ -115,6 +115,10 @@ class Settings(BaseSettings):
     # Shared secret clients must present as `Authorization: Bearer <token>`.
     # Unset = open API (local single-machine use). Always set it when the server is reachable over a network.
     api_token: str | None = None
+    # Enforce user signup/login JWT authentication on all protected /api/v1/* endpoints.
+    require_user_auth: bool = True
+    # Optional explicit HS256 JWT signing secret; if unset, a persistent 256-bit random secret is auto-generated in DB.
+    jwt_secret: str | None = None
     # The server normally does not talk to ActivityWatch/Screenpipe: desktop agents push raw
     # payloads to /api/v1/ingest/*. Enable this only when the backend runs on the same machine as the collectors.
     enable_local_collectors: bool = False

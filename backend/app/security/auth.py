@@ -14,8 +14,13 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.config import settings
 
-# Reachable without a token: the health probe (it only reports whether auth is needed) and CORS preflights.
-PUBLIC_PATHS = frozenset({"/api/v1/health"})
+# Reachable without a token: the health probe, auth bootstrap/login/signup endpoints, and CORS preflights.
+PUBLIC_PATHS = frozenset({
+    "/api/v1/health",
+    "/api/v1/auth/status",
+    "/api/v1/auth/signup",
+    "/api/v1/auth/login",
+})
 QUERY_TOKEN_HTTP_PATHS = frozenset({"/api/v1/events/stream"})
 
 
@@ -63,18 +68,35 @@ class TokenAuthMiddleware:
             await self.app(scope, receive, send)
             return
         expected = self.expected
+        require_user_auth = bool(settings.require_user_auth)
         path: str = scope.get("path", "")
         if (
-            not expected
+            (not expected and not require_user_auth)
             or not path.startswith("/api/")
             or path in PUBLIC_PATHS
             or (scope["type"] == "http" and scope.get("method") == "OPTIONS")
         ):
             await self.app(scope, receive, send)
             return
-        if token_matches(extract_token(scope), expected):
+
+        candidate = extract_token(scope)
+        if expected and token_matches(candidate, expected):
             await self.app(scope, receive, send)
             return
+
+        if require_user_auth and candidate:
+            from app.infrastructure.db import SessionLocal
+            from app.security.user_auth import verify_jwt_token
+
+            db = SessionLocal()
+            try:
+                user = verify_jwt_token(db, candidate)
+            finally:
+                db.close()
+            if user is not None:
+                await self.app(scope, receive, send)
+                return
+
         await self._reject(scope, receive, send)
 
     @staticmethod
@@ -83,7 +105,7 @@ class TokenAuthMiddleware:
             await receive()  # websocket.connect
             await send({"type": "websocket.close", "code": 4401, "reason": "unauthorized"})
             return
-        body = json.dumps({"detail": "Invalid or missing API token"}).encode()
+        body = json.dumps({"detail": "Authentication required. Please sign in."}).encode()
         headers: list[tuple[bytes, bytes]] = [
             (b"content-type", b"application/json"),
             (b"content-length", str(len(body)).encode()),

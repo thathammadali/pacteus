@@ -12,6 +12,7 @@ import { AgentPanel } from "./AgentPanel";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
 import { VoiceSettingsPanel } from "./VoiceSettingsPanel";
 import { useTheme } from "../theme/ThemeProvider";
+import { evaluatePasswordStrength, useAuth } from "../lib/auth-store";
 import { ConnectScreen } from "../screens/ConnectScreen";
 
 interface SettingsData {
@@ -30,7 +31,14 @@ interface SettingsData {
 
 export function SettingsExportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { theme, themeId, themes, setThemeId } = useTheme();
-  const [tab, setTab] = useState<"themes" | "server" | "ai" | "assistant" | "voice" | "screen" | "mcp" | "collectors" | "permissions" | "diagnostics" | "export">("themes");
+  const { user: authUser, authRequired, changePassword, logout } = useAuth();
+  const [tab, setTab] = useState<"themes" | "account" | "server" | "ai" | "assistant" | "voice" | "screen" | "mcp" | "collectors" | "permissions" | "diagnostics" | "export">("themes");
+  const [currentPw, setCurrentPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmNewPw, setConfirmNewPw] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [pwSuccess, setPwSuccess] = useState<string | null>(null);
   const [settings, setSettings] = useState<SettingsData | null>(() => getCached<SettingsData>("/api/v1/settings") ?? null);
   const [intStatus, setIntStatus] = useState<Record<string, unknown> | null>(
     () => getCached<Record<string, unknown>>("/api/v1/integrations/status") ?? null
@@ -159,7 +167,7 @@ export function SettingsExportModal({ open, onClose }: { open: boolean; onClose:
         </View>
 
         <View className="flex flex-wrap gap-2 border-b border-white/[0.08] pb-2">
-          {(["themes", "server", "ai", "assistant", "voice", "screen", "mcp", "collectors", "permissions", "diagnostics", "export"] as const).map((t) => (
+          {(["themes", "account", "server", "ai", "assistant", "voice", "screen", "mcp", "collectors", "permissions", "diagnostics", "export"] as const).map((t) => (
             <Pressable
               key={t}
               onPress={() => setTab(t)}
@@ -173,13 +181,143 @@ export function SettingsExportModal({ open, onClose }: { open: boolean; onClose:
                 className="text-sm capitalize font-medium"
                 style={{ color: tab === t ? theme.accent : theme.textSecondary }}
               >
-                {t === "ai" ? "AI Model" : t === "screen" ? "Screen Assistant" : t === "mcp" ? "MCP Tools" : t === "assistant" ? "Assistant & Memory" : t === "themes" ? "Themes" : t === "server" ? "Server" : t}
+                {t === "ai" ? "AI Model" : t === "screen" ? "Screen Assistant" : t === "mcp" ? "MCP Tools" : t === "assistant" ? "Assistant & Memory" : t === "themes" ? "Themes" : t === "account" ? "Account & Security" : t === "server" ? "Server" : t}
               </Text>
             </Pressable>
           ))}
         </View>
 
         {statusMsg && <View className="text-sm px-3 py-2 rounded bg-[#303030] border border-white/[0.1] text-[#ececec]">{statusMsg}</View>}
+
+        {tab === "account" && (() => {
+          const pwCheck = evaluatePasswordStrength(newPw, authUser?.email);
+          const canChangePw = !pwSaving && currentPw.length > 0 && pwCheck.allPassed && newPw === confirmNewPw;
+          const strengthColor = pwCheck.allPassed ? theme.success : pwCheck.score >= 3 ? theme.accent : theme.danger;
+          return (
+            <View className="gap-4">
+              <View className="rounded-xl p-4 border gap-2" style={{ backgroundColor: theme.surfaceElevated, borderColor: theme.border }}>
+                <Text className="text-base font-semibold" style={{ color: theme.text }}>Signed-In Account</Text>
+                {authUser ? (
+                  <>
+                    <Text className="text-sm" style={{ color: theme.textSecondary }}>
+                      Name: <Text className="font-semibold" style={{ color: theme.text }}>{authUser.name}</Text>
+                    </Text>
+                    <Text className="text-sm" style={{ color: theme.textSecondary }}>
+                      Email: <Text className="font-semibold" style={{ color: theme.text }}>{authUser.email}</Text>
+                    </Text>
+                  </>
+                ) : (
+                  <Text className="text-sm" style={{ color: theme.textMuted }}>
+                    {authRequired ? "Not signed in." : "User authentication is disabled on this server."}
+                  </Text>
+                )}
+                {authUser ? (
+                  <View className="pt-2">
+                    <Pressable
+                      onPress={async () => {
+                        onClose();
+                        await logout();
+                      }}
+                      className="self-start px-4 py-2 rounded-lg border"
+                      style={{ borderColor: theme.danger, backgroundColor: theme.isDark ? "rgba(239,68,68,0.14)" : "rgba(220,38,38,0.10)" }}
+                    >
+                      <Text className="text-sm font-semibold" style={{ color: theme.danger }}>
+                        Sign Out & Revoke All Sessions
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+              </View>
+
+              {authUser ? (
+                <View className="rounded-xl p-4 border gap-3" style={{ backgroundColor: theme.surfaceElevated, borderColor: theme.border }}>
+                  <Text className="text-base font-semibold" style={{ color: theme.text }}>Change Strong Password</Text>
+                  {pwError ? (
+                    <Text className="text-sm font-medium" style={{ color: theme.danger }}>{pwError}</Text>
+                  ) : null}
+                  {pwSuccess ? (
+                    <Text className="text-sm font-medium" style={{ color: theme.success }}>{pwSuccess}</Text>
+                  ) : null}
+                  <TextInput
+                    value={currentPw}
+                    onChangeText={setCurrentPw}
+                    placeholder="Current password"
+                    placeholderTextColor={theme.textMuted}
+                    secureTextEntry
+                    className="rounded-lg border px-3 py-2 text-sm"
+                    style={{ backgroundColor: theme.input, borderColor: theme.borderStrong, color: theme.text }}
+                  />
+                  <TextInput
+                    value={newPw}
+                    onChangeText={setNewPw}
+                    placeholder="New strong password (min 12 chars, A-Z, a-z, 0-9, symbol)"
+                    placeholderTextColor={theme.textMuted}
+                    secureTextEntry
+                    className="rounded-lg border px-3 py-2 text-sm"
+                    style={{ backgroundColor: theme.input, borderColor: theme.borderStrong, color: theme.text }}
+                  />
+                  <View className="gap-1.5">
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs" style={{ color: theme.textMuted }}>Strength</Text>
+                      <Text className="text-xs font-semibold" style={{ color: newPw ? strengthColor : theme.textMuted }}>
+                        {newPw ? pwCheck.label : "Required"}
+                      </Text>
+                    </View>
+                    <View className="flex-row gap-1.5">
+                      {[1, 2, 3, 4, 5].map((i) => (
+                        <View
+                          key={i}
+                          className="flex-1 h-1.5 rounded-full"
+                          style={{ backgroundColor: pwCheck.score >= i ? strengthColor : theme.border }}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                  <TextInput
+                    value={confirmNewPw}
+                    onChangeText={setConfirmNewPw}
+                    placeholder="Confirm new password"
+                    placeholderTextColor={theme.textMuted}
+                    secureTextEntry
+                    className="rounded-lg border px-3 py-2 text-sm"
+                    style={{ backgroundColor: theme.input, borderColor: theme.borderStrong, color: theme.text }}
+                  />
+                  {confirmNewPw.length > 0 && newPw !== confirmNewPw ? (
+                    <Text className="text-xs" style={{ color: theme.danger }}>Passwords do not match.</Text>
+                  ) : null}
+                  <Pressable
+                    disabled={!canChangePw}
+                    onPress={async () => {
+                      setPwError(null);
+                      setPwSuccess(null);
+                      setPwSaving(true);
+                      try {
+                        await changePassword(currentPw, newPw);
+                        setCurrentPw("");
+                        setNewPw("");
+                        setConfirmNewPw("");
+                        setPwSuccess("Password updated securely. All older sessions were revoked.");
+                      } catch (err) {
+                        setPwError(err instanceof Error ? err.message : "Failed to update password.");
+                      } finally {
+                        setPwSaving(false);
+                      }
+                    }}
+                    className="self-start px-4 py-2 rounded-lg"
+                    style={{
+                      backgroundColor: canChangePw ? theme.accent : theme.borderStrong,
+                      opacity: canChangePw ? 1 : 0.6,
+                    }}
+                  >
+                    <Text className="text-sm font-semibold" style={{ color: canChangePw ? theme.accentText : theme.textMuted }}>
+                      {pwSaving ? "Updating…" : "Update Password"}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+          );
+        })()}
 
         {tab === "themes" && (
           <View className="space-y-4">

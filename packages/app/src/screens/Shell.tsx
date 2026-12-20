@@ -6,6 +6,7 @@ import type { CompanionStateData, DomainEvent, HealthStatus, LiveChatProgress } 
 import { useTheme } from "../theme/ThemeProvider";
 import { Pressable, ScrollView, Text, View } from "../ui";
 import { PacteusMascot } from "../views/PacteusMascot";
+import { useAuth } from "../lib/auth-store";
 import {
   Activity,
   Award,
@@ -149,6 +150,7 @@ export function Shell() {
   const insets = useSafeAreaInsets();
   const wide = width >= 860;
   const { theme } = useTheme();
+  const { user: authUser, authRequired, logout } = useAuth();
 
   const [active, setActive] = useState<NavKey>("present.chat");
 
@@ -398,6 +400,27 @@ export function Shell() {
                   Logs
                 </Text>
               </Pressable>
+              {authRequired && authUser ? (
+                <Pressable
+                  onPress={() => void logout()}
+                  className="flex-row items-center justify-between px-2 py-1.5 rounded-md border"
+                  style={{
+                    backgroundColor: theme.surfaceElevated,
+                    borderColor: theme.border,
+                  }}
+                >
+                  <Text
+                    className="text-[13px] font-medium flex-1"
+                    numberOfLines={1}
+                    style={{ color: theme.textSecondary }}
+                  >
+                    {authUser.name}
+                  </Text>
+                  <Text className="text-[12px] font-semibold" style={{ color: theme.danger }}>
+                    Sign Out
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
           </View>
         )}

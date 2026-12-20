@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.routes import (
+    auth as auth_routes,
     chat,
     companion,
     health,
@@ -154,6 +155,7 @@ def create_app() -> FastAPI:
         )
     app.add_middleware(TokenAuthMiddleware)
     app.include_router(health.router)
+    app.include_router(auth_routes.router)
     app.include_router(chat.router)
     app.include_router(companion.router)
     app.include_router(identity_constitution.router)
