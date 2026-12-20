@@ -5,14 +5,17 @@ import { StatusBar } from "react-native";
 import { ConnectionProvider, useConnection } from "./lib/connection-store";
 import { ConnectScreen } from "./screens/ConnectScreen";
 import { Shell } from "./screens/Shell";
+import { ThemeProvider, useTheme } from "./theme/ThemeProvider";
 import { View, Text } from "./ui";
 
 function Gate() {
   const { status, connection } = useConnection();
+  const { theme } = useTheme();
+
   if (status === "loading") {
     return (
-      <View className="flex-1 items-center justify-center bg-[#212121]">
-        <Text className="text-xs text-[#8e8e8e]">Loading…</Text>
+      <View className="flex-1 items-center justify-center" style={{ backgroundColor: theme.bg }}>
+        <Text className="text-xs" style={{ color: theme.textMuted }}>Loading Pacteus…</Text>
       </View>
     );
   }
@@ -20,15 +23,26 @@ function Gate() {
   return <Shell key={`${connection.baseUrl}|${connection.token ?? ""}`} />;
 }
 
-export default function App() {
+function ThemedRoot() {
+  const { theme } = useTheme();
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle="light-content" />
+    <>
+      <StatusBar barStyle={theme.isDark ? "light-content" : "dark-content"} />
       <ConnectionProvider>
-        <View className="flex-1 bg-[#212121]">
+        <View className="flex-1" style={{ backgroundColor: theme.bg }}>
           <Gate />
         </View>
       </ConnectionProvider>
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <ThemedRoot />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

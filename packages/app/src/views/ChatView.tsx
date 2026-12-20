@@ -12,6 +12,7 @@ import {
   CalendarRange,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Compass,
   Copy,
@@ -359,49 +360,73 @@ function AgentActions({
 
 function WorkTraceBlock({ trace }: { trace: ChatWorkTrace }) {
   const steps = Array.isArray(trace.steps) ? trace.steps : [];
+  const [traceOpen, setTraceOpen] = useState(true);
+  const [notesOpen, setNotesOpen] = useState(true);
   return (
-    <View className="group mb-2">
-      <View className="list-none inline-flex items-center gap-1.5 text-xs text-[#b4b4b4] hover:text-[#ececec] cursor-pointer select-none">
+    <View className="mb-2">
+      <Pressable
+        onPress={() => setTraceOpen((v) => !v)}
+        className="flex-row items-center gap-1.5 py-0.5 self-start"
+      >
         {trace.used_reasoning ? (
           <Brain className="w-3.5 h-3.5 text-[#b4b4b4] shrink-0" />
         ) : (
           <Sparkles className="w-3.5 h-3.5 text-[#b4b4b4] shrink-0" />
         )}
-        <Text>{trace.summary}</Text>
-        <ChevronRight className="w-3.5 h-3.5 transition-transform group-open:rotate-90" />
-      </View>
-      <View className="mt-1.5 ml-1.5 pl-2.5 border-l border-white/10 space-y-1.5 text-[11px] text-[#b4b4b4]">
-        {steps.map((st, idx) => (
-          <View key={`${st.id}-${idx}`} className="flex items-start justify-between gap-3">
-            <View className="flex items-start gap-1.5 min-w-0">
-              {st.status === "running" ? (
-                <Loader2 className="w-3 h-3 mt-0.5 text-[#ececec] animate-spin shrink-0" />
-              ) : (
-                <Check className="w-3 h-3 mt-0.5 text-emerald-400/85 shrink-0" />
-              )}
-              <Text className="text-[#ececec] break-words">
-                {st.label}
-                {st.detail ? <Text className="text-[#8e8e8e]"> · {st.detail}</Text> : null}
-              </Text>
-            </View>
-            {st.duration_seconds != null && (
-              <View className="text-[10px] text-[#8e8e8e] tabular-nums shrink-0">
-                {st.duration_seconds.toFixed(1)}s
-              </View>
-            )}
-          </View>
-        ))}
-        {trace.reasoning_text && (
-          <View className="pt-1">
-            <View className="cursor-pointer text-[10.5px] text-[#8e8e8e] hover:text-[#ececec] select-none">
-              Model reasoning notes
-            </View>
-            <ScrollView className="mt-1 max-h-40 overflow-y-auto rounded bg-[#202123] border border-white/[0.08] p-2 text-[10.5px] leading-relaxed text-[#b4b4b4] whitespace-pre-wrap">
-              {trace.reasoning_text}
-            </ScrollView>
-          </View>
+        <Text className="text-xs text-[#b4b4b4] font-medium">{trace.summary}</Text>
+        {traceOpen ? (
+          <ChevronDown className="w-3.5 h-3.5 text-[#8e8e8e]" />
+        ) : (
+          <ChevronRight className="w-3.5 h-3.5 text-[#8e8e8e]" />
         )}
-      </View>
+        <Text className="text-[11px] text-[#8e8e8e]">{traceOpen ? "Hide" : "Show"}</Text>
+      </Pressable>
+      {traceOpen && (
+        <View className="mt-1.5 ml-1.5 pl-2.5 border-l border-white/10 space-y-1.5 text-[11px] text-[#b4b4b4]">
+          {steps.map((st, idx) => (
+            <View key={`${st.id}-${idx}`} className="flex items-start justify-between gap-3">
+              <View className="flex items-start gap-1.5 min-w-0">
+                {st.status === "running" ? (
+                  <Loader2 className="w-3 h-3 mt-0.5 text-[#ececec] animate-spin shrink-0" />
+                ) : (
+                  <Check className="w-3 h-3 mt-0.5 text-emerald-400/85 shrink-0" />
+                )}
+                <Text className="text-[#ececec] break-words">
+                  {st.label}
+                  {st.detail ? <Text className="text-[#8e8e8e]"> · {st.detail}</Text> : null}
+                </Text>
+              </View>
+              {st.duration_seconds != null && (
+                <View className="text-[10px] text-[#8e8e8e] tabular-nums shrink-0">
+                  {st.duration_seconds.toFixed(1)}s
+                </View>
+              )}
+            </View>
+          ))}
+          {trace.reasoning_text && (
+            <View className="pt-1">
+              <Pressable
+                onPress={() => setNotesOpen((v) => !v)}
+                className="flex-row items-center gap-1.5 py-0.5 self-start"
+              >
+                {notesOpen ? (
+                  <ChevronDown className="w-3 h-3 text-[#8e8e8e]" />
+                ) : (
+                  <ChevronRight className="w-3 h-3 text-[#8e8e8e]" />
+                )}
+                <Text className="text-xs text-[#8e8e8e] font-medium">
+                  Model reasoning notes ({notesOpen ? "Hide" : "Show"})
+                </Text>
+              </Pressable>
+              {notesOpen && (
+                <ScrollView className="mt-1 max-h-40 overflow-y-auto rounded bg-[#202123] border border-white/[0.08] p-2.5 text-xs leading-relaxed text-[#b4b4b4] whitespace-pre-wrap">
+                  {trace.reasoning_text}
+                </ScrollView>
+              )}
+            </View>
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -503,6 +528,8 @@ export function ChatView({
   const [error, setError] = useState<string | null>(null);
   const messagesScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const [sidePanel, setSidePanel] = useState<"threads" | "proposals" | null>(null);
+  const [threadsCollapsed, setThreadsCollapsed] = useState(false);
+  const [proposalsCollapsed, setProposalsCollapsed] = useState(false);
   const lastSeenInterventionTickRef = useRef<number>(interventionNoticeTick);
   const lastDailyDateRef = useRef<string>("");
 
@@ -1065,10 +1092,27 @@ export function ChatView({
       )}
 
       <View className="flex flex-1 min-h-0 gap-3 flex-col md:flex-row">
-        <View className={`w-full max-h-80 md:max-h-none md:w-52 shrink-0 ${sidePanel === "threads" ? "flex" : "hidden"} md:flex flex-col bg-[#202123] border border-white/[0.08] rounded-xl p-2.5 gap-2.5`}>
+        {threadsCollapsed ? (
+          <Pressable
+            onPress={() => setThreadsCollapsed(false)}
+            className="hidden md:flex flex-col items-center justify-start py-3 px-1.5 gap-2 bg-[#202123] border border-white/[0.08] rounded-xl shrink-0"
+          >
+            <ChevronRight className="w-4 h-4 text-[#b4b4b4]" />
+            <MessageSquare className="w-4 h-4 text-[#8e8e8e]" />
+          </Pressable>
+        ) : (
+        <View className={`w-full max-h-80 md:max-h-none md:w-56 shrink-0 ${sidePanel === "threads" ? "flex" : "hidden"} md:flex flex-col bg-[#202123] border border-white/[0.08] rounded-xl p-2.5 gap-2.5`}>
           <View className="space-y-1">
-            <View className="px-1.5 text-[10px] font-semibold tracking-wider text-[#8e8e8e] uppercase">
-              Central Channel
+            <View className="px-1.5 flex-row items-center justify-between">
+              <Text className="text-[10px] font-semibold tracking-wider text-[#8e8e8e] uppercase">
+                Central Channel
+              </Text>
+              <Pressable
+                onPress={() => setThreadsCollapsed(true)}
+                className="hidden md:flex p-1 rounded hover:bg-white/[0.08]"
+              >
+                <ChevronLeft className="w-3.5 h-3.5 text-[#8e8e8e]" />
+              </Pressable>
             </View>
             {dailyConv && (
               <Pressable
@@ -1242,6 +1286,7 @@ export function ChatView({
             </ScrollView>
           </View>
         </View>
+        )}
 
         <View className="flex-1 flex flex-col min-w-0 bg-[#212121] border border-white/[0.08] rounded-xl overflow-hidden">
           {isDailyConv && liveCompanion?.active_engagement && liveCompanion.active_engagement.task_title && (
@@ -1688,14 +1733,36 @@ export function ChatView({
           )}
         </View>
 
-        <View className={`w-full max-h-80 xl:max-h-none xl:w-72 shrink-0 ${sidePanel === "proposals" ? "flex" : "hidden"} xl:flex flex-col bg-[#202123] border border-white/[0.08] rounded-xl p-3.5 min-h-0`}>
-          <View className="flex items-center justify-between mb-3">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-[#8e8e8e]">Proposed Actions</Text>
+        {proposalsCollapsed ? (
+          <Pressable
+            onPress={() => setProposalsCollapsed(false)}
+            className="hidden xl:flex flex-col items-center justify-start py-3 px-2 gap-2 bg-[#202123] border border-white/[0.08] rounded-xl shrink-0"
+          >
+            <ChevronLeft className="w-4 h-4 text-[#b4b4b4]" />
+            <Sparkles className="w-4 h-4 text-[#8e8e8e]" />
             {pendingProposals.length > 0 && (
-              <View className="text-[11px] px-2 py-0.5 rounded-full bg-[#303030] text-[#ececec]">
-                {pendingProposals.length} pending
+              <View className="px-1.5 py-0.5 rounded-full bg-[#303030]">
+                <Text className="text-xs font-semibold text-[#ececec]">{pendingProposals.length}</Text>
               </View>
             )}
+          </Pressable>
+        ) : (
+        <View className={`w-full max-h-80 xl:max-h-none xl:w-72 shrink-0 ${sidePanel === "proposals" ? "flex" : "hidden"} xl:flex flex-col bg-[#202123] border border-white/[0.08] rounded-xl p-3.5 min-h-0`}>
+          <View className="flex-row items-center justify-between mb-3 gap-2">
+            <View className="flex-row items-center gap-2">
+              <Text className="text-xs font-semibold uppercase tracking-wider text-[#8e8e8e]">Proposed Actions</Text>
+              {pendingProposals.length > 0 && (
+                <View className="text-[11px] px-2 py-0.5 rounded-full bg-[#303030] text-[#ececec]">
+                  {pendingProposals.length} pending
+                </View>
+              )}
+            </View>
+            <Pressable
+              onPress={() => setProposalsCollapsed(true)}
+              className="hidden xl:flex p-1 rounded hover:bg-white/[0.08]"
+            >
+              <ChevronRight className="w-3.5 h-3.5 text-[#8e8e8e]" />
+            </Pressable>
           </View>
           <ScrollView className="space-y-2.5 overflow-y-auto flex-1 pr-0.5">
             {proposals.length === 0 && (
@@ -1846,6 +1913,7 @@ export function ChatView({
             })}
           </ScrollView>
         </View>
+        )}
       </View>
 
       {deleteTarget && (

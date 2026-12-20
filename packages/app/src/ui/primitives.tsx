@@ -25,6 +25,7 @@ import {
   type ViewProps,
 } from "react-native";
 import { ChevronDown, Check as CheckIcon } from "./icons";
+import { useTheme } from "../theme/ThemeProvider";
 import {
   colSpanFor,
   mergeTextClasses,
@@ -99,11 +100,13 @@ function useTextScope(textClasses: string): { scoped: string; wrap: (n: ReactNod
 
 // ---------------------------------------------------------------- Text
 
-export function Text({ className, children, numberOfLines, ...rest }: TextProps & Cls) {
+export function Text({ className, children, numberOfLines, style, ...rest }: TextProps & Cls) {
   const inherited = useContext(TextContext);
+  const { theme } = useTheme();
   const { text, rest: other } = splitTextClasses(className);
   const merged = mergeTextClasses(inherited, text);
-  const withColor = hasColor(merged) ? merged : mergeTextClasses(DEFAULT_TEXT, merged);
+  const explicitColor = hasColor(merged);
+  const withColor = explicitColor ? merged : mergeTextClasses(DEFAULT_TEXT, merged);
   const lines =
     numberOfLines ??
     (tokens(withColor).includes("truncate")
@@ -111,8 +114,9 @@ export function Text({ className, children, numberOfLines, ...rest }: TextProps 
       : Number(tokens(withColor).find((t) => t.startsWith("line-clamp-"))?.split("-")[2]) || undefined);
   const cls = [withColor.replace(/\btruncate\b|\bline-clamp-\d+\b/g, ""), other].filter(Boolean).join(" ");
   const nested = <TextContext.Provider value={withColor}>{children}</TextContext.Provider>;
+  const resolvedStyle = explicitColor ? style : [{ color: theme.text }, style];
   return (
-    <RNText {...rest} numberOfLines={lines} className={cls} ellipsizeMode="tail">
+    <RNText {...rest} style={resolvedStyle} numberOfLines={lines} className={cls} ellipsizeMode="tail">
       {nested}
     </RNText>
   );

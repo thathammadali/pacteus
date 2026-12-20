@@ -1,3 +1,194 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --p-bg: #060b14;
+  --p-sidebar: #09101d;
+  --p-header: #0a1324;
+  --p-surface: #0e172a;
+  --p-surface-elevated: #14213b;
+  --p-input: #0a1222;
+  --p-border: rgba(56, 189, 248, 0.16);
+  --p-border-strong: rgba(0, 229, 255, 0.38);
+  --p-text: #f0f7ff;
+  --p-text-secondary: #b6cde6;
+  --p-text-muted: #7994b5;
+  --p-accent: #00e5ff;
+  --p-accent-soft: rgba(0, 229, 255, 0.14);
+  --p-accent-text: #03101a;
+}
+
+html,
+body,
+#root {
+  background-color: var(--p-bg);
+  color: var(--p-text);
+  font-size: 15px;
+  line-height: 1.5;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* Readable Typography Floor across every screen (eliminates microscopic 9px–11px text) */
+[data-pacteus-theme] .text-\[9px\],
+[data-pacteus-theme] .text-\[10px\] {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+
+[data-pacteus-theme] .text-\[11px\] {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+}
+
+[data-pacteus-theme] .text-xs {
+  font-size: 13.5px !important;
+  line-height: 1.45 !important;
+}
+
+[data-pacteus-theme] .text-sm {
+  font-size: 15px !important;
+  line-height: 1.5 !important;
+}
+
+[data-pacteus-theme] .text-base {
+  font-size: 16.5px !important;
+  line-height: 1.5 !important;
+}
+
+[data-pacteus-theme] .text-lg {
+  font-size: 20px !important;
+  line-height: 1.35 !important;
+}
+
+/* Smooth custom scrollbars matching active theme */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--p-border-strong);
+  border-radius: 999px;
+}
+
+/*
+ * Global Semantic Bridge: ensures every view (ChatView, MeView, CalendarView,
+ * MatrixView, RemindersView, LogsView, TrajectoryView, DecisionJournalView, Modals)
+ * adapts cleanly to all 8 dark & light themes.
+ */
+[data-pacteus-theme] .bg-\[\#212121\],
+[data-pacteus-theme] .bg-\[\#1e1e1e\],
+[data-pacteus-theme] .bg-\[\#1b1f24\] {
+  background-color: var(--p-bg) !important;
+}
+
+[data-pacteus-theme] .bg-\[\#202123\] {
+  background-color: var(--p-sidebar) !important;
+}
+
+[data-pacteus-theme] .bg-\[\#252525\],
+[data-pacteus-theme] .bg-\[\#2a2a2a\] {
+  background-color: var(--p-surface) !important;
+}
+
+[data-pacteus-theme] .bg-\[\#303030\] {
+  background-color: var(--p-surface-elevated) !important;
+}
+
+[data-pacteus-theme] .text-\[\#ececec\],
+[data-pacteus-theme] .text-\[\#e5e5e5\],
+[data-pacteus-theme] .text-\[\#d4d4d8\],
+[data-pacteus-theme] .text-\[\#d4d4d4\] {
+  color: var(--p-text) !important;
+}
+
+[data-pacteus-theme] .text-\[\#b4b4b4\],
+[data-pacteus-theme] .text-\[\#cccccc\],
+[data-pacteus-theme] .text-\[\#a3a3a3\],
+[data-pacteus-theme] .text-\[\#a1a1aa\] {
+  color: var(--p-text-secondary) !important;
+}
+
+[data-pacteus-theme] .text-\[\#8e8e8e\],
+[data-pacteus-theme] .text-\[\#737373\],
+[data-pacteus-theme] .text-\[\#71717a\] {
+  color: var(--p-text-muted) !important;
+}
+
+[data-pacteus-theme] .border-white\/\[0\.08\],
+[data-pacteus-theme] .border-white\/\[0\.07\],
+[data-pacteus-theme] .border-white\/\[0\.06\],
+[data-pacteus-theme] .border-white\/10,
+[data-pacteus-theme] .border-white\/15 {
+  border-color: var(--p-border) !important;
+}
+
+[data-pacteus-mode="light"] .bg-white\/\[0\.05\],
+[data-pacteus-mode="light"] .bg-white\/\[0\.06\],
+[data-pacteus-mode="light"] .bg-white\/\[0\.07\],
+[data-pacteus-mode="light"] .bg-white\/\[0\.08\],
+[data-pacteus-mode="light"] .bg-white\/15 {
+  background-color: rgba(15, 23, 42, 0.06) !important;
+}
+
+/* Light-Mode High-Contrast Ink Fixes (prevents pale/white text merging on light surfaces) */
+[data-pacteus-mode="light"] .text-white:not(.bg-indigo-500):not(.bg-rose-600):not(.bg-emerald-600):not(.bg-blue-600) {
+  color: var(--p-text) !important;
+}
+
+[data-pacteus-mode="light"] .text-amber-200,
+[data-pacteus-mode="light"] .text-amber-300,
+[data-pacteus-mode="light"] .text-amber-400 {
+  color: #92400e !important;
+}
+
+[data-pacteus-mode="light"] .text-emerald-200,
+[data-pacteus-mode="light"] .text-emerald-300,
+[data-pacteus-mode="light"] .text-emerald-400 {
+  color: #065f46 !important;
+}
+
+[data-pacteus-mode="light"] .text-sky-200,
+[data-pacteus-mode="light"] .text-sky-300,
+[data-pacteus-mode="light"] .text-sky-400 {
+  color: #075985 !important;
+}
+
+[data-pacteus-mode="light"] .text-indigo-200,
+[data-pacteus-mode="light"] .text-indigo-300,
+[data-pacteus-mode="light"] .text-indigo-400 {
+  color: #3730a3 !important;
+}
+
+[data-pacteus-mode="light"] .text-violet-200,
+[data-pacteus-mode="light"] .text-violet-300,
+[data-pacteus-mode="light"] .text-purple-300,
+[data-pacteus-mode="light"] .text-purple-300\/90 {
+  color: #5b21b6 !important;
+}
+
+[data-pacteus-mode="light"] .text-rose-100,
+[data-pacteus-mode="light"] .text-rose-200,
+[data-pacteus-mode="light"] .text-rose-300,
+[data-pacteus-mode="light"] .text-rose-400 {
+  color: #9f1239 !important;
+}
+
+[data-pacteus-mode="light"] .bg-amber-500\/15,
+[data-pacteus-mode="light"] .bg-amber-500\/20,
+[data-pacteus-mode="light"] .bg-amber-600\/30 {
+  background-color: rgba(217, 119, 6, 0.14) !important;
+  border-color: rgba(180, 83, 9, 0.30) !important;
+}
+
+[data-pacteus-mode="light"] .bg-\[\#ececec\] {
+  background-color: var(--p-accent) !important;
+  color: var(--p-accent-text) !important;
+}
+
+[data-pacteus-mode="light"] .bg-\[\#ececec\] * {
+  color: var(--p-accent-text) !important;
+}

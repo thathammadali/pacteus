@@ -11,6 +11,7 @@ import { McpPanel } from "./McpPanel";
 import { AgentPanel } from "./AgentPanel";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
 import { VoiceSettingsPanel } from "./VoiceSettingsPanel";
+import { useTheme } from "../theme/ThemeProvider";
 
 interface SettingsData {
   monitoring_paused: boolean;
@@ -27,7 +28,8 @@ interface SettingsData {
 }
 
 export function SettingsExportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [tab, setTab] = useState<"ai" | "assistant" | "voice" | "screen" | "mcp" | "collectors" | "permissions" | "diagnostics" | "export">("collectors");
+  const { theme, themeId, themes, setThemeId } = useTheme();
+  const [tab, setTab] = useState<"themes" | "ai" | "assistant" | "voice" | "screen" | "mcp" | "collectors" | "permissions" | "diagnostics" | "export">("themes");
   const [settings, setSettings] = useState<SettingsData | null>(() => getCached<SettingsData>("/api/v1/settings") ?? null);
   const [intStatus, setIntStatus] = useState<Record<string, unknown> | null>(
     () => getCached<Record<string, unknown>>("/api/v1/integrations/status") ?? null
@@ -156,20 +158,77 @@ export function SettingsExportModal({ open, onClose }: { open: boolean; onClose:
         </View>
 
         <View className="flex flex-wrap gap-2 border-b border-white/[0.08] pb-2">
-          {(["ai", "assistant", "voice", "screen", "mcp", "collectors", "permissions", "diagnostics", "export"] as const).map((t) => (
+          {(["themes", "ai", "assistant", "voice", "screen", "mcp", "collectors", "permissions", "diagnostics", "export"] as const).map((t) => (
             <Pressable
               key={t}
               onPress={() => setTab(t)}
-              className={`px-3 py-1 rounded-lg text-xs capitalize transition-colors ${
-                tab === t ? "bg-[#ececec] text-[#202123] font-medium" : "bg-[#303030] text-[#b4b4b4] hover:bg-[#3a3a3a]"
-              }`}
+              className="px-3.5 py-1.5 rounded-lg border"
+              style={{
+                backgroundColor: tab === t ? theme.accentSoft : theme.surfaceElevated,
+                borderColor: tab === t ? theme.borderStrong : theme.border,
+              }}
             >
-              {t === "ai" ? "AI model" : t === "screen" ? "Screen assistant" : t === "mcp" ? "MCP tools" : t === "assistant" ? "Assistant & memory" : t}
+              <Text
+                className="text-sm capitalize font-medium"
+                style={{ color: tab === t ? theme.accent : theme.textSecondary }}
+              >
+                {t === "ai" ? "AI Model" : t === "screen" ? "Screen Assistant" : t === "mcp" ? "MCP Tools" : t === "assistant" ? "Assistant & Memory" : t === "themes" ? "Themes" : t}
+              </Text>
             </Pressable>
           ))}
         </View>
 
-        {statusMsg && <View className="text-xs px-3 py-2 rounded bg-[#303030] border border-white/[0.1] text-[#ececec]">{statusMsg}</View>}
+        {statusMsg && <View className="text-sm px-3 py-2 rounded bg-[#303030] border border-white/[0.1] text-[#ececec]">{statusMsg}</View>}
+
+        {tab === "themes" && (
+          <View className="space-y-4">
+            <View>
+              <Text className="text-base font-semibold" style={{ color: theme.text }}>Themes ({themes.length})</Text>
+              <Text className="text-sm" style={{ color: theme.textMuted }}>
+                Choose a color theme for Pacteus. Your selection is saved automatically.
+              </Text>
+            </View>
+            <View className="flex-row flex-wrap gap-3">
+              {themes.map((t) => {
+                const selected = t.id === themeId;
+                return (
+                  <Pressable
+                    key={t.id}
+                    onPress={() => setThemeId(t.id)}
+                    className="flex-1 min-w-[210px] rounded-2xl p-4 border space-y-2.5"
+                    style={{
+                      backgroundColor: t.surface,
+                      borderColor: selected ? t.accent : t.border,
+                      borderWidth: selected ? 2 : 1,
+                    }}
+                  >
+                    <View className="flex-row items-center justify-between gap-2">
+                      <View className="flex-row items-center gap-2">
+                        <View className="w-4 h-4 rounded-full" style={{ backgroundColor: t.accent }} />
+                        <Text className="text-sm font-bold" style={{ color: t.text }}>{t.name}</Text>
+                      </View>
+                      <View
+                        className="px-2 py-0.5 rounded-full"
+                        style={{ backgroundColor: selected ? t.accentSoft : t.surfaceElevated }}
+                      >
+                        <Text className="text-xs font-semibold" style={{ color: selected ? t.accent : t.textMuted }}>
+                          {selected ? "Active" : t.isDark ? "Dark" : "Light"}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text className="text-xs" style={{ color: t.textSecondary }}>{t.tagline}</Text>
+                    <View className="flex-row items-center gap-1.5 pt-1">
+                      <View className="h-3.5 flex-1 rounded" style={{ backgroundColor: t.bg, borderWidth: 1, borderColor: t.border }} />
+                      <View className="h-3.5 flex-1 rounded" style={{ backgroundColor: t.surfaceElevated }} />
+                      <View className="h-3.5 flex-1 rounded" style={{ backgroundColor: t.accent }} />
+                      <View className="h-3.5 flex-1 rounded" style={{ backgroundColor: t.success }} />
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
 
         {tab === "ai" && <LLMSettingsPanel />}
         {tab === "voice" && <VoiceSettingsPanel />}
