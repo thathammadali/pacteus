@@ -62,6 +62,15 @@ class ScreenStepIn(BaseModel):
     retry: int = Field(default=0, ge=0, description="How many tries of this task have failed so far")
     app: str = Field(default="", max_length=120)
     window: str = Field(default="", max_length=240)
+    control_for_task: str | None = Field(default=None, description="ask | auto: control is Off, but the user said yes for this task")
+
+
+def _task_control(cfg: dict[str, Any], requested: str | None) -> dict[str, Any]:
+    """Desktop control Off in Settings, and the user answered "yes, do it this time" on the desktop: this task may act.
+    It never lowers a setting, and it only lasts for the task (the desktop sends it with each request of that task)."""
+    if requested in ("ask", "auto") and cfg.get("control") not in ("ask", "auto"):
+        return {**cfg, "control": requested}
+    return cfg
 
 
 def _fail(exc: assistant.ScreenError) -> HTTPException:
@@ -131,7 +140,7 @@ async def _until_disconnected(request: Request, work: Any) -> Any:
 async def next_step(body: ScreenStepIn, request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Look at one screenshot and return the single next step (see `assistant.plan_step`)."""
     stored = config_service.load_stored(db)
-    cfg = assistant.settings_from(stored)
+    cfg = _task_control(assistant.settings_from(stored), body.control_for_task)
     mode = assistant.effective_mode(cfg["control"], body.goal)
 
     denied = list(get_or_create_settings(db).denied_apps or [])
@@ -197,6 +206,7 @@ class ScreenPlanIn(BaseModel):
     app: str = Field(default="", max_length=120, description="The app that was in front before Pacteus opened")
     window: str = Field(default="", max_length=240)
     platform: str = Field(default="linux", description="linux | windows | macos")
+    control_for_task: str | None = Field(default=None, description="ask | auto: control is Off, but the user said yes for this task")
     session: str | None = Field(default=None, max_length=64, description="Continue an agent plan: the session the last answer gave")
     results: list[dict[str, Any]] = Field(default_factory=list, max_length=30, description="What the desktop's steps did: {title, ok, result}")
 
@@ -228,7 +238,7 @@ async def plan_task(body: ScreenPlanIn, request: Request, db: Session = Depends(
        the screen, in that order, and can use memory. It may ask the desktop to report back (`session`, `resume`).
     3. If no model is available: the integration planner as before."""
     stored = config_service.load_stored(db)
-    cfg = assistant.settings_from(stored)
+    cfg = _task_control(assistant.settings_from(stored), body.control_for_task)
     denied = list(get_or_create_settings(db).denied_apps or [])
     if assistant.is_blocked_app(body.app, body.window, denied):
         return {"integration": None, "steps": [], "source": "none", "notes": [], "mode": "show"}
@@ -241,11 +251,20 @@ async def plan_task(body: ScreenPlanIn, request: Request, db: Session = Depends(
         mcp=_mcp_view(db),
     )
     plan: dict[str, Any] | None = None
-    if not body.session:
+    agent_on = (settings.chat_engine or "agent").lower() == "agent"
+    mcp_fits = False
+    if agent_on:
+        from app.agent.core import mcp_tools
+
+        try:  # a connected tool server that fits the request comes before shortcuts (checked without starting anything)
+            mcp_fits = bool(mcp_tools.rank(await mcp_tools.catalog(db, start_missing=False), f"{body.goal} {body.app}", limit=1))
+        except Exception:  # noqa: BLE001
+            mcp_fits = False
+    if not body.session and not mcp_fits:
         quick = await integ_engine.make_plan(ctx, provider_factory=None)
         if quick.get("source") == "phrases" and quick.get("steps"):
             plan = quick
-    if plan is None and (settings.chat_engine or "agent").lower() == "agent" and not assistant._TERMINALS.search(f"{body.app} {body.window}"):
+    if plan is None and agent_on and not assistant._TERMINALS.search(f"{body.app} {body.window}"):
         from app.identity import service as identity_svc
         from app.screen import agent as screen_agent
 

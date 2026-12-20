@@ -17,8 +17,6 @@ const INPUT = "bg-[#212121] border border-white/[0.1] rounded-lg px-3 py-2 text-
 const BTN = "px-3 py-1.5 rounded-lg bg-[#303030] border border-white/[0.1] disabled:opacity-40";
 const CARD = "bg-[#202123] border border-white/[0.08] rounded-xl p-3 space-y-3";
 
-type Memory = { id: string; category: string; statement: string; status: string; created_at: string; memory_type_label?: string };
-
 function Toggle({ on, label, hint, onChange }: { on: boolean; label: string; hint?: string; onChange: (v: boolean) => void }) {
   return (
     <Pressable onPress={() => onChange(!on)} className="flex flex-row items-start gap-2">
@@ -37,31 +35,23 @@ function Toggle({ on, label, hint, onChange }: { on: boolean; label: string; hin
 export function AgentPanel() {
   const [cfg, setCfg] = useState<AgentSettings | null>(null);
   const [about, setAbout] = useState("");
-  const [memories, setMemories] = useState<Memory[]>([]);
-  const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [webKey, setWebKey] = useState("");
+  const [webUrl, setWebUrl] = useState("");
   const [mentor, setMentor] = useState<{ summary: string; signals: MentorSignal[] } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const loadMemories = useCallback(async (q = "") => {
-    const rows = q.trim()
-      ? await apiFetch<Memory[]>(`/api/v1/memory/search?q=${encodeURIComponent(q.trim())}`)
-      : await apiFetch<Memory[]>("/api/v1/memory?status=active");
-    setMemories(rows.filter((m) => m.status === "active").slice(0, 200));
-  }, []);
 
   const load = useCallback(async () => {
     try {
       const c = await apiFetch<AgentSettings>("/api/v1/agent/settings");
       setCfg(c);
       setAbout(c.about || "");
-      await loadMemories();
+      setWebUrl(c.web?.url || "");
       setMentor(await apiFetch<{ summary: string; signals: MentorSignal[] }>("/api/v1/agent/mentor"));
     } catch (e) {
       setMsg({ ok: false, text: errText(e) });
     }
-  }, [loadMemories]);
+  }, []);
   useEffect(() => {
     void load();
   }, [load]);
@@ -76,26 +66,6 @@ export function AgentPanel() {
       setMsg({ ok: false, text: errText(e) });
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function forget(id: string) {
-    try {
-      await apiFetch(`/api/v1/agent/memory/${id}`, { method: "DELETE" });
-      setMemories((m) => m.filter((x) => x.id !== id));
-    } catch (e) {
-      setMsg({ ok: false, text: errText(e) });
-    }
-  }
-
-  async function saveEdit() {
-    if (!editing) return;
-    try {
-      await apiFetch(`/api/v1/agent/memory/${editing.id}`, { method: "PATCH", body: JSON.stringify({ statement: editing.text }) });
-      setEditing(null);
-      await loadMemories(query);
-    } catch (e) {
-      setMsg({ ok: false, text: errText(e) });
     }
   }
 
@@ -145,41 +115,46 @@ export function AgentPanel() {
           <Text className="text-[#ececec]">Save summary</Text>
         </Pressable>
 
-        <View className="flex flex-row gap-2">
-          <TextInput value={query} onChangeText={setQuery} onSubmitEditing={() => void loadMemories(query)} placeholder="Search memories…" className={`${INPUT} flex-1`} />
-          <Pressable onPress={() => void loadMemories(query)} className={BTN}>
-            <Text className="text-[#ececec]">Search</Text>
-          </Pressable>
-        </View>
-        <Text className="text-[#8e8e8e]">{memories.length} saved memories{query ? " match" : ""}.</Text>
-        {memories.map((mem) => (
-          <View key={mem.id} className="flex flex-row items-start gap-2">
-            {editing?.id === mem.id ? (
-              <>
-                <TextInput value={editing.text} onChangeText={(t) => setEditing({ id: mem.id, text: t })} className={`${INPUT} flex-1`} />
-                <Pressable onPress={() => void saveEdit()} className={BTN}>
-                  <Text className="text-[#ececec]">Save</Text>
-                </Pressable>
-                <Pressable onPress={() => setEditing(null)} className={BTN}>
-                  <Text className="text-[#ececec]">Cancel</Text>
-                </Pressable>
-              </>
-            ) : (
-              <>
-                <Text className="flex-1 text-[#ececec]">
-                  {mem.statement}
-                  <Text className="text-[#8e8e8e]">{`  ${mem.memory_type_label || mem.category.replace(/_/g, " ")}`}</Text>
-                </Text>
-                <Pressable onPress={() => setEditing({ id: mem.id, text: mem.statement })} className="px-1.5">
-                  <Text className="text-[#b4b4b4] text-[11px]">Edit</Text>
-                </Pressable>
-                <Pressable onPress={() => void forget(mem.id)} className="px-1.5">
-                  <Text className="text-rose-300 text-[11px]">Forget</Text>
-                </Pressable>
-              </>
-            )}
+        <Text className="text-[#8e8e8e]">Your saved memories are listed in Me &gt; Personality &amp; Constitution, where you can delete them.</Text>
+      </View>
+
+      <View className={CARD}>
+        <Text className="text-[#ececec] font-medium">Web search</Text>
+        <Toggle
+          on={cfg.web.enabled}
+          label="Let Pacteus search the web when it has to"
+          hint="Only for current or outside facts it cannot answer from your records or its own knowledge. The search words go to the provider below; sources are shown under the reply."
+          onChange={(v) => void save({ web: { enabled: v } })}
+        />
+        <Select value={cfg.web.provider} onValueChange={(v) => void save({ web: { provider: v } })}>
+          <SelectOption value="duckduckgo">DuckDuckGo (no key)</SelectOption>
+          <SelectOption value="brave">Brave Search (API key)</SelectOption>
+          <SelectOption value="tavily">Tavily (API key)</SelectOption>
+          <SelectOption value="searxng">SearXNG (your own instance)</SelectOption>
+        </Select>
+        {cfg.web.provider === "brave" || cfg.web.provider === "tavily" ? (
+          <View className="flex flex-row gap-2 items-center">
+            <TextInput value={webKey} onChangeText={setWebKey} secureTextEntry placeholder={cfg.web.has_key ? "Key saved (type to replace)" : "API key"} className={`${INPUT} flex-1`} />
+            <Pressable
+              disabled={!webKey.trim()}
+              onPress={() => {
+                void save({ web: { key: webKey.trim() } });
+                setWebKey("");
+              }}
+              className={BTN}
+            >
+              <Text className="text-[#ececec]">Save key</Text>
+            </Pressable>
           </View>
-        ))}
+        ) : null}
+        {cfg.web.provider === "searxng" ? (
+          <View className="flex flex-row gap-2 items-center">
+            <TextInput value={webUrl} onChangeText={setWebUrl} placeholder="https://searx.example.org" className={`${INPUT} flex-1`} />
+            <Pressable onPress={() => void save({ web: { url: webUrl.trim() } })} className={BTN}>
+              <Text className="text-[#ececec]">Save</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       <View className={CARD}>

@@ -350,3 +350,103 @@ async def test_earlier_chats_are_searchable(db_session) -> None:
     await _turn(db_session, p, "what did I tell you about the lease?")
     res = [x for x in p.payloads if x["capability"] == "agent_step"][1]["done_so_far"][0]["result"]
     assert "Qureshi" in res
+
+
+# ---------------------------------------------------------------------------------------------------------------- round 2
+@pytest.mark.asyncio
+async def test_projects_go_to_ongoing_and_tasks_link_to_them(db_session) -> None:
+    from app.infrastructure.models import OngoingItem
+
+    p = Scripted([_step(
+        ("ongoing", {"name": "Cyber forensics project", "description": "University course project", "category": "learning"}),
+        ("create_task", {"title": "Write the lab report", "project": "Cyber forensics project"}),
+        ("create_task", {"title": "Collect disk images", "project": "Home server rebuild"}),  # a new name becomes a project
+    )])
+    out = await _turn(db_session, p, "I'm doing a cyber forensics project for uni; need to write the lab report. Also collect disk images for the home server rebuild")
+    proj = db_session.query(OngoingItem).filter(OngoingItem.name == "Cyber forensics project").one()
+    t = db_session.query(Task).filter(Task.title == "Write the lab report").one()
+    assert t.ongoing_item_id == proj.id
+    t2 = db_session.query(Task).filter(Task.title == "Collect disk images").one()
+    assert db_session.get(OngoingItem, t2.ongoing_item_id).name == "Home server rebuild"
+    labels = [a["label"] for a in out["assistant_message"].metadata_json["agent"]["actions"]]
+    assert any(lab.startswith("Added to Ongoing") for lab in labels)
+    # projects are in the standing picture next time, and a task can be moved out of one
+    p2 = Scripted([_step(("update_task", {"task": "Write the lab report", "project": "none"}))])
+    await _turn(db_session, p2, "the lab report is not part of that project")
+    assert "Projects (Ongoing): " in p2.payloads[0]["what_you_know"] and "Cyber forensics project" in p2.payloads[0]["what_you_know"]
+    db_session.refresh(t)
+    assert t.ongoing_item_id is None
+    # and finished
+    p3 = Scripted([_step(("ongoing", {"name": "Cyber forensics project", "status": "completed"}))])
+    await _turn(db_session, p3, "finished the forensics project!")
+    db_session.refresh(proj)
+    assert proj.status == "completed"
+
+
+@pytest.mark.asyncio
+async def test_activity_logging_and_doing_things_on_screen(db_session, monkeypatch) -> None:
+    from app.infrastructure import sse as sse_mod
+    from app.infrastructure.models import ActivityObservation
+
+    sent = []
+    monkeypatch.setattr(sse_mod.sse_broker, "publish", lambda ev, data=None: sent.append((ev, data)))
+    p = Scripted([_step(
+        ("log_activity", {"what": "Studied memory forensics", "minutes": 90}),
+        ("do_on_screen", {"task": "open youtube.com in Firefox and search for baby shark"}),
+    )])
+    out = await _turn(db_session, p, "studied for 1.5h. now open youtube in firefox and search baby shark")
+    assert db_session.query(ActivityObservation).filter(ActivityObservation.window_title == "Studied memory forensics").count() == 1
+    assert ("screen.run", {"goal": "open youtube.com in Firefox and search for baby shark", "conversation_id": out["conversation_id"]}) in sent
+    assert "never just list steps" in p.systems[0]
+
+
+@pytest.mark.asyncio
+async def test_web_search_results_and_sources(db_session, monkeypatch) -> None:
+    from app.agent.core import web
+
+    async def fake_search(db, q, limit=6):
+        return [{"title": "Example News", "url": "https://news.example.com/a", "snippet": "Something happened today."}]
+
+    monkeypatch.setattr(web, "search", fake_search)
+    p = Scripted([_step(("web_search", {"query": "what happened today"}), then="continue"), _step()])
+    out = await _turn(db_session, p, "what's the news today?")
+    res = [x for x in p.payloads if x["capability"] == "agent_step"][1]["done_so_far"][0]["result"]
+    assert "news.example.com" in res
+    assert out["assistant_message"].metadata_json["agent"]["sources"] == [{"title": "Example News", "url": "https://news.example.com/a"}]
+
+
+def test_duckduckgo_results_are_parsed_and_ads_skipped() -> None:
+    from app.agent.core import web
+
+    page = (
+        '<div class="result result--ad"><a rel="nofollow" class="result__a" href="https://duckduckgo.com/y.js?ad_provider=x">Ad</a></div>'
+        '<div class="result"><h2><a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FBaby_Shark&amp;rut=abc">'
+        'Baby <b>Shark</b> - Wikipedia</a></h2><a class="result__snippet" href="x">A children&#x27;s song &amp; dance.</a></div>'
+    )
+    hits = web.parse_duckduckgo(page)
+    assert hits == [{"title": "Baby Shark - Wikipedia", "url": "https://en.wikipedia.org/wiki/Baby_Shark", "snippet": "A children's song & dance."}]
+    title, text = web.html_to_text("<html><title>T</title><script>evil()</script><p>Hello</p><p>World</p></html>")
+    assert title == "T" and "evil" not in text and "Hello" in text
+
+
+def test_pages_on_this_machine_are_refused() -> None:
+    from app.agent.core import web
+
+    for url in ("http://127.0.0.1:18420/api/v1/settings", "http://localhost/", "http://192.168.1.1/"):
+        with pytest.raises(web.WebError):
+            web._public(url)
+
+
+def test_web_settings_keep_keys_write_only(db_session) -> None:
+    from fastapi.testclient import TestClient
+
+    from app.infrastructure.db import get_db
+    from app.main import create_app
+
+    app = create_app()
+    app.dependency_overrides[get_db] = lambda: db_session
+    c = TestClient(app)
+    r = c.put("/api/v1/agent/settings", json={"web": {"provider": "brave", "key": "sk-secret-123"}})
+    assert r.status_code == 200 and r.json()["web"] == {"enabled": True, "provider": "brave", "url": "", "has_key": True}
+    assert "sk-secret" not in r.text and "sk-secret" not in c.get("/api/v1/agent/settings").text
+    assert agent_settings.load(db_session)["web"]["key"] == "sk-secret-123"

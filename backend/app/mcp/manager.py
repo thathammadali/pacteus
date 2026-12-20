@@ -150,6 +150,15 @@ class McpManager:
         self._conns: dict[str, _Conn] = {}
         self._locks: dict[str, asyncio.Lock] = {}
         self._sweeper: asyncio.Task | None = None
+        # per server: is it linked (started and answered), when it was checked, the last error, the last tool used
+        self.status: dict[str, dict[str, Any]] = {}
+
+    def _mark(self, name: str, **kw: Any) -> None:
+        from datetime import datetime, timezone
+
+        st = self.status.setdefault(name, {})
+        st.update(kw)
+        st["checked_at"] = datetime.now(timezone.utc).isoformat()
 
     # --------------------------------------------------------------------------------------------- connections
     async def _connect(self, spec: ServerSpec) -> _Conn:
@@ -225,13 +234,31 @@ class McpManager:
 
     # --------------------------------------------------------------------------------------------- use
     async def list_tools(self, spec: ServerSpec) -> list[ToolInfo]:
-        return (await self._connect(spec)).tools
+        try:
+            tools = (await self._connect(spec)).tools
+        except McpError as exc:
+            self._mark(spec.name, state="failed", error=str(exc)[:600])
+            raise
+        self._mark(spec.name, state="linked", tools=len(tools), error="")
+        return tools
 
     def cached_tools(self, name: str) -> list[ToolInfo] | None:
         c = self._conns.get(name)
         return c.tools if c and c.session is not None else None
 
     async def call(self, spec: ServerSpec, tool: str, args: dict[str, Any], timeout: float = CALL_TIMEOUT) -> tuple[str, bool]:
+        from datetime import datetime, timezone
+
+        try:
+            text, is_error = await self._call(spec, tool, args, timeout)
+        except McpError as exc:
+            self.status.setdefault(spec.name, {})["last_used"] = {"tool": tool, "ok": False, "at": datetime.now(timezone.utc).isoformat(), "error": str(exc)[:300]}
+            raise
+        self.status.setdefault(spec.name, {})["last_used"] = {"tool": tool, "ok": not is_error, "at": datetime.now(timezone.utc).isoformat(),
+                                                             "error": text[:300] if is_error else ""}
+        return text, is_error
+
+    async def _call(self, spec: ServerSpec, tool: str, args: dict[str, Any], timeout: float) -> tuple[str, bool]:
         conn = await self._connect(spec)
         if tool not in {t.name for t in conn.tools}:
             raise McpError(f"'{spec.name}' has no tool '{tool}'. It has: {', '.join(t.name for t in conn.tools) or 'none'}")

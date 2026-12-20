@@ -99,6 +99,17 @@ def create_decision(
     return rec
 
 
+# How much recording an outcome moves Wisdom. Small: one reflection is one small piece of evidence.
+WISDOM_FOR_OUTCOME: dict[tuple[str, bool], float] = {
+    ("positive", True): 1.0,
+    ("positive", False): 0.75,
+    ("mixed", True): 0.5,
+    ("mixed", False): 0.25,
+    ("negative", True): -0.25,  # a lesson drawn cushions it
+    ("negative", False): -0.75,
+}
+
+
 def update_decision_outcome(
     db: Session,
     decision_id: str,
@@ -107,32 +118,68 @@ def update_decision_outcome(
     lessons_learned: str | None = None,
     outcome_polarity: str | None = None,
 ) -> DecisionRecord:
+    """Record (or correct) what came of a decision.
+
+    Wisdom moves once per decision. The first time an outcome is recorded it gets the small amount for that kind of outcome;
+    later edits apply only the *difference* (negative -> positive, a lesson added), never the whole amount again, and
+    editing only the wording changes nothing. `wisdom_delta` holds the total this decision has given; the change made by
+    this call is in `rec._wisdom_change`."""
     rec = db.query(DecisionRecord).filter(DecisionRecord.id == decision_id).first()
     if rec is None:
         raise ValueError(f"Decision '{decision_id}' not found")
-    clean_pol = (outcome_polarity or "").strip().lower() or "mixed"
+    clean_pol = (outcome_polarity or rec.outcome_polarity or "").strip().lower() or "mixed"
     if clean_pol not in {"positive", "negative", "mixed"}:
         clean_pol = "mixed"
     rec.actual_outcome = actual_outcome.strip()
     rec.lessons_learned = lessons_learned.strip() if lessons_learned and lessons_learned.strip() else None
     rec.outcome_polarity = clean_pol
-    rec.outcome_recorded_at = utc_now()
+    if rec.outcome_recorded_at is None:
+        rec.outcome_recorded_at = utc_now()
     db.flush()
 
-    from app.cores import service as cores_svc
+    target = WISDOM_FOR_OUTCOME[(clean_pol, bool(rec.lessons_learned))]
+    given = rec.wisdom_delta
+    if given is None:
+        given = _wisdom_given_before(db, rec.title)  # older versions re-applied it on every edit: count what they really gave
+    change = round(target - given, 2)
+    rec._wisdom_change = 0.0  # type: ignore[attr-defined]
+    if abs(change) >= 0.01:
+        from app.cores import service as cores_svc
 
-    applied = cores_svc.record_verified_event_shift(
-        db,
-        event_kind="decision_outcome",
-        title=rec.title,
-        record_id=rec.id,
-        polarity=clean_pol,
-        impact_scale="with_lessons" if rec.lessons_learned else "no_lessons",
-    )
-    if applied:
-        rec.wisdom_delta = round(float(applied[0].delta), 2)
+        res = cores_svc.apply_score_event(
+            db,
+            core_slug="wisdom",
+            signal="positive" if change > 0 else "negative",
+            impact_scale="tiny",
+            summary=(f"Decision outcome ({clean_pol}{', with a lesson' if rec.lessons_learned else ''}): {rec.title}"
+                     if given == 0 else f"Decision outcome corrected to {clean_pol}{', with a lesson' if rec.lessons_learned else ''}: {rec.title}"),
+            event_source="verified:decision_outcome",
+            evidence_type="decision_outcome",
+            source_record_id=rec.id,
+            raw_delta_override=change,
+            confidence="high",
+            user_confirmed=True,
+        )
+        applied = float(res.delta) if res is not None and res.delta is not None else change
+        rec._wisdom_change = applied  # type: ignore[attr-defined]
+        rec.wisdom_delta = round(given + applied, 2)
+    else:
+        rec.wisdom_delta = round(given, 2)
     db.flush()
     return rec
+
+
+def _wisdom_given_before(db: Session, title: str) -> float:
+    """What earlier versions added to Wisdom for this decision (they matched it by title in the summary)."""
+    from app.infrastructure.models import CoreAssessment
+
+    rows = (
+        db.query(CoreAssessment)
+        .filter(CoreAssessment.core_slug == "wisdom", CoreAssessment.event_source.like("verified:decision_outcome%"),
+                CoreAssessment.summary.like(f"%: {title}"))
+        .all()
+    )
+    return round(sum(float(r.delta or 0.0) for r in rows), 2)
 
 
 def list_decisions(db: Session) -> list[DecisionRecord]:

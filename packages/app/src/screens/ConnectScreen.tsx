@@ -6,7 +6,16 @@ import { useConnection } from "../lib/connection-store";
 import { isDesktopApp } from "../lib/native";
 
 /** First-run / re-auth screen: where is the Pacteus server and what is its API token. */
-export function ConnectScreen({ onCancel, onSaved }: { onCancel?: () => void; onSaved?: () => void }) {
+export function ConnectScreen({
+  onCancel,
+  onSaved,
+  embedded = false,
+}: {
+  onCancel?: () => void;
+  onSaved?: () => void;
+  /** Inside Settings: just the form, no full-screen frame. */
+  embedded?: boolean;
+}) {
   const { connection, reason, save } = useConnection();
   const [baseUrl, setBaseUrl] = useState(connection.baseUrl || "");
   const [token, setToken] = useState(connection.token ?? "");
@@ -37,9 +46,7 @@ export function ConnectScreen({ onCancel, onSaved }: { onCancel?: () => void; on
     }
   }
 
-  return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1 bg-[#212121]">
-      <ScrollView className="flex-1" contentClassName="flex-grow items-center justify-center p-6">
+  const card = (
         <View className="w-full max-w-md rounded-2xl bg-[#202123] border border-white/[0.08] p-6 gap-5">
           <View className="gap-1.5">
             <View className="flex items-center gap-2">
@@ -110,6 +117,12 @@ export function ConnectScreen({ onCancel, onSaved }: { onCancel?: () => void; on
             </Pressable>
           ) : null}
         </View>
+  );
+  if (embedded) return card;
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1 bg-[#212121]">
+      <ScrollView className="flex-1" contentClassName="flex-grow items-center justify-center p-6">
+        {card}
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -138,6 +138,7 @@ async def handle_turn(
         "actions": [{"tool": s["tool"], "label": s["label"], "ok": s["ok"], "proposal_id": s.get("proposal_id"), "undoable": s.get("undoable", False), "kind": s.get("kind")}
                     for s in result.steps if s.get("label")],
         "tools_used": sorted({s["args"].get("server", "") + "/" + str(s["args"].get("tool", "")) for s in result.steps if s["tool"] == "use_tool"}),
+        "sources": _sources(result.steps),
     }
     assistant_msg = Message(conversation_id=conv.id, role="assistant", message_type="assistant", content=reply,
                             metadata_json={"conversation_kind": conv.kind, "turn_mode": "OFFLINE" if llm_offline else "AGENT", "llm_offline": llm_offline,
@@ -152,6 +153,18 @@ async def handle_turn(
         memory_pass.schedule(conversation_id=conv.id, message_id=user_msg.id, assistant_message_id=assistant_msg.id, user_text=content,
                              reply=reply, saved=list(ctx.changed), tz_name=tz_name, provider=llm)
     return {"conversation_id": conv.id, "user_message": user_msg, "assistant_message": assistant_msg, "proposals": ctx.proposals, "llm_offline": llm_offline}
+
+
+def _sources(steps: list[dict[str, Any]]) -> list[dict[str, str]]:
+    seen: set[str] = set()
+    out: list[dict[str, str]] = []
+    for st in steps:
+        for src in st.get("sources") or []:
+            url = str(src.get("url") or "")
+            if url and url not in seen:
+                seen.add(url)
+                out.append({"title": str(src.get("title") or url)[:120], "url": url})
+    return out[:8]
 
 
 def _sync_companion(db: Session, conv: Any, assistant_msg: Message, reply: str) -> None:

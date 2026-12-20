@@ -65,7 +65,7 @@ RULES = """You are operating the user's computer for the task below. Pick the fa
 4. look: let the screen model find and click things, for everything else. One concrete instruction per look.
 - app_action, run_code and look happen on the desktop; with then=continue their results come back in done_so_far.
 - End with say: the outcome, or the answer when they asked a question ("which tabs are open?"). Keep it to one or two sentences.
-- You may use memory and records (recall, remember, create_task…) when the task needs them.
+- You are the same Pacteus as in the chat: same memory and records. Use recall, remember, create_task, goal, core… when the task needs them or the request also asks to save something.
 - Never type passwords, pay, or use a terminal window."""
 
 
@@ -171,7 +171,7 @@ def _capabilities_text(ctx: AgentCtx, goal: str, app: str, window: str, control:
         servers = mcp_tools.server_lines(ctx.db)
         out.append("Tools that may do this directly: none matched." + (f" Servers on: {'; '.join(servers)} (find_tools to search)." if servers else " No tool servers are on."))
     if memory:
-        out.append(memory)
+        out.append("What you know about the user:\n" + memory)
     return "\n\n".join(out)
 
 
@@ -180,8 +180,7 @@ async def plan(db: Session, *, goal: str, app: str, window: str, platform: str, 
     """-> a plan for the desktop, or None when the agent could not be used (the caller falls back to the old planner)."""
     from app.chat import service as chat_svc
     from app.infrastructure.models import Message
-    from app.memory import service as memory_svc
-
+    
     _sweep()
     sess = SESSIONS.get(session_id or "") if session_id else None
     if sess is None:
@@ -215,13 +214,9 @@ async def plan(db: Session, *, goal: str, app: str, window: str, platform: str, 
     except Exception:  # noqa: BLE001
         catalog = []
     ranked = mcp_tools.rank(catalog, f"{goal} {app}", limit=8)
-    mem_lines = []
-    try:
-        mem_lines = [m["statement"] for m in memory_svc.search_memories(db, goal, limit=4)]
-    except Exception:  # noqa: BLE001
-        pass
-    about = agent_context.about_block(ctx, acfg.get("about"))
-    memory = "\n".join(x for x in ((f"About the user: {about}" if about else ""), ("Memories that may matter: " + "; ".join(mem_lines)) if mem_lines else "") if x)
+    # the same standing picture the chat has (About you, matching memories, today, cores, follow-ups, tool servers):
+    # the screen assistant is Pacteus acting, not a separate assistant
+    memory = agent_context.build(ctx, goal, about=acfg.get("about"), memories=4)
     know = _capabilities_text(ctx, goal, app, window, cfg["control"], loaded, in_front, ranked, memory)
 
     used: list[str] = []

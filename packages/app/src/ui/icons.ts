@@ -8,6 +8,7 @@ import {
   Copy as _Copy, Cpu as _Cpu, Database as _Database, Download as _Download, Eye as _Eye, Feather as _Feather,
   Flag as _Flag, FolderKanban as _FolderKanban, History as _History, LayoutGrid as _LayoutGrid,
   Loader2 as _Loader2, Lock as _Lock, Menu as _Menu, MessageSquare as _MessageSquare, Minimize2 as _Minimize2,
+  Pencil as _Pencil,
   Plus as _Plus, RefreshCw as _RefreshCw, RotateCcw as _RotateCcw, Scale as _Scale, Send as _Send,
   Server as _Server, Settings as _Settings, Shield as _Shield, ShieldAlert as _ShieldAlert,
   ShieldCheck as _ShieldCheck, Sliders as _Sliders, Sparkles as _Sparkles, Sun as _Sun, Terminal as _Terminal,
@@ -60,6 +61,7 @@ export const Lock = wrap(_Lock);
 export const Menu = wrap(_Menu);
 export const MessageSquare = wrap(_MessageSquare);
 export const Minimize2 = wrap(_Minimize2);
+export const Pencil = wrap(_Pencil);
 export const Plus = wrap(_Plus);
 export const RefreshCw = wrap(_RefreshCw);
 export const RotateCcw = wrap(_RotateCcw);

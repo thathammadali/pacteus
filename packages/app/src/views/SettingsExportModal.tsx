@@ -12,6 +12,7 @@ import { AgentPanel } from "./AgentPanel";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
 import { VoiceSettingsPanel } from "./VoiceSettingsPanel";
 import { useTheme } from "../theme/ThemeProvider";
+import { ConnectScreen } from "../screens/ConnectScreen";
 
 interface SettingsData {
   monitoring_paused: boolean;
@@ -29,7 +30,7 @@ interface SettingsData {
 
 export function SettingsExportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { theme, themeId, themes, setThemeId } = useTheme();
-  const [tab, setTab] = useState<"themes" | "ai" | "assistant" | "voice" | "screen" | "mcp" | "collectors" | "permissions" | "diagnostics" | "export">("themes");
+  const [tab, setTab] = useState<"themes" | "server" | "ai" | "assistant" | "voice" | "screen" | "mcp" | "collectors" | "permissions" | "diagnostics" | "export">("themes");
   const [settings, setSettings] = useState<SettingsData | null>(() => getCached<SettingsData>("/api/v1/settings") ?? null);
   const [intStatus, setIntStatus] = useState<Record<string, unknown> | null>(
     () => getCached<Record<string, unknown>>("/api/v1/integrations/status") ?? null
@@ -158,7 +159,7 @@ export function SettingsExportModal({ open, onClose }: { open: boolean; onClose:
         </View>
 
         <View className="flex flex-wrap gap-2 border-b border-white/[0.08] pb-2">
-          {(["themes", "ai", "assistant", "voice", "screen", "mcp", "collectors", "permissions", "diagnostics", "export"] as const).map((t) => (
+          {(["themes", "server", "ai", "assistant", "voice", "screen", "mcp", "collectors", "permissions", "diagnostics", "export"] as const).map((t) => (
             <Pressable
               key={t}
               onPress={() => setTab(t)}
@@ -172,7 +173,7 @@ export function SettingsExportModal({ open, onClose }: { open: boolean; onClose:
                 className="text-sm capitalize font-medium"
                 style={{ color: tab === t ? theme.accent : theme.textSecondary }}
               >
-                {t === "ai" ? "AI Model" : t === "screen" ? "Screen Assistant" : t === "mcp" ? "MCP Tools" : t === "assistant" ? "Assistant & Memory" : t === "themes" ? "Themes" : t}
+                {t === "ai" ? "AI Model" : t === "screen" ? "Screen Assistant" : t === "mcp" ? "MCP Tools" : t === "assistant" ? "Assistant & Memory" : t === "themes" ? "Themes" : t === "server" ? "Server" : t}
               </Text>
             </Pressable>
           ))}
@@ -449,6 +450,11 @@ export function SettingsExportModal({ open, onClose }: { open: boolean; onClose:
           </View>
         )}
 
+        {tab === "server" && (
+          <View className="items-center">
+            <ConnectScreen embedded onSaved={() => setStatusMsg("Connected to the server.")} />
+          </View>
+        )}
         {tab === "diagnostics" && <DiagnosticsPanel serverJson={diag} />}
 
         {tab === "export" && (

@@ -164,7 +164,6 @@ _CMD_TO_DOMAIN_BUCKET: dict[str, str] = {
     "goals.update_status": "goals",
     "constitution.propose_rule": "rules",
     "cores.record_evidence": "core_evidence",
-    "history.log_activity": "activities",
     "history.add_moral_event": "moral_events",
     "history.add_decision": "decisions",
     "history.record_decision_outcome": "decisions",
@@ -944,26 +943,6 @@ def _execute_proposal_command(db: Session, proposal: CommandProposal, actor: str
         )
         return ass.id
 
-    if cmd == "history.log_activity":
-        from app.goals import trajectory as trajectory_svc
-
-        obs = trajectory_svc.record_trajectory_pulse(
-            db,
-            title=str(args.get("title") or "Activity"),
-            alignment=str(args.get("alignment") or "on_goal"),
-            duration_minutes=int(args.get("duration_minutes") or 30),
-            goal_id=args.get("goal_id"),
-        )
-        knowledge_index.upsert_entity_embedding(
-            db,
-            section="past",
-            entity_type="activity",
-            entity_id=obs.id,
-            title=f"Activity ({obs.interpretation_label}): {obs.window_title or obs.application}",
-            content=f"{obs.application}: {obs.window_title or ''} ({round((obs.duration_seconds or 0)/60)}m)",
-        )
-        return obs.id
-
     if cmd == "history.add_moral_event":
         ev = history_svc.create_moral_event(
             db,
@@ -1003,6 +982,18 @@ def _execute_proposal_command(db: Session, proposal: CommandProposal, actor: str
         )
         return rec.id
 
+    if cmd == "history.log_activity":
+        from app.goals import trajectory as trajectory_svc
+
+        obs = trajectory_svc.record_trajectory_pulse(
+            db,
+            title=str(args["title"])[:250],
+            alignment=str(args.get("alignment") or "on_goal"),
+            duration_minutes=int(args.get("duration_minutes") or 30),
+            goal_id=args.get("goal_id"),
+        )
+        return obs.id
+
     if cmd == "history.record_decision_outcome":
         did = args.get("decision_id")
         if not did and args.get("title"):
@@ -1015,6 +1006,7 @@ def _execute_proposal_command(db: Session, proposal: CommandProposal, actor: str
             did,
             actual_outcome=args["actual_outcome"],
             lessons_learned=args.get("lessons_learned"),
+            outcome_polarity=args.get("outcome_polarity"),
         )
         knowledge_index.upsert_entity_embedding(
             db,
@@ -3667,38 +3659,6 @@ async def handle_chat_message(
                 if sem_res.decision == "CLARIFY" and sem_res.extraction_outcome and sem_res.extraction_outcome.clarification_question and not proposals:
                     clarifications.append(sem_res.extraction_outcome.clarification_question)
                 finish_step("semantic_v2", detail=", ".join(sem_res.routed_groups) or sem_res.decision)
-
-        # AI Smart Hybrid Activity & Trajectory Auto-Detector:
-        # Automatically detects on-goal progress, drift/distractions, and subgoal completions from natural chat
-        # (English, Urdu, Roman Urdu), auto-logs to Activity History (updating Trajectory live!), and marks
-        # completed subgoals as probable_complete with a 1-click verification proposal.
-        if not is_meta_feedback:
-            try:
-                from app.goals.chat_activity_detector import auto_detect_and_apply_chat_activity
-
-                auto_act = await auto_detect_and_apply_chat_activity(db, llm, content)
-                if auto_act is not None and auto_act.subgoal_marked_probable and auto_act.subgoal_id:
-                    _add_unique_proposal(
-                        proposals,
-                        _upsert_or_create_live_proposal(
-                            db,
-                            conv_id=conv.id,
-                            user_msg_id=user_msg.id,
-                            command_type="goals.update_milestone",
-                            arguments={
-                                "milestone_id": auto_act.subgoal_id,
-                                "title": auto_act.subgoal_title or "Subgoal",
-                                "verification_status": "verified_complete",
-                            },
-                            rationale=(
-                                f"I auto-logged '{auto_act.title}' ({auto_act.duration_minutes}m) to your Activity History & Trajectory "
-                                f"and marked subgoal '{auto_act.subgoal_title}' as In Progress (probable complete). Approve to verify it 100% complete?"
-                            ),
-                            evidence=content[:180],
-                        ),
-                    )
-            except Exception as _act_exc:
-                logger.debug("Chat activity auto-detector skipped: %s", _act_exc)
 
         if not semantic_v2_handled and "task_or_commitment" in routed_intents and not handled_task_fastpath and not is_meta_feedback:
             commit_ctx: dict[str, Any] = {}

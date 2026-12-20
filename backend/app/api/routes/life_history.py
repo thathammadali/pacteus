@@ -254,7 +254,8 @@ def update_decision_outcome(
             "actual_outcome": rec.actual_outcome,
             "outcome_polarity": rec.outcome_polarity,
             "lessons_learned": rec.lessons_learned,
-            "wisdom_delta": rec.wisdom_delta,
+            "wisdom_delta": round(float(getattr(rec, "_wisdom_change", 0.0)), 2) or None,  # what this save changed
+            "wisdom_total": rec.wisdom_delta,  # what this decision has given in all
             "wisdom_score": wisdom_score,
         }
     except ValueError as exc:

@@ -173,7 +173,7 @@ def test_verified_event_cascades_and_violation_cooldown(db_session) -> None:
     history_svc.update_focus_session(db_session, fs.id, action="end", elapsed_seconds=5700)
     assert cores_svc.get_current_score(db_session, "discipline") == round(disc_before + 4.50, 2)
 
-    # Hall of Shame drops discipline by moderate (4.50), Decision outcome lifts wisdom by minor (1.75)
+    # Hall of Shame drops discipline by moderate (4.50), Decision outcome lifts wisdom a little, once
     disc_mid = cores_svc.get_current_score(db_session, "discipline")
     history_svc.create_hall_record(db_session, kind="shame", title="Skipped exam prep", description="Procrastinated all evening")
     assert cores_svc.get_current_score(db_session, "discipline") == round(disc_mid - 4.50, 2)
@@ -182,7 +182,8 @@ def test_verified_event_cascades_and_violation_cooldown(db_session) -> None:
         db_session, title="Use PG 18", context="DB migration", alternatives=["SQLite"], reasoning="Real pgvector support"
     )
     history_svc.update_decision_outcome(db_session, dec.id, actual_outcome="Fast & reliable", lessons_learned="Never compromise DB")
-    assert cores_svc.get_current_score(db_session, "wisdom") == 1.75
+    # a recorded outcome moves Wisdom a little, once (mixed + a lesson = +0.5; see history_svc.WISDOM_FOR_OUTCOME)
+    assert cores_svc.get_current_score(db_session, "wisdom") == 0.5
 
     # Constitution violation penalty has 30m cooldown so polling doesn't stack
     disc_v0 = cores_svc.get_current_score(db_session, "discipline")

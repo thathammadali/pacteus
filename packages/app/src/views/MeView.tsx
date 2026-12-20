@@ -217,6 +217,12 @@ export function PersonalityConstitutionView({ refreshTick = 0 }: { refreshTick?:
     setMemories(res);
   }
 
+  async function forgetMemory(id: string) {
+    // forgotten memories are archived and taken out of search; the assistant no longer uses them
+    await apiFetch(`/api/v1/agent/memory/${id}`, { method: "DELETE" });
+    setMemories((cur) => cur.filter((x) => x.id !== id));
+  }
+
   async function resolveConflict(id: string, decision: "confirm_new" | "keep_prior") {
     await apiFetch(`/api/v1/memory/${id}/resolve?decision=${decision}`, { method: "POST" });
     load();
@@ -667,9 +673,18 @@ export function PersonalityConstitutionView({ refreshTick = 0 }: { refreshTick?:
   return (
                 <View key={m.id} className="bg-[#303030] border border-white/[0.08] rounded-lg p-2.5 text-xs space-y-1.5">
                   <View className="flex items-start justify-between gap-2">
-                    <Text className="font-medium text-[#ececec]">{m.statement}</Text>
-                    <View className="text-[10px] px-1.5 py-0.5 rounded bg-[#202123] text-[#8e8e8e] shrink-0">
-                      {m.status}
+                    <Text className="font-medium text-[#ececec] flex-1">{m.statement}</Text>
+                    <View className="flex flex-row items-center gap-1.5 shrink-0">
+                      <View className="text-[10px] px-1.5 py-0.5 rounded bg-[#202123] text-[#8e8e8e]">
+                        {m.status}
+                      </View>
+                      <Pressable
+                        onPress={() => void forgetMemory(m.id)}
+                        accessibilityLabel="Delete this memory"
+                        className="p-1 rounded hover:bg-rose-500/15"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-rose-300" />
+                      </Pressable>
                     </View>
                   </View>
                   <View className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#8e8e8e]">

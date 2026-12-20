@@ -168,6 +168,7 @@ export interface AgentTurnMeta {
   actions?: { tool: string; label: string; ok: boolean; proposal_id?: string | null; undoable?: boolean; kind?: string }[];
   tools_used?: string[];
   memory_updates?: string[];
+  sources?: { title: string; url: string }[];
 }
 
 export interface AgentSettings {
@@ -176,6 +177,7 @@ export interface AgentSettings {
   about: string | null;
   about_updated_at?: string | null;
   mentor: { enabled: boolean; notify: boolean; bubble: boolean; speak: boolean; phone: boolean };
+  web: { enabled: boolean; provider: "duckduckgo" | "brave" | "tavily" | "searxng"; url: string; has_key: boolean };
 }
 
 export interface MentorSignal {
@@ -748,6 +750,14 @@ export interface McpServer {
   policy: { default: "auto" | "ask" | "allow" | "deny"; tools: Record<string, McpMode> };
   /** null until the server has been started once. */
   tools: McpTool[] | null;
+  /** Is it really linked? linked = started and listed its tools; failed = could not (see error); unknown = not checked yet. */
+  health?: {
+    state: "linked" | "failed" | "unknown" | "off";
+    tools?: number;
+    error?: string;
+    checked_at?: string;
+    last_used?: { tool: string; ok: boolean; at: string; error?: string };
+  };
 }
 
 export interface McpInfo {

@@ -153,3 +153,14 @@ export function listenAssist(cb: (e: AssistEvent) => void): () => void {
     off?.();
   };
 }
+
+/** Open a web address in the user's browser (desktop app: the system browser; web and phone: a new tab / the browser). */
+export async function openExternal(url: string): Promise<void> {
+  if (!/^https?:\/\//i.test(url)) return;
+  if (isDesktopApp()) {
+    await invokeDesktop("plugin:shell|open", { path: url });
+    return;
+  }
+  const { Linking } = await import("react-native");
+  await Linking.openURL(url);
+}

@@ -1,10 +1,214 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ScrollView } from "react-native";
+import { Platform, ScrollView } from "react-native";
 import { Checkbox, Pressable, Select, SelectOption, Text, TextInput, View } from "../ui";
-import { Bell, CheckCircle2, Compass, Flag, FolderKanban, LayoutGrid, Plus, X } from "../ui/icons";
+import { Bell, CheckCircle2, Compass, Flag, FolderKanban, LayoutGrid, Pencil, Plus, X } from "../ui/icons";
 import { apiFetch, getCached } from "@pacteus/api";
 import type { GoalItem, MatrixData, OngoingItem, OpportunityItem, TaskItem } from "@pacteus/api";
 import { useTheme } from "../theme/ThemeProvider";
+
+const WEB = Platform.OS === "web";
+
+/** Web (desktop app and browser): a task card you can drag. On phones the card is plain and "Move to" chips are used. */
+function DragCard({ taskId, children, onDragState }: { taskId: string; children: React.ReactNode; onDragState: (id: string | null) => void }) {
+  if (!WEB) return <>{children}</>;
+  return React.createElement(
+    "div",
+    {
+      draggable: true,
+      onDragStart: (e: { dataTransfer: DataTransfer }) => {
+        e.dataTransfer.setData("text/plain", taskId);
+        e.dataTransfer.effectAllowed = "move";
+        onDragState(taskId);
+      },
+      onDragEnd: () => onDragState(null),
+      style: { cursor: "grab" },
+      title: "Drag to another quadrant",
+    },
+    children
+  );
+}
+
+/** A quadrant that accepts dropped task cards. */
+function DropZone({ onDropTask, children, highlight }: { onDropTask: (id: string) => void; children: React.ReactNode; highlight: string }) {
+  const [over, setOver] = useState(false);
+  if (!WEB) return <>{children}</>;
+  return React.createElement(
+    "div",
+    {
+      onDragOver: (e: { preventDefault: () => void; dataTransfer: DataTransfer }) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        if (!over) setOver(true);
+      },
+      onDragLeave: () => setOver(false),
+      onDrop: (e: { preventDefault: () => void; dataTransfer: DataTransfer }) => {
+        e.preventDefault();
+        setOver(false);
+        const id = e.dataTransfer.getData("text/plain");
+        if (id) onDropTask(id);
+      },
+      style: { borderRadius: 16, outline: over ? `2px dashed ${highlight}` : "2px dashed transparent", outlineOffset: 2, transition: "outline-color 120ms" },
+    },
+    children
+  );
+}
+
+type SubDraft = { title: string; done: boolean };
+
+/** Correct a task by hand: title, notes, due date, importance, the project (Ongoing) and goal it belongs to, and its steps. */
+function TaskEditor({
+  task,
+  goals,
+  ongoing,
+  onClose,
+  onSaved,
+}: {
+  task: TaskItem & { goal_id?: string | null };
+  goals: GoalItem[];
+  ongoing: OngoingItem[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { theme } = useTheme();
+  const toLocalInput = (iso?: string | null) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  const [title, setTitle] = useState(task.title);
+  const [notes, setNotes] = useState(task.description || "");
+  const [due, setDue] = useState(toLocalInput(task.due_at));
+  const [important, setImportant] = useState(Boolean(task.is_important));
+  const [ongoingId, setOngoingId] = useState(task.ongoing_item_id || "");
+  const [goalId, setGoalId] = useState(task.goal_id || "");
+  const [subs, setSubs] = useState<SubDraft[]>(
+    (Array.isArray(task.subtasks) ? task.subtasks : []).map((s) => ({ title: s.title, done: Boolean(s.done) }))
+  );
+  const [newSub, setNewSub] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const INPUT = "border rounded-lg px-2.5 py-1.5 text-xs";
+  const inputStyle = { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text };
+
+  async function save() {
+    if (!title.trim()) return;
+    setBusy(true);
+    setErr(null);
+    let dueIso: string | null = null;
+    if (due.trim()) {
+      const d = new Date(due.trim());
+      if (Number.isNaN(d.getTime())) {
+        setErr("The due date is not a date (use 2026-12-24T17:00).");
+        setBusy(false);
+        return;
+      }
+      dueIso = d.toISOString();
+    }
+    const steps = [...subs, ...(newSub.trim() ? [{ title: newSub.trim(), done: false }] : [])].filter((s) => s.title.trim());
+    try {
+      await apiFetch(`/api/v1/tasks/${task.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          title: title.trim(),
+          description: notes.trim() || null,
+          due_at: dueIso,
+          is_important: important,
+          ongoing_item_id: ongoingId || null,
+          goal_id: goalId || null,
+          subtasks: steps.map((s) => ({ title: s.title.trim(), done: s.done })),
+        }),
+      });
+      onSaved();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View className="space-y-2 pt-2 border-t" style={{ borderTopColor: theme.border }}>
+      <TextInput value={title} onChangeText={setTitle} placeholder="Title" className={INPUT} style={inputStyle} />
+      <TextInput value={notes} onChangeText={setNotes} placeholder="Notes" multiline rows={2} className={INPUT} style={inputStyle} />
+      <View className="flex-row flex-wrap items-center gap-2">
+        <Text className="text-xs" style={{ color: theme.textMuted }}>Due</Text>
+        {WEB ? (
+          React.createElement("input", {
+            type: "datetime-local",
+            value: due,
+            onChange: (e: { target: { value: string } }) => setDue(e.target.value),
+            style: { background: theme.surface, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: 8, padding: "4px 8px", fontSize: 12 },
+          })
+        ) : (
+          <TextInput value={due} onChangeText={setDue} placeholder="2026-12-24T17:00" className={INPUT} style={inputStyle} />
+        )}
+        {due ? (
+          <Pressable onPress={() => setDue("")}>
+            <Text className="text-xs underline" style={{ color: theme.textMuted }}>no date</Text>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={() => setImportant(!important)} className="flex-row items-center gap-1.5">
+          <Checkbox checked={important} onChange={() => setImportant(!important)} />
+          <Text className="text-xs" style={{ color: theme.text }}>Important</Text>
+        </Pressable>
+      </View>
+      <View className="flex-row flex-wrap gap-2">
+        <Select value={ongoingId} onValueChange={(v: string) => setOngoingId(v)} className="bg-[#202123] border border-white/[0.1] rounded-lg px-2 py-1 text-xs text-[#ececec]">
+          <SelectOption value="">No project (Ongoing)</SelectOption>
+          {ongoing.map((o) => (
+            <SelectOption key={o.id} value={o.id}>{`Project: ${o.name}`}</SelectOption>
+          ))}
+        </Select>
+        <Select value={goalId} onValueChange={(v: string) => setGoalId(v)} className="bg-[#202123] border border-white/[0.1] rounded-lg px-2 py-1 text-xs text-[#ececec]">
+          <SelectOption value="">No goal</SelectOption>
+          {goals.map((g) => (
+            <SelectOption key={g.id} value={g.id}>{`Goal: ${g.title}`}</SelectOption>
+          ))}
+        </Select>
+      </View>
+      <Text className="text-xs font-semibold" style={{ color: theme.textSecondary }}>Steps</Text>
+      {subs.map((st, i) => (
+        <View key={`sub-${i}`} className="flex-row items-center gap-2">
+          <Checkbox checked={st.done} onChange={() => setSubs(subs.map((x, j) => (j === i ? { ...x, done: !x.done } : x)))} />
+          <TextInput
+            value={st.title}
+            onChangeText={(v) => setSubs(subs.map((x, j) => (j === i ? { ...x, title: v } : x)))}
+            className={`${INPUT} flex-1`}
+            style={inputStyle}
+          />
+          <Pressable onPress={() => setSubs(subs.filter((_, j) => j !== i))} className="p-1">
+            <X className="w-3.5 h-3.5" color={theme.textMuted} />
+          </Pressable>
+        </View>
+      ))}
+      <View className="flex-row items-center gap-2">
+        <TextInput
+          value={newSub}
+          onChangeText={setNewSub}
+          onSubmitEditing={() => {
+            if (newSub.trim()) {
+              setSubs([...subs, { title: newSub.trim(), done: false }]);
+              setNewSub("");
+            }
+          }}
+          placeholder="Add a step (Enter)"
+          className={`${INPUT} flex-1`}
+          style={inputStyle}
+        />
+      </View>
+      {err ? <Text className="text-xs text-rose-300">{err}</Text> : null}
+      <View className="flex-row gap-2">
+        <Pressable onPress={() => void save()} disabled={busy || !title.trim()} className="px-3 py-1.5 rounded-lg" style={{ backgroundColor: theme.accent }}>
+          <Text className="text-xs font-semibold" style={{ color: theme.bg }}>{busy ? "Saving…" : "Save"}</Text>
+        </Pressable>
+        <Pressable onPress={onClose} className="px-3 py-1.5 rounded-lg border" style={{ borderColor: theme.border }}>
+          <Text className="text-xs" style={{ color: theme.textSecondary }}>Cancel</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
 
 export function MatrixView({ refreshTick = 0, onDataChanged }: { refreshTick?: number; onDataChanged: () => void }) {
   const { theme } = useTheme();
@@ -24,6 +228,10 @@ export function MatrixView({ refreshTick = 0, onDataChanged }: { refreshTick?: n
   // Hierarchy Filter
   const [scopeFilter, setScopeFilter] = useState<"all" | "linked" | "standalone">("all");
   const [filterGoalId, setFilterGoalId] = useState<string>("");
+
+  // Drag and drop between quadrants, and editing a task by hand
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // Inline 1-Click Reminder on Task
   const [remindTaskId, setRemindTaskId] = useState<string | null>(null);
@@ -291,10 +499,17 @@ export function MatrixView({ refreshTick = 0, onDataChanged }: { refreshTick?: n
         {quads.map((q) => {
           const quadTasks = filterTasks(matrix[q.key]);
           return (
-            <View
+            <DropZone
               key={q.key}
+              highlight={q.accent}
+              onDropTask={(id) => {
+                setDragId(null);
+                if (!quadTasks.some((x) => x.id === id)) void moveQuadrant(id, q.key);
+              }}
+            >
+            <View
               className="rounded-2xl p-4 border space-y-3"
-              style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+              style={{ backgroundColor: theme.surface, borderColor: dragId ? q.accent : theme.border }}
             >
               <View className="flex-row items-center justify-between pb-2 border-b" style={{ borderBottomColor: theme.border }}>
                 <View className="flex-row items-center gap-2">
@@ -315,11 +530,12 @@ export function MatrixView({ refreshTick = 0, onDataChanged }: { refreshTick?: n
                   const parentGoal = (t.goal_id ? goalById.get(t.goal_id) : undefined) || (parentOngoing?.goal_id ? goalById.get(parentOngoing.goal_id) : undefined);
                   const isReminding = remindTaskId === t.id;
 
+                  const isEditing = editingId === t.id;
                   return (
+                    <DragCard key={t.id} taskId={t.id} onDragState={setDragId}>
                     <View
-                      key={t.id}
                       className="rounded-xl p-3 border space-y-2"
-                      style={{ backgroundColor: theme.surfaceElevated, borderColor: theme.border }}
+                      style={{ backgroundColor: theme.surfaceElevated, borderColor: theme.border, opacity: dragId === t.id ? 0.5 : 1 }}
                     >
                       {/* Parent Hierarchy Breadcrumb */}
                       {(parentGoal || parentOngoing) && (
@@ -379,16 +595,26 @@ export function MatrixView({ refreshTick = 0, onDataChanged }: { refreshTick?: n
                           >
                             <Bell className="w-3.5 h-3.5" color={isReminding ? theme.accent : theme.textSecondary} />
                           </Pressable>
-                          <Select
-                            value={q.key}
-                            onValueChange={(v: string) => moveQuadrant(t.id, v)}
-                            className="bg-[#202123] border border-white/[0.1] rounded-lg px-2 py-1 text-xs text-[#ececec]"
+                          <Pressable
+                            accessibilityLabel="Edit task"
+                            onPress={() => setEditingId(isEditing ? null : t.id)}
+                            className="p-1.5 rounded-lg border"
+                            style={{ backgroundColor: isEditing ? theme.accentSoft : theme.surface, borderColor: isEditing ? theme.borderStrong : theme.border }}
                           >
-                            <SelectOption value="do_now">Do Now</SelectOption>
-                            <SelectOption value="schedule">Schedule</SelectOption>
-                            <SelectOption value="delegate">Delegate</SelectOption>
-                            <SelectOption value="eliminate">Eliminate</SelectOption>
-                          </Select>
+                            <Pencil className="w-3.5 h-3.5" color={isEditing ? theme.accent : theme.textSecondary} />
+                          </Pressable>
+                          {!WEB && (
+                            <Select
+                              value={q.key}
+                              onValueChange={(v: string) => moveQuadrant(t.id, v)}
+                              className="bg-[#202123] border border-white/[0.1] rounded-lg px-2 py-1 text-xs text-[#ececec]"
+                            >
+                              <SelectOption value="do_now">Do Now</SelectOption>
+                              <SelectOption value="schedule">Schedule</SelectOption>
+                              <SelectOption value="delegate">Delegate</SelectOption>
+                              <SelectOption value="eliminate">Eliminate</SelectOption>
+                            </Select>
+                          )}
                           <Pressable
                             onPress={() => void completeTask(t.id)}
                             className="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30"
@@ -428,16 +654,31 @@ export function MatrixView({ refreshTick = 0, onDataChanged }: { refreshTick?: n
                           </Pressable>
                         </View>
                       )}
+                      {isEditing && (
+                        <TaskEditor
+                          task={t}
+                          goals={goals}
+                          ongoing={ongoing}
+                          onClose={() => setEditingId(null)}
+                          onSaved={() => {
+                            setEditingId(null);
+                            void load();
+                            onDataChanged();
+                          }}
+                        />
+                      )}
                     </View>
+                    </DragCard>
                   );
                 })}
                 {quadTasks.length === 0 && (
                   <Text className="text-xs py-2" style={{ color: theme.textMuted }}>
-                    No items in this quadrant.
+                    {dragId ? "Drop here" : "No items in this quadrant."}
                   </Text>
                 )}
               </View>
             </View>
+            </DropZone>
           );
         })}
       </View>

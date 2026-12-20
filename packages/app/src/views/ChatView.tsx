@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from "../ui";
 import { copyText } from "../lib/clipboard";
 import { speakReply } from "../lib/speech";
+import { openExternal } from "../lib/native";
 import {
   AlertCircle,
   BookOpen,
@@ -326,7 +327,8 @@ function AgentActions({
   const acts = (meta.actions || []).filter((a) => a.kind === "write" || a.kind === "mcp" || a.kind === "screen" || a.undoable);
   const mem = meta.memory_updates || [];
   const tools = (meta.tools_used || []).filter(Boolean);
-  if (!acts.length && !mem.length && !tools.length) return null;
+  const sources = meta.sources || [];
+  if (!acts.length && !mem.length && !tools.length && !sources.length) return null;
   const byId = new Map(proposals.map((p) => [p.id, p]));
   return (
     <View className="mt-2 pt-2 border-t border-white/[0.06] gap-1">
@@ -354,6 +356,21 @@ function AgentActions({
         </Text>
       ))}
       {tools.length ? <Text className="text-[10.5px] text-[#8e8e8e]">Tools used: {tools.join(", ")}</Text> : null}
+      {sources.length ? (
+        <View className="gap-0.5">
+          <Text className="text-[10.5px] text-[#8e8e8e]">Sources</Text>
+          {sources.map((src, i) => (
+            <Pressable
+              key={`src-${i}`}
+              onPress={() => void openExternal(src.url)}
+            >
+              <Text className="text-[11px] text-sky-300 underline" numberOfLines={1}>
+                {src.title || src.url}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

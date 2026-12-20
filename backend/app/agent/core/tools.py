@@ -411,7 +411,7 @@ async def t_overview(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
     return ToolResult(snap.describe(), label="Looked at how things are going")
 
 
-async def t_ongoing(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
+async def t_ongoing_list(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
     rows = ctx.db.query(OngoingItem).filter(OngoingItem.status == "active").order_by(OngoingItem.updated_at.desc()).limit(20).all()
     return ToolResult("\n".join(f"{ctx.ref('ongoing', o.id)} {o.name} ({o.category})" + (f": {o.description[:100]}" if o.description else "") for o in rows)
                       or "Nothing ongoing.", label="Checked ongoing projects")
@@ -565,16 +565,22 @@ async def t_create_task(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
     if a.get("goal"):
         g = resolve(ctx, "goal", a["goal"])
         args["goal_id"] = g.id
+    project = _project(ctx, a.get("project"))
     if str(a.get("status") or "") in ("done", "completed"):
         args["initial_status"] = "completed"
     res = run_command(ctx, "commitments.create" if kind == "commitment" else "tasks.create", args,
                       f"{'Commitment' if kind == 'commitment' else 'Task'} added: {title}" + (f" (due {ctx.local(ctx.when(a.get('due')))})" if a.get("due") else ""))
     if res.data.get("record_id"):
         res.text += f" Reference: {ctx.ref('task', res.data['record_id'])}."
-        if args.get("goal_id"):
-            t = ctx.db.get(Task, res.data["record_id"])
-            if t is not None and not t.goal_id:
+        t = ctx.db.get(Task, res.data["record_id"])
+        if t is not None:
+            if args.get("goal_id") and not t.goal_id:
                 t.goal_id = args["goal_id"]
+            if project is not None:
+                t.ongoing_item_id = project.id
+                res.text += f" Part of project {project.name}."
+                if res.label:
+                    res.label += f" · {project.name}"
     return res
 
 
@@ -596,6 +602,11 @@ async def t_update_task(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
             updates[dst] = _bool(a.get(src))
     if status in ("in_progress", "started", "open"):
         updates["status"] = "in_progress" if status != "open" else "open"
+    if a.get("project") not in (None, ""):
+        if str(a["project"]).lower() in ("none", "no", "-"):
+            updates["ongoing_item_id"] = None
+        else:
+            updates["ongoing_item_id"] = _project(ctx, a["project"]).id  # type: ignore[union-attr]
     steps = a.get("add_steps")
     if isinstance(steps, list) and steps:
         existing = list(t.subtasks or [])
@@ -606,6 +617,98 @@ async def t_update_task(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
         return run_command(ctx, "commitments.renegotiate", {"task_id": t.id, "due_at": updates["due_at"]}, f"Moved: {t.title} to {ctx.local(ctx.when(a['due']))}")
     what = ", ".join(k.replace("_at", "").replace("is_", "").replace("_override", "") for k in updates if k != "task_id")
     return run_command(ctx, "tasks.update", updates, f"Updated {t.title} ({what})")
+
+
+def _project(ctx: AgentCtx, value: Any) -> OngoingItem | None:
+    """A project (Ongoing item) by reference or name. A name that does not exist yet becomes a new project."""
+    if value in (None, ""):
+        return None
+    try:
+        return resolve(ctx, "ongoing", value)
+    except ToolError as exc:
+        if "could be several" in str(exc):
+            raise
+    from app.ongoing import service as ongoing_svc
+
+    item, _ = ongoing_svc.upsert_ongoing_item(ctx.db, name=str(value).strip()[:200], category="project")
+    ctx.changed.append(f"Project added to Ongoing: {item.name}")
+    return item
+
+
+async def t_ongoing(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
+    """Projects and ongoing efforts: add one, update it, or close it."""
+    name = _str(a, "name", 200) or _str(a, "project", 200)
+    if not name:
+        raise ToolError("give the project's name (or its O ref)")
+    status = str(a.get("status") or "active").lower()
+    try:
+        existing = resolve(ctx, "ongoing", name)
+    except ToolError:
+        existing = None
+    if status in ("completed", "done", "finished", "abandoned", "dropped", "concluded", "cancelled"):
+        if existing is None:
+            raise ToolError(f"no project matches '{name}'")
+        outcome = {"done": "completed", "finished": "completed", "dropped": "abandoned"}.get(status, status)
+        return run_command(ctx, "ongoing.conclude", {"item_id": existing.id, "name": existing.name, "outcome": outcome, "notes": _str(a, "notes", 800)},
+                           f"Project {outcome}: {existing.name}")
+    args = {"name": existing.name if existing is not None else name, "description": _str(a, "description", 1000),
+            "category": str(a.get("category") or (existing.category if existing is not None else "project")),
+            "associated_people": [str(x)[:80] for x in a.get("people", [])] if isinstance(a.get("people"), list) else []}
+    res = run_command(ctx, "ongoing.upsert", args, f"{'Project updated' if existing is not None else 'Added to Ongoing'}: {args['name']}")
+    rid = res.data.get("record_id")
+    if rid:
+        res.text += f" Reference: {ctx.ref('ongoing', rid)}."
+        if a.get("goal"):
+            item = ctx.db.get(OngoingItem, rid)
+            if item is not None:
+                item.goal_id = resolve(ctx, "goal", a["goal"]).id
+    return res
+
+
+async def t_log_activity(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
+    """Time the user spent on something (worked on a goal, or drifted), for the trajectory."""
+    what = _str(a, "what", 240)
+    if not what:
+        raise ToolError("say what they did")
+    try:
+        minutes = max(5, min(600, int(float(a.get("minutes") or 30))))
+    except (TypeError, ValueError):
+        minutes = 30
+    off = bool(_bool(a.get("off_track")))
+    args: dict[str, Any] = {"title": what, "alignment": "off_track" if off else "on_goal", "duration_minutes": minutes}
+    if a.get("goal"):
+        args["goal_id"] = resolve(ctx, "goal", a["goal"]).id
+    return run_command(ctx, "history.log_activity", args, f"{'Drift' if off else 'Activity'} logged: {what[:60]} ({minutes} min)")
+
+
+async def t_web_search(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
+    from app.agent.core import web
+
+    q = _str(a, "query", 300)
+    if not q:
+        raise ToolError("give a query")
+    try:
+        hits = await web.search(ctx.db, q)
+    except web.WebError as exc:
+        return ToolResult(f"Web search failed: {exc}", ok=False, label="Web search failed")
+    if not hits:
+        return ToolResult(f"No results for '{q}'.", label=f"Searched the web: “{q[:40]}” (nothing)")
+    lines = [f"[{i + 1}] {h['title']} — {h['url']}\n    {h['snippet'][:300]}" for i, h in enumerate(hits)]
+    return ToolResult("\n".join(lines) + "\nCite sources by their URL. read_page gives a page's text.", label=f"Searched the web: “{q[:40]}”",
+                      data={"sources": [{"title": h["title"], "url": h["url"]} for h in hits]})
+
+
+async def t_read_page(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
+    from app.agent.core import web
+
+    url = _str(a, "url", 1000)
+    if not url or not url.startswith(("http://", "https://")):
+        raise ToolError("give a full http(s) URL from the search results")
+    try:
+        title, text = await web.read_page(ctx.db, url)
+    except web.WebError as exc:
+        return ToolResult(f"Could not read it: {exc}", ok=False, label="Could not read a page")
+    return ToolResult(f"{title}\n{text}", label=f"Read: {title[:60] or url[:60]}", data={"sources": [{"title": title, "url": url}]})
 
 
 async def t_reminder(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
@@ -694,7 +797,8 @@ async def t_log(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
     if kind == "decision_outcome":
         d = resolve(ctx, "decision", a.get("decision") or title)
         return run_command(ctx, "history.record_decision_outcome", {"decision_id": d.id, "title": d.title, "actual_outcome": details or title,
-                                                                    "lessons_learned": _str(a, "lesson", 500)}, f"Outcome recorded: {d.title}")
+                                                                    "lessons_learned": _str(a, "lesson", 500),
+                                                                    "outcome_polarity": str(a.get("polarity") or "mixed")}, f"Outcome recorded: {d.title}")
     if kind in ("moral", "moral_event"):
         return run_command(ctx, "history.add_moral_event", {"title": title, "description": details or title, "reflection": _str(a, "lesson", 500),
                                                              "polarity": str(a.get("polarity") or "neutral"), "impact_scale": str(a.get("impact") or "minor")},
@@ -794,6 +898,20 @@ async def t_preference(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
                          lambda: identity_svc.update_agent_preferences(ctx.db, patch, actor="assistant"))
 
 
+async def t_do_on_screen(ctx: AgentCtx, a: dict[str, Any]) -> ToolResult:
+    """Hand a task to the screen assistant: the same Pacteus, acting on the desktop."""
+    from app.infrastructure.sse import sse_broker
+
+    goal = _str(a, "task", 600)
+    if not goal:
+        raise ToolError("say the task, complete (\"open youtube.com in Firefox and search for baby shark\")")
+    sse_broker.publish("screen.run", {"goal": goal, "conversation_id": ctx.conversation_id})
+    ctx.extras["screen_task"] = goal
+    return ToolResult("Sent to the desktop app (it acts if the app is running with the screen assistant on, and shows its progress there). "
+                      "Tell the user briefly that you are on it; do not list steps.",
+                      label=f"Doing it on your screen: {goal[:70]}")
+
+
 # ------------------------------------------------------------------------------------------------ the catalog
 def catalog(surface: str) -> list[Tool]:
     W, R = "write", "read"
@@ -805,21 +923,26 @@ def catalog(surface: str) -> list[Tool]:
         Tool("goals", "goals with progress, target dates and next milestones", {"include_done?": "true"}, R, t_goals),
         Tool("cores", "the 8 core scores (-100..+100), 14-day trend, days since last evidence", {}, R, t_cores),
         Tool("overview", "how things are going: completion rate, overdue, neglected cores, stale goals, open follow-ups", {}, R, t_overview),
-        Tool("ongoing", "active projects and initiatives", {}, R, t_ongoing),
+        Tool("projects", "active projects and ongoing efforts (Ongoing)", {}, R, t_ongoing_list),
         Tool("people", "people the user knows", {"query?": "name or relation"}, R, t_people),
         Tool("history", "past records", {"kind": "decisions|moral|hall|activity"}, R, t_history),
+        Tool("web_search", "search the internet, only for current or outside facts you cannot answer from the records or your own knowledge", {"query": "words"}, R, t_web_search),
+        Tool("read_page", "read a web page's text (from web_search results)", {"url": "full URL"}, R, t_read_page),
         Tool("find_tools", "search the connected tool servers (MCP) for a tool that can do something; also shows a tool's arguments", {"query": "what you want to do or a tool name"}, R, t_find_tools),
         Tool("use_tool", "call a tool of a connected tool server (MCP)", {"server": "name", "tool": "name", "args": "object"}, "mcp", t_use_tool),
         Tool("remember", "save a lasting fact about the user (preference, situation, relationship, plan, lesson). One fact per call", {"fact": "short sentence", "category?": "identity_preference|project|behavior_note|reflection|person_org|event_decision", "replaces?": "memory ref it corrects"}, W, t_remember),
         Tool("forget", "remove a memory that is wrong or that the user wants gone", {"memory": "ref"}, W, t_forget),
-        Tool("create_task", "add a task or commitment", {"title": "short", "due?": "ISO time", "important?": "true/false", "urgent?": "true/false", "notes?": "text", "steps?": "list", "for_person?": "name if promised to someone", "goal?": "goal ref", "status?": "done if already done"}, W, t_create_task),
-        Tool("update_task", "change, finish, drop or reschedule a task", {"task": "ref or title", "status?": "done|dropped|in_progress", "due?": "ISO time", "title?": "", "notes?": "", "important?": "", "urgent?": "", "add_steps?": "list"}, W, t_update_task),
+        Tool("create_task", "add a task or commitment", {"title": "short", "due?": "ISO time", "important?": "true/false", "urgent?": "true/false", "notes?": "text", "steps?": "list", "for_person?": "name if promised to someone", "goal?": "goal ref", "project?": "O ref or project name (new names become projects)", "status?": "done if already done"}, W, t_create_task),
+        Tool("update_task", "change, finish, drop or reschedule a task", {"task": "ref or title", "status?": "done|dropped|in_progress", "due?": "ISO time", "title?": "", "notes?": "", "important?": "", "urgent?": "", "add_steps?": "list", "project?": "O ref, name, or none"}, W, t_update_task),
+        Tool("ongoing", "add, update or close a project or ongoing effort (a course, a job hunt, a client, a renovation…)", {"name": "project name or O ref", "description?": "", "category?": "project|initiative|learning|work|personal", "status?": "active|completed|abandoned", "goal?": "goal ref", "people?": "list"}, W, t_ongoing),
+        Tool("log_activity", "record time spent on something (worked on a goal, studied, practised) or drifting (reels, gaming)", {"what": "what they did", "minutes?": "number", "goal?": "goal ref", "off_track?": "true if it was a distraction"}, W, t_log_activity),
         Tool("reminder", "set a reminder, or cancel one", {"title": "short", "at": "ISO time", "message?": "", "repeat?": "daily|weekly|weekdays", "cancel?": "reminder ref to cancel instead"}, W, t_reminder),
         Tool("goal", "create a goal, or change one (status, target, milestone)", {"title?": "for a new goal", "goal?": "ref of an existing goal", "target_date?": "ISO", "description?": "", "milestones?": "list", "add_milestone?": "title", "milestone_done?": "true", "status?": "active|paused|completed|abandoned"}, W, t_goal),
         Tool("core", "record evidence that moves a core score, or set a score the user states", {"core": "|".join(CORE_SLUGS), "direction": "positive|negative", "impact?": "|".join(IMPACTS), "what_happened": "the evidence", "set_score?": "-100..100 only if the user gives a number"}, W, t_core),
-        Tool("log", "record into the user's life records", {"kind": "decision|decision_outcome|moral|fame|shame|opportunity|ongoing|person|organization|personality|rule", "title": "short", "details?": "", "why?": "", "lesson?": "", "relation?": "for a person", "concluded?": "true for an ended project", "decision?": "ref for an outcome"}, W, t_log),
+        Tool("log", "record into the user's life records", {"kind": "decision|decision_outcome|moral|fame|shame|opportunity|person|organization|personality|rule", "title": "short", "details?": "", "why?": "", "lesson?": "", "relation?": "for a person", "decision?": "ref for an outcome", "polarity?": "positive|negative|mixed (outcome)"}, W, t_log),
         Tool("money", "record an expense or income", {"amount": "number", "currency?": "", "type": "expense|income", "what": "description", "category?": "", "when?": "ISO"}, W, t_money),
         Tool("profile", "update who the user is", {"name?": "", "occupation?": "", "education?": "", "background?": "", "interests?": "list", "personal_values?": "list"}, W, t_profile),
+        Tool("do_on_screen", "do something in an app on the user's computer (open a site, search, click, type, use an app): the desktop assistant carries it out", {"task": "the complete task in one sentence"}, "screen", t_do_on_screen, frozenset({"chat", "mentor"})),
         Tool("preference", "how the user wants you to behave from now on", {"reply_length?": "short|balanced|detailed", "rule?": "an instruction to keep", "remove_rule?": "words of a rule to drop"}, W, t_preference),
         Tool("answer_followup", "the user answered a mentor follow-up (F ref): close it and keep their reason", {"followup": "F ref", "answer": "their reason or update in short", "outcome": "done|moved|dropped|explained|snoozed"}, W, t_followup),
     ]

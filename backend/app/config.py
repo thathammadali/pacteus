@@ -1,23 +1,39 @@
 """Application configuration using Pydantic Settings."""
 import os
+from pathlib import Path
 
 # Pydantic AI phones home once a day (version check) and prints a banner. Neither belongs in a local-first server
 # that may run offline or on a metered link; opt out before the library is imported anywhere.
 os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import (
     BaseSettings,
+    DotEnvSettingsSource,
     EnvSettingsSource,
     PydanticBaseSettingsSource,
     SettingsConfigDict,
 )
 
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+BACKEND_ENV_FILE = BACKEND_DIR / ".env"
+
+
+def normalize_database_url(value: str) -> str:
+    """Normalize plain Postgres URLs to use the installed psycopg v3 driver."""
+    url = value.strip()
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="PACTEUS_",
-        env_file=".env",
+        env_file=BACKEND_ENV_FILE,
         extra="ignore",
     )
 
@@ -30,18 +46,35 @@ class Settings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
+        env_file = getattr(dotenv_settings, "env_file", BACKEND_ENV_FILE)
         return (
             init_settings,
             EnvSettingsSource(settings_cls, env_prefix="PACTEUS_"),
             EnvSettingsSource(settings_cls, env_prefix="PERSONAL_OS_"),
             dotenv_settings,
+            DotEnvSettingsSource(settings_cls, env_file=env_file, env_prefix="PERSONAL_OS_"),
             file_secret_settings,
         )
 
     app_name: str = "Pacteus"
     app_version: str = "0.2.0"
-    database_url: str = "postgresql+psycopg://personal_os:personal_os_dev@127.0.0.1:5432/personal_os"
+    database_url: str = Field(
+        default="postgresql+psycopg://personal_os:personal_os_dev@127.0.0.1:5432/personal_os",
+        validation_alias=AliasChoices(
+            "PACTEUS_DATABASE_URL",
+            "PERSONAL_OS_DATABASE_URL",
+            "DATABASE_URL",
+            "database_url",
+        ),
+    )
     test_database_url: str = "postgresql+psycopg://personal_os:personal_os_dev@127.0.0.1:5432/personal_os_test"
+
+    @field_validator("database_url", "test_database_url", mode="before")
+    @classmethod
+    def _normalize_db_url(cls, value: object) -> object:
+        if isinstance(value, str):
+            return normalize_database_url(value)
+        return value
     redis_url: str | None = None
     llm_provider: str = "pydantic_ai"  # engine: pydantic_ai | openai_compat
     # Which model vendor to use when none has been chosen in Settings: lmstudio | ollama | openai | anthropic | gemini | mistral | openrouter | groq.

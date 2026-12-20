@@ -287,6 +287,12 @@ pub fn begin(app: &AppHandle) {
     }));
 }
 
+/// "show me how…", "how do I…": the user wants to be shown, not to have it done.
+fn looks_like_teach(goal: &str) -> bool {
+    let g = goal.to_lowercase();
+    ["show me how", "how do i", "how to ", "teach me", "walk me through", "explain how"].iter().any(|p| g.contains(p))
+}
+
 /// "stop", "cancel", "never mind"…: matched here, without asking the server, so that saying it works instantly.
 fn is_stop_command(text: &str) -> bool {
     let lower: String = text.to_lowercase().chars().filter(|c| c.is_alphanumeric() || c.is_whitespace() || *c == '\'').collect();
@@ -329,6 +335,19 @@ pub fn submit(app: &AppHandle, text: String, by_voice: bool) {
             tauri::async_runtime::spawn(async move { intervene(app, text, by_voice).await });
         }
     }
+}
+
+/// The chat (typed or spoken) asked Pacteus to do something on the screen: the same agent, acting. Starts the assistant if
+/// it is idle, or treats it like a message sent while a task runs (stop / replace / adapt / queue).
+pub fn run_from_chat(app: &AppHandle, goal: String) {
+    let goal = goal.trim().to_string();
+    if goal.is_empty() || !ctl(app).assist.settings.lock().unwrap().enabled {
+        return;
+    }
+    if ctl(app).assist.phase() == Phase::Idle {
+        begin(app);
+    }
+    submit(app, goal, false);
 }
 
 /// A message arrived while a task is running. The server says what it means: stop, replace the task, adapt the running task,
@@ -506,6 +525,8 @@ struct RunState {
     /// How the screen looked before the last click or keystroke, to notice that it did nothing.
     prev: Option<(screen_capture::Thumb, DateTime<Utc>, String)>,
     told_integration: bool,
+    /// Desktop control is Off in Settings, but the user said "yes, do it" for this one task.
+    task_control: Option<String>,
 }
 
 impl RunState {
@@ -524,6 +545,7 @@ impl RunState {
             same_error: 0,
             prev: None,
             told_integration: false,
+            task_control: None,
         }
     }
 }
@@ -783,6 +805,19 @@ async fn drive(app: &AppHandle, server: &crate::server_config::ServerConfig, goa
     }
     let sp = Screenpipe::new();
 
+    // Control is Off in Settings: rather than only listing steps, offer to do this one task.
+    if !st.may_act && st.task_control.is_none() && !looks_like_teach(goal) {
+        let say = "Desktop control is off in Settings, so I can only show you the steps. Shall I do it myself this time?";
+        match ask_to_confirm(app, "control", "Let me do this task", "", "", say, id, st.seen).await {
+            YES => {
+                st.may_act = true;
+                st.task_control = Some("auto".into());
+            }
+            CHANGED => return end_for(app, st, Interrupt::Steer),
+            _ => {}
+        }
+    }
+
     // 1. Is there an integration for the app in front? Shortcuts and commands are faster and exact; the screen is for the rest.
     let (front_app, front_window) = match guarded(a, id, st.seen, screen_capture::foreground_app(&sp)).await {
         Ok(w) => w,
@@ -792,7 +827,7 @@ async fn drive(app: &AppHandle, server: &crate::server_config::ServerConfig, goa
     let plan = if denied {
         Value::Null
     } else {
-        let body = json!({ "goal": goal, "app": front_app, "window": front_window, "platform": platform() });
+        let body = json!({ "goal": goal, "app": front_app, "window": front_window, "platform": platform(), "control_for_task": st.task_control });
         // the planner may now check tool servers and memory with a model: give it time (Stop still works at once)
         match guarded(a, id, st.seen, post_json(server, "/api/v1/screen/plan", &body, Duration::from_secs(60))).await {
             Err(i) => return end_for(app, st, i),
@@ -885,7 +920,7 @@ async fn drive(app: &AppHandle, server: &crate::server_config::ServerConfig, goa
             break;
         }
         emit(app, "thinking", json!({}));
-        let body = json!({ "goal": goal, "app": front_app, "window": front_window, "platform": platform(), "session": session, "results": results });
+        let body = json!({ "goal": goal, "app": front_app, "window": front_window, "platform": platform(), "session": session, "results": results, "control_for_task": st.task_control });
         plan = match guarded(a, id, st.seen, post_json(server, "/api/v1/screen/plan", &body, Duration::from_secs(60))).await {
             Err(i) => return end_for(app, st, i),
             Ok(Ok(p)) => p,
@@ -1336,7 +1371,7 @@ async fn vision_loop(app: &AppHandle, server: &crate::server_config::ServerConfi
 
         emit(app, "thinking", json!({ "source": if frame.source == screen_capture::Source::Screenpipe { "screenpipe" } else { "screenshot" } }));
         let retry = a.streak.load(Ordering::SeqCst);
-        let reply = match guarded(a, id, st.seen, request_step(server, goal, &frame, &st.history, st.steps, retry)).await {
+        let reply = match guarded(a, id, st.seen, request_step(server, goal, &frame, &st.history, st.steps, retry, st.task_control.as_deref())).await {
             Err(i) => return end_for(app, st, i),
             Ok(Err(e)) => {
                 if e.fatal {
@@ -1489,8 +1524,10 @@ async fn request_step(
     history: &[Value],
     step: usize,
     retry: u32,
+    task_control: Option<&str>,
 ) -> Result<Value, StepErr> {
     let body = json!({
+        "control_for_task": task_control,
         "goal": goal,
         "image_b64": base64::engine::general_purpose::STANDARD.encode(&frame.jpeg),
         "mime": "image/jpeg",

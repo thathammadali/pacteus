@@ -256,6 +256,32 @@ def start_workflow(
     return wf
 
 
+def _deadline_already_told(db: Session, task_id: str, stage: str) -> bool:
+    """A reminder for this task at this stage (approaching / overdue) exists already, answered or not, for the current due
+    date: say nothing more. Moving the due date makes a fresh reminder possible."""
+    from app.infrastructure.models import Intervention
+
+    task = db.get(Task, task_id)
+    due = ensure_utc(task.due_at).isoformat() if task is not None and task.due_at is not None else None
+    rows = (db.query(Intervention).filter(Intervention.category == "deadline", Intervention.dedupe_key == f"deadline:{task_id}")
+            .order_by(Intervention.created_at.desc()).limit(5).all())
+    for iv in rows:
+        sc = iv.source_context or {}
+        if sc.get("stage") == stage and sc.get("due_at") == due:
+            return True
+    return False
+
+
+def _retire_duplicate_deadline_cards(db: Session, task_id: str) -> None:
+    """Older versions made a new card every half hour. Close those copies when the single card takes over."""
+    from app.infrastructure.models import Intervention
+
+    for iv in db.query(Intervention).filter(Intervention.category == "deadline", Intervention.dedupe_key.is_(None),
+                                            Intervention.lifecycle_state.in_(["active", "updated", "pending"])).all():
+        if (iv.source_context or {}).get("record_id") == task_id:
+            iv.lifecycle_state, iv.resolution_reason, iv.resolved_at = "resolved", "superseded", utc_now()
+
+
 def _mentor_on(db: Session) -> bool:
     from app.agent.core import settings as agent_settings
 
@@ -320,63 +346,54 @@ def advance_workflow(db: Session, wf: WorkflowRecord, *, now_utc: datetime | Non
                 assert due is not None
                 hours_left = (due - now_aware).total_seconds() / 3600.0
                 if 0 <= hours_left <= 24:
-                    key = f"deadline_remind:{t.id}:{local_date}"
-                    if _mark_key_done(wf, key):
-                        rel_due = format_relative_datetime(due, now_aware, clean_tz)
-                        src_ctx = chat_svc.resolve_source_context_from_message(
-                            db,
-                            t.source_message_id,
-                            record_type="task",
-                            record_id=t.id,
-                            reason=f"Deadline {rel_due}",
-                        )
-                        src_note = (
-                            f" (from {src_ctx['source_conversation_label']})"
-                            if src_ctx.get("source_conversation_label")
-                            else ""
-                        )
-                        cp_note = f" with {t.counterparty}" if t.counterparty else ""
-                        intervention_svc.create_intervention(
-                            db,
-                            category="deadline",
-                            level=2,
-                            urgency="medium" if hours_left > 6 else "high",
-                            message=f"Deadline approaching: `Task > {t.title}`{cp_note} is due {rel_due}{src_note}.",
-                            explanation=f"Deadline {rel_due}",
-                            cooldown_key=f"deadline:{t.id}:{local_date}",
-                            urgent_bypass=(hours_left <= 4),
-                            source_context=src_ctx,
-                        )
-                        reminded.append(t.id)
+                    if _deadline_already_told(db, t.id, "approaching"):
+                        continue
+                    rel_due = format_relative_datetime(due, now_aware, clean_tz)
+                    src_ctx = chat_svc.resolve_source_context_from_message(
+                        db, t.source_message_id, record_type="task", record_id=t.id, reason=f"Deadline {rel_due}",
+                    )
+                    src_note = f" (from {src_ctx['source_conversation_label']})" if src_ctx.get("source_conversation_label") else ""
+                    cp_note = f" with {t.counterparty}" if t.counterparty else ""
+                    # one reminder per task and stage, updated in place: no new card every half hour
+                    _retire_duplicate_deadline_cards(db, t.id)
+                    intervention_svc.upsert_intervention(
+                        db,
+                        dedupe_key=f"deadline:{t.id}",
+                        category="deadline",
+                        level=2,
+                        urgency="medium" if hours_left > 6 else "high",
+                        message=f"Deadline approaching: `Task > {t.title}`{cp_note} is due {rel_due}{src_note}.",
+                        explanation=f"Deadline {rel_due}",
+                        cooldown_key=f"deadline:{t.id}:{local_date}",
+                        urgent_bypass=(hours_left <= 4),
+                        deadline_hours_left=hours_left,
+                        source_context={**src_ctx, "stage": "approaching", "due_at": due.isoformat()},
+                    )
+                    reminded.append(t.id)
                 elif -24 <= hours_left < 0:
-                    key = f"deadline_overdue:{t.id}:{local_date}"
-                    if _mark_key_done(wf, key):
-                        rel_due = format_relative_datetime(due, now_aware, clean_tz, past_label="OVERDUE")
-                        src_ctx = chat_svc.resolve_source_context_from_message(
-                            db,
-                            t.source_message_id,
-                            record_type="task",
-                            record_id=t.id,
-                            reason=f"Task {rel_due}",
-                        )
-                        src_note = (
-                            f" (from {src_ctx['source_conversation_label']})"
-                            if src_ctx.get("source_conversation_label")
-                            else ""
-                        )
-                        cp_note = f" with {t.counterparty}" if t.counterparty else ""
-                        intervention_svc.create_intervention(
-                            db,
-                            category="deadline",
-                            level=2,
-                            urgency="high",
-                            message=f"Overdue task: `Task > {t.title}`{cp_note} — {rel_due}{src_note}. Complete or reschedule it?",
-                            explanation=f"Overdue {rel_due}",
-                            cooldown_key=f"deadline_overdue:{t.id}:{local_date}",
-                            urgent_bypass=True,
-                            source_context=src_ctx,
-                        )
-                        reminded.append(t.id)
+                    if _deadline_already_told(db, t.id, "overdue"):
+                        continue
+                    rel_due = format_relative_datetime(due, now_aware, clean_tz, past_label="OVERDUE")
+                    src_ctx = chat_svc.resolve_source_context_from_message(
+                        db, t.source_message_id, record_type="task", record_id=t.id, reason=f"Task {rel_due}",
+                    )
+                    src_note = f" (from {src_ctx['source_conversation_label']})" if src_ctx.get("source_conversation_label") else ""
+                    cp_note = f" with {t.counterparty}" if t.counterparty else ""
+                    # the same card as the "approaching" one, now saying it is overdue
+                    _retire_duplicate_deadline_cards(db, t.id)
+                    intervention_svc.upsert_intervention(
+                        db,
+                        dedupe_key=f"deadline:{t.id}",
+                        category="deadline",
+                        level=2,
+                        urgency="high",
+                        message=f"Overdue task: `Task > {t.title}`{cp_note} — {rel_due}{src_note}. Complete or reschedule it?",
+                        explanation=f"Overdue {rel_due}",
+                        cooldown_key=f"deadline_overdue:{t.id}:{local_date}",
+                        urgent_bypass=True,
+                        source_context={**src_ctx, "stage": "overdue", "due_at": due.isoformat()},
+                    )
+                    reminded.append(t.id)
             wf.state_data = {**wf.state_data, "reminded_task_ids": reminded}
             wf.current_step = "done"
             wf.status = "completed"

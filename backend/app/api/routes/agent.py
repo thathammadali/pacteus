@@ -24,15 +24,27 @@ class MentorIn(BaseModel):
     phone: bool | None = None
 
 
+class WebIn(BaseModel):
+    enabled: bool | None = None
+    provider: str | None = None
+    url: str | None = Field(default=None, max_length=300)
+    key: str | None = Field(default=None, max_length=300, description="write-only")
+    clear_key: bool = False
+
+
 class AgentSettingsIn(BaseModel):
     autonomy: str | None = Field(default=None, description="undo (do it, show Undo) | ask (approval cards)")
     memory: bool | None = None
     about: str | None = Field(default=None, max_length=1500)
     mentor: MentorIn | None = None
+    web: WebIn | None = None
 
 
 def _view(cfg: dict[str, Any]) -> dict[str, Any]:
-    return {k: cfg.get(k) for k in ("autonomy", "memory", "mentor", "about", "about_updated_at")}
+    out = {k: cfg.get(k) for k in ("autonomy", "memory", "mentor", "about", "about_updated_at")}
+    w = dict(cfg.get("web") or {})
+    out["web"] = {"enabled": w.get("enabled", True), "provider": w.get("provider", "duckduckgo"), "url": w.get("url", ""), "has_key": bool(w.get("key"))}
+    return out
 
 
 @router.get("/settings")
@@ -54,8 +66,11 @@ def put_settings(body: AgentSettingsIn, db: Session = Depends(get_db)) -> dict[s
         patch["about_updated_at"] = utc_now().isoformat()
     if body.mentor is not None:
         patch["mentor"] = {k: v for k, v in body.mentor.model_dump().items() if v is not None}
+    if body.web is not None:
+        patch["web"] = {k: v for k, v in body.web.model_dump().items() if v is not None}
     cfg = agent_settings.save(db, patch)
-    record_audit(db, "agent.settings_updated", actor="user", target="agent", allowed=True, details={k: v for k, v in patch.items() if k != "about"})
+    record_audit(db, "agent.settings_updated", actor="user", target="agent", allowed=True,
+                 details={k: ({kk: vv for kk, vv in v.items() if kk != "key"} if isinstance(v, dict) else v) for k, v in patch.items() if k != "about"})
     db.commit()
     return _view(cfg)
 

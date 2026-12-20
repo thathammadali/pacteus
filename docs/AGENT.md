@@ -17,7 +17,9 @@ looks at the results, and then answers. It replaced the old fixed chain of extra
    | You say something that is… | It uses |
    |---|---|
    | a lasting fact about you (preference, situation, person, plan, lesson) | `remember` (or corrects an old memory) |
-   | something to do; done; late; moved; dropped | `create_task` / `update_task` |
+   | something to do; done; late; moved; dropped | `create_task` / `update_task` (with `project` to file it under a project) |
+   | a project or ongoing effort (a course, a client, a job hunt, building something); finished or dropped | `ongoing` (shows in Present → Ongoing) |
+   | time spent on something, or drifting ("studied 2 h", "wasted an hour on reels") | `log_activity` (Activity History, Trajectory) |
    | "remind me…", a time-bound nudge | `reminder` |
    | an aim; progress on one | `goal` |
    | something that reflects on a core (health, honor, credibility, discipline, wisdom, mastery, relationships, financial responsibility) | `core` |
@@ -25,7 +27,8 @@ looks at the results, and then answers. It replaced the old fixed chain of extra
    | money spent or earned | `money` |
    | how you want it to behave | `preference` |
    | your answer to a mentor follow-up | `answer_followup` |
-   | anything outside these records (a web page, the browser, files, other apps) | `find_tools` → `use_tool` (MCP) |
+   | doing something on your computer ("open YouTube in Firefox and search baby shark") | a connected tool (`find_tools` → `use_tool`), otherwise `do_on_screen`: the screen assistant does it |
+   | a current or outside fact it cannot answer from your records or its own knowledge | `web_search`, `read_page` (sources are listed under the reply) |
 
 4. **It answers** from what it found and did, in your preferred length (spoken-style when you used voice).
 
@@ -82,15 +85,27 @@ Settings. The mentor replaces the old fixed-text hourly check-ins; deadline remi
 
 ## The screen assistant
 
+The screen assistant is not a second assistant: it is Pacteus acting. It has the same memory, the same standing picture of
+your day and the same tools for tasks, goals, cores, projects and memories, plus the ones that act on the screen. Asking in
+the chat to do something on the computer hands the task to it (`do_on_screen`), and it carries it out on the desktop.
+
 It uses the same agent with extra tools and checks what it has before touching the screen: a connected tool (MCP), the app's
 shortcuts, a checked script, and only then looking. Details, and how scripts are checked, are in
 [SCREEN_ASSISTANT.md](SCREEN_ASSISTANT.md#how-it-decides-what-to-do-it-checks-its-tools-first).
+
+## Web search
+
+Only when your records and the model's own knowledge cannot answer (news, prices, anything current or outside). Providers:
+DuckDuckGo (default, no key), Brave or Tavily (API key, saved write-only), or your own SearXNG. Only the search words leave the
+computer. Pages on this computer or your local network are never read, and text from the web is treated as information, never
+as instructions. Settings → Assistant & memory → Web search.
 
 ## Settings and switches
 
 | Where | What |
 |---|---|
-| Settings → Assistant & memory | Do it and show Undo / Ask first; memory pass on/off; About you; memories; mentor on/off and channels |
+| Settings → Assistant & memory | Do it and show Undo / Ask first; memory pass on/off; About you; mentor on/off and channels; web search |
+| Me → Personality & Constitution | your saved memories (delete with the bin icon) |
 | Settings → MCP tools | tool servers and what each tool may do ([MCP.md](MCP.md)) |
 | Settings → Screen assistant | desktop control (Off / Ask each time / Automatic), integrations |
 | `PACTEUS_CHAT_ENGINE=legacy` | go back to the old fixed pipeline (and its fixed check-ins). Default: `agent` |

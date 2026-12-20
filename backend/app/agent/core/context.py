@@ -76,6 +76,11 @@ def build(ctx: AgentCtx, message: str, *, about: str | None, memories: int = 6) 
     goals = db.query(Goal).filter(Goal.status == "active").order_by(Goal.updated_at.desc()).limit(5).all()
     if goals:
         day.append("Active goals: " + "; ".join(f"{ctx.ref('goal', g.id)} {g.title} ({g.progress_percent}%)" for g in goals))
+    from app.infrastructure.models import OngoingItem
+
+    projects = db.query(OngoingItem).filter(OngoingItem.status == "active").order_by(OngoingItem.updated_at.desc()).limit(8).all()
+    if projects:
+        day.append("Projects (Ongoing): " + "; ".join(f"{ctx.ref('ongoing', o.id)} {o.name}" for o in projects))
     out.append("Today:\n" + "\n".join(day))
     out.append("Cores (-100..+100): " + "; ".join(cores_report(ctx)))
 

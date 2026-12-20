@@ -405,6 +405,11 @@ fn assist_submit(app: AppHandle, text: String) {
 }
 
 #[tauri::command]
+fn assist_run(app: AppHandle, text: String) {
+    assist::run_from_chat(&app, text);
+}
+
+#[tauri::command]
 fn assist_stop(app: AppHandle) {
     assist::stop(&app);
 }
@@ -650,6 +655,7 @@ pub fn run() {
             assist_forget_approval,
             assist_toggle,
             assist_submit,
+            assist_run,
             assist_stop,
             assist_exit,
             assist_next,

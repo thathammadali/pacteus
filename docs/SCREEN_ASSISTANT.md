@@ -60,7 +60,14 @@ Before it looks at the screen, the planner checks what it has, and uses the firs
    by date"). See *Scripts* below.
 4. **Looking at the screen** for everything else.
 
-It can also read and write your memory and records while it works ("remember that I use Firefox for work mail"). Those changes
+If desktop control is **Off** in Settings and you ask it to *do* something, it asks once: "Shall I do it myself this time?" Yes
+lets it act for that task only (the setting stays Off); No shows you the steps instead. Asking to be *shown* how ("show me how
+to…") never asks.
+
+When a connected tool server fits the request (for example *firefox-devtools-mcp* for anything in Firefox), the planner asks
+the model even for requests that match an integration phrase, so the tool server is preferred over shortcuts.
+
+It is the same Pacteus as the chat: it can also read and write your memory and records while it works ("remember that I use Firefox for work mail"). Those changes
 appear in Daily Chat with Undo, like the chat's. When a request matches an integration's phrases exactly ("new tab"), the
 shortcuts run at once without asking a model.
 

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Modal as RNModal, ScrollView as RNScrollView, useWindowDimensions } from "react-native";
+import { ScrollView as RNScrollView, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch, subscribeEvents } from "@pacteus/api";
 import type { CompanionStateData, DomainEvent, HealthStatus, LiveChatProgress } from "@pacteus/api";
@@ -12,18 +12,13 @@ import {
   Bell,
   BookOpen,
   Calendar,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Compass,
   Cpu,
   Flag,
   FolderKanban,
   LayoutGrid,
   MessageSquare,
-  Minimize2,
   Scale,
-  Server,
   Settings,
   Shield,
   Sparkles,
@@ -41,7 +36,6 @@ import { RemindersView } from "../views/RemindersView";
 import { SettingsExportModal } from "../views/SettingsExportModal";
 import { VoiceStatusPill } from "../views/VoiceStatusPill";
 import { AssistStatusPill } from "../views/AssistStatusPill";
-import { ConnectScreen } from "./ConnectScreen";
 import { invokeDesktop, isDesktopApp } from "../lib/native";
 
 type PillarKey = "me" | "present" | "past" | "future";
@@ -157,20 +151,11 @@ export function Shell() {
   const { theme } = useTheme();
 
   const [active, setActive] = useState<NavKey>("present.chat");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  // User controls independently which pillar sub-navs are hidden or expanded
-  const [expandedPillars, setExpandedPillars] = useState<Record<PillarKey, boolean>>({
-    me: false,
-    present: true,
-    past: false,
-    future: true,
-  });
 
   const [online, setOnline] = useState(false);
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [showDbLogs, setShowDbLogs] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [serverOpen, setServerOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [chatRefreshTick, setChatRefreshTick] = useState(0);
   const [interventionNoticeTick, setInterventionNoticeTick] = useState(0);
@@ -181,10 +166,6 @@ export function Shell() {
   const debounceChatRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTrayStateRef = useRef("");
   const inDesktopApp = isDesktopApp();
-
-  const togglePillar = useCallback((id: PillarKey) => {
-    setExpandedPillars((prev) => ({ ...prev, [id]: !prev[id] }));
-  }, []);
 
   const syncTrayState = useCallback(
     (stateStr: string | null | undefined) => {
@@ -328,235 +309,96 @@ export function Shell() {
       <View className="flex-1 flex-row min-h-0">
         {wide && (
           <View
-            className={`${sidebarCollapsed ? "w-[70px] px-2 py-3" : "w-64 p-3.5"} border-r justify-between`}
+            className="w-[17.5rem] px-3 py-3 border-r"
             style={{ backgroundColor: theme.sidebar, borderRightColor: theme.border }}
           >
-            {sidebarCollapsed ? (
-              <>
-                <View className="items-center pb-3 mb-2 border-b gap-2" style={{ borderBottomColor: theme.border }}>
-                  <Pressable onPress={() => setSidebarCollapsed(false)} className="items-center justify-center">
-                    <PacteusMascot state={companionState?.mascot_state || "idle"} size="sm" />
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setSidebarCollapsed(false)}
-                    className="w-9 h-7 rounded-lg border items-center justify-center"
-                    style={{ backgroundColor: theme.surface, borderColor: theme.border }}
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" color={theme.textSecondary} />
-                  </Pressable>
-                </View>
-                <ScrollView className="flex-1" contentClassName="gap-2 items-center">
-                  {PILLARS.map((pillar) => {
-                    const isPillarActive = currentPillar?.id === pillar.id;
-                    return (
-                      <Pressable
-                        key={pillar.id}
-                        onPress={() => {
-                          setActive(pillar.defaultNav);
-                          setExpandedPillars((prev) => ({ ...prev, [pillar.id]: true }));
-                        }}
-                        className="w-11 h-11 rounded-xl border items-center justify-center"
-                        style={{
-                          backgroundColor: isPillarActive ? theme.accentSoft : theme.surface,
-                          borderColor: isPillarActive ? theme.borderStrong : theme.border,
-                        }}
-                      >
-                        {pillar.icon(isPillarActive ? theme.accent : theme.textSecondary)}
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-                <View className="pt-3 mt-3 border-t gap-2 items-center" style={{ borderTopColor: theme.border }}>
-                  <Pressable
-                    onPress={() => setServerOpen(true)}
-                    className="w-11 h-11 rounded-xl border items-center justify-center"
-                    style={{ backgroundColor: theme.surface, borderColor: theme.border }}
-                  >
-                    <Server className="w-4 h-4" color={theme.textSecondary} />
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setSettingsOpen(true)}
-                    className="w-11 h-11 rounded-xl border items-center justify-center"
-                    style={{ backgroundColor: theme.surface, borderColor: theme.border }}
-                  >
-                    <Settings className="w-4 h-4" color={theme.textSecondary} />
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setActive("system.logs")}
-                    className="w-11 h-11 rounded-xl border items-center justify-center"
-                    style={{
-                      backgroundColor: active === "system.logs" ? theme.accentSoft : theme.surface,
-                      borderColor: active === "system.logs" ? theme.borderStrong : theme.border,
-                    }}
-                  >
-                    <Terminal className="w-4 h-4" color={active === "system.logs" ? theme.accent : theme.textSecondary} />
-                  </Pressable>
-                </View>
-              </>
-            ) : (
-            <>
-            {/* Pacteus Robot Brand Header inside Sidebar (above ME / PRESENT / PAST / FUTURE) */}
-            <View
-              className="flex-row items-center justify-between pb-3 mb-3 border-b gap-2"
-              style={{ borderBottomColor: theme.border }}
-            >
-              <View className="flex-row items-center gap-2.5 min-w-0 flex-1">
-                <PacteusMascot state={companionState?.mascot_state || "idle"} size="sm" />
-                <View className="min-w-0 flex-1">
-                  <View className="flex-row items-center gap-1.5">
-                    <Text className="text-base font-bold tracking-tight" style={{ color: theme.text }}>
-                      PACTEUS
-                    </Text>
-                    <View
-                      className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: dbBad ? theme.danger : online ? theme.success : theme.textMuted }}
-                    />
-                  </View>
-                  <Text className="text-xs" style={{ color: theme.textMuted }} numberOfLines={1}>
-                    {labelFor(active)}
+            {/* Brand: mascot, name, connection dot, current page */}
+            <View className="flex-row items-center gap-2 px-1.5 pb-3 mb-4 border-b" style={{ borderBottomColor: theme.border }}>
+              <PacteusMascot state={companionState?.mascot_state || "idle"} size="xs" />
+              <View className="min-w-0 flex-1">
+                <View className="flex-row items-center gap-1.5">
+                  <Text className="text-[15px] font-bold tracking-tight" style={{ color: theme.text }}>
+                    PACTEUS
                   </Text>
+                  <View
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: dbBad ? theme.danger : online ? theme.success : theme.textMuted }}
+                  />
                 </View>
+                <Text className="text-[12px]" style={{ color: theme.textMuted }} numberOfLines={1}>
+                  {labelFor(active)}
+                </Text>
               </View>
-              <Pressable
-                onPress={() => setSidebarCollapsed(true)}
-                className="p-1.5 rounded-lg border"
-                style={{ backgroundColor: theme.surface, borderColor: theme.border }}
-              >
-                <ChevronLeft className="w-4 h-4" color={theme.textSecondary} />
-              </Pressable>
             </View>
 
-            <ScrollView className="flex-1" contentClassName="gap-2">
-              {PILLARS.map((pillar) => {
+            {/* Every section is always open (no collapsing). Headers are quiet labels with a rule; the pages sit indented under them. */}
+            <View className="flex-1 min-h-0">
+              {PILLARS.map((pillar, idx) => {
                 const isPillarActive = currentPillar?.id === pillar.id;
-                const isExpanded = Boolean(expandedPillars[pillar.id]);
                 return (
-                  <View key={pillar.id} className="gap-1">
-                    {/* Pillar Row: User manually hides/unhides sub-navs via toggle */}
-                    <Pressable
-                      onPress={() => togglePillar(pillar.id)}
-                      className="flex-row items-center gap-3 px-3 py-2.5 rounded-xl border"
-                      style={{
-                        backgroundColor: isPillarActive ? theme.accentSoft : "transparent",
-                        borderColor: isPillarActive ? theme.borderStrong : "transparent",
-                      }}
-                    >
-                      <View
-                        className="w-8 h-8 rounded-lg items-center justify-center"
-                        style={{
-                          backgroundColor: isPillarActive ? theme.surface : theme.surfaceElevated,
-                        }}
+                  <View key={pillar.id} className={idx === 0 ? "" : "mt-5"}>
+                    <View className="flex-row items-center gap-2 px-2 pb-1.5">
+                      <Text
+                        className="text-[11px] font-bold uppercase tracking-[0.16em]"
+                        style={{ color: isPillarActive ? theme.accent : theme.textMuted }}
                       >
-                        {pillar.icon(isPillarActive ? theme.accent : theme.textSecondary)}
-                      </View>
-                      <View className="flex-1 min-w-0">
-                        <Text
-                          className="text-sm font-bold tracking-wide"
-                          style={{ color: isPillarActive ? theme.accent : theme.text }}
-                        >
-                          {pillar.title}
-                        </Text>
-                        <Text className="text-xs" style={{ color: theme.textMuted }} numberOfLines={1}>
-                          {pillar.subtitle}
-                        </Text>
-                      </View>
-                      {isExpanded ? (
-                        <ChevronDown className="w-4 h-4" color={isPillarActive ? theme.accent : theme.textMuted} />
-                      ) : (
-                        <ChevronRight className="w-4 h-4" color={theme.textMuted} />
-                      )}
-                    </Pressable>
-
-                    {/* Sub-Nav Items (Shown/Hidden purely by user toggle) */}
-                    {isExpanded && (
-                      <View className="pl-3 ml-4 border-l gap-1 py-1" style={{ borderLeftColor: theme.border }}>
-                        {pillar.items.map((item) => {
-                          const isItemActive = active === item.key;
-                          return (
-                            <Pressable
-                              key={item.key}
-                              onPress={() => setActive(item.key)}
-                              className="flex-row items-center gap-2.5 px-3 py-2 rounded-lg"
-                              style={{
-                                backgroundColor: isItemActive ? theme.surfaceElevated : "transparent",
-                              }}
+                        {pillar.title}
+                      </Text>
+                      <View className="flex-1 h-px" style={{ backgroundColor: theme.border }} />
+                    </View>
+                    <View className="ml-2 pl-1.5 border-l gap-px" style={{ borderLeftColor: isPillarActive ? theme.borderStrong : theme.border }}>
+                      {pillar.items.map((item) => {
+                        const isItemActive = active === item.key;
+                        return (
+                          <Pressable
+                            key={item.key}
+                            onPress={() => setActive(item.key)}
+                            className="flex-row items-center gap-2.5 px-2 py-1.5 rounded-md"
+                            style={{ backgroundColor: isItemActive ? theme.surfaceElevated : "transparent" }}
+                          >
+                            {item.icon(isItemActive ? theme.accent : theme.textMuted)}
+                            <Text
+                              className={`text-[14px] flex-1 ${isItemActive ? "font-semibold" : "font-normal"}`}
+                              style={{ color: isItemActive ? theme.text : theme.textSecondary }}
+                              numberOfLines={1}
                             >
-                              {item.icon(isItemActive ? theme.accent : theme.textMuted)}
-                              <Text
-                                className="text-sm font-medium flex-1"
-                                style={{ color: isItemActive ? theme.text : theme.textSecondary }}
-                                numberOfLines={1}
-                              >
-                                {item.label}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    )}
+                              {item.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
                   </View>
                 );
               })}
-            </ScrollView>
+            </View>
 
-            {/* Bottom Sidebar Dock: Labeled Server, Settings, Logs (+ Floating Chat on Desktop) */}
-            <View className="pt-3 mt-3 border-t gap-2" style={{ borderTopColor: theme.border }}>
-              {inDesktopApp && (
-                <Pressable
-                  onPress={() => void invokeDesktop("minimize_to_floating")}
-                  className="flex-row items-center justify-between px-3 py-2 rounded-xl border"
-                  style={{ backgroundColor: theme.surface, borderColor: theme.border }}
-                >
-                  <View className="flex-row items-center gap-2.5">
-                    <Minimize2 className="w-4 h-4" color={theme.textSecondary} />
-                    <Text className="text-sm font-medium" style={{ color: theme.text }}>Floating Chat</Text>
-                  </View>
-                  <Text className="text-xs" style={{ color: theme.textMuted }}>Mini</Text>
-                </Pressable>
-              )}
-              <Pressable
-                onPress={() => setServerOpen(true)}
-                className="flex-row items-center justify-between px-3 py-2 rounded-xl border"
-                style={{ backgroundColor: theme.surface, borderColor: theme.border }}
-              >
-                <View className="flex-row items-center gap-2.5">
-                  <Server className="w-4 h-4" color={theme.textSecondary} />
-                  <Text className="text-sm font-medium" style={{ color: theme.text }}>Server</Text>
-                </View>
-                <Text className="text-xs" style={{ color: theme.textMuted }}>URL</Text>
-              </Pressable>
+            {/* Bottom: Settings (server, AI, voice, …) and Logs */}
+            <View className="pt-2 mt-2 border-t gap-1" style={{ borderTopColor: theme.border }}>
               <Pressable
                 onPress={() => setSettingsOpen(true)}
-                className="flex-row items-center justify-between px-3 py-2 rounded-xl border"
-                style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+                className="flex-row items-center justify-between px-2 py-1.5 rounded-md"
+                style={{ backgroundColor: theme.surface }}
               >
-                <View className="flex-row items-center gap-2.5">
+                <View className="flex-row items-center gap-2">
                   <Settings className="w-4 h-4" color={theme.textSecondary} />
-                  <Text className="text-sm font-medium" style={{ color: theme.text }}>Settings</Text>
+                  <Text className="text-[14px] font-medium" style={{ color: theme.text }}>Settings</Text>
                 </View>
-                <Text className="text-xs font-medium" style={{ color: online ? theme.success : theme.textMuted }}>
+                <Text className="text-[10.5px] font-medium" style={{ color: online ? theme.success : theme.textMuted }}>
                   {online ? "Ready" : "Offline"}
                 </Text>
               </Pressable>
               <Pressable
                 onPress={() => setActive("system.logs")}
-                className="flex-row items-center justify-between px-3 py-2 rounded-xl border"
-                style={{
-                  backgroundColor: active === "system.logs" ? theme.accentSoft : theme.surface,
-                  borderColor: active === "system.logs" ? theme.borderStrong : theme.border,
-                }}
+                className="flex-row items-center gap-2 px-2 py-1.5 rounded-md"
+                style={{ backgroundColor: active === "system.logs" ? theme.accentSoft : "transparent" }}
               >
-                <View className="flex-row items-center gap-2.5">
-                  <Terminal className="w-4 h-4" color={active === "system.logs" ? theme.accent : theme.textSecondary} />
-                  <Text className="text-sm font-medium" style={{ color: active === "system.logs" ? theme.accent : theme.text }}>
-                    Logs
-                  </Text>
-                </View>
-                <Text className="text-xs" style={{ color: theme.textMuted }}>Raw</Text>
+                <Terminal className="w-3.5 h-3.5" color={active === "system.logs" ? theme.accent : theme.textSecondary} />
+                <Text className="text-[14px] font-medium" style={{ color: active === "system.logs" ? theme.accent : theme.text }}>
+                  Logs
+                </Text>
               </Pressable>
             </View>
-            </>
-            )}
           </View>
         )}
 
@@ -695,9 +537,6 @@ export function Shell() {
       )}
 
       <SettingsExportModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <RNModal visible={serverOpen} animationType="slide" onRequestClose={() => setServerOpen(false)}>
-        <ConnectScreen onCancel={() => setServerOpen(false)} onSaved={() => setServerOpen(false)} />
-      </RNModal>
     </View>
   );
 }

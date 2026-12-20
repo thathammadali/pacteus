@@ -67,7 +67,8 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
         try:
             from app.memory import knowledge_index
 
-            knowledge_index.sync_all_knowledge_embeddings(db, only_missing=True)
+            with db.begin_nested():
+                knowledge_index.sync_all_knowledge_embeddings(db, only_missing=True)
         except Exception as exc:
             record_db_error("knowledge_index_sync", exc)
         get_or_create_settings(db)

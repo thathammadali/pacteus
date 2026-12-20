@@ -308,6 +308,10 @@
             renderCompanionState(parsed.data);
             return;
           }
+          if (parsed.event_type === "screen.run" && parsed.data?.goal && invoke) {
+            // the chat asked Pacteus to act on the screen: same assistant, acting
+            invoke("assist_run", { text: String(parsed.data.goal) }).catch(() => {});
+          }
           if (parsed.event_type === "intervention.delivered" || (parsed.event_type === "intervention.updated" && parsed.data?.category === "mentor")) {
             // Mentor follow-ups carry the user's channel choices (Settings > Assistant); other interventions keep notifying.
             const sc = parsed.data?.source_context || {};

@@ -52,6 +52,18 @@ An MCP server is a program that runs **as you** and can do whatever you can. So:
   atomic unpack.
 * Servers stop when Pacteus stops, and idle ones stop after ten minutes.
 
+## Is it linked?
+
+Each switched-on server shows whether it is really linked: **● Linked · N tools · Last used: tool, time**, or **● Not linked**
+with the reason (the program could not start, or it did not answer). Opening *Settings → MCP tools* checks every switched-on
+server (it starts each one and asks for its tools; no tool is run), and **Check connections** does it again.
+
+In the chat, the tools used are listed under the reply ("Tools used: firefox-devtools-mcp/navigate_page"); the screen
+assistant says it in its bubble ("Used firefox-devtools-mcp · navigate_page").
+
+> *firefox-devtools-mcp* drives Firefox through its remote protocol. If it shows *Not linked*, the reason under it usually says
+> what is missing (Node.js, or Firefox not found).
+
 ## Setting up Firefox Control (the connector from Claude Desktop)
 
 [Firefox Control](https://github.com/eyalzh/browser-control-mcp) (MIT) lets an assistant list and close tabs, open pages, read page

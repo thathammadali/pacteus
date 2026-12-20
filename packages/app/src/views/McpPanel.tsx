@@ -45,6 +45,38 @@ const TOOL_MODES: [McpMode | "", string][] = [
 
 const commandLine = (s: McpServer) => (s.transport === "stdio" ? [s.command, ...s.args].join(" ") : s.url);
 
+function ago(iso?: string): string {
+  if (!iso) return "";
+  const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (sec < 60) return "just now";
+  if (sec < 3600) return `${Math.round(sec / 60)} min ago`;
+  if (sec < 86400) return `${Math.round(sec / 3600)} h ago`;
+  return `${Math.round(sec / 86400)} d ago`;
+}
+
+/** Is the server really linked, and when was it last used. */
+function HealthLine({ s, checking }: { s: McpServer; checking: boolean }) {
+  const h = s.health;
+  if (!h || h.state === "off") return null;
+  const used = h.last_used ? `Last used: ${h.last_used.tool} ${ago(h.last_used.at)}${h.last_used.ok ? "" : " (failed)"}` : "Not used yet";
+  if (h.state === "linked") {
+    return (
+      <Text className="text-emerald-300">
+        {`● Linked · ${h.tools ?? (s.tools?.length || 0)} tools · ${used}`}
+      </Text>
+    );
+  }
+  if (h.state === "failed") {
+    return (
+      <View>
+        <Text className="text-rose-300">● Not linked: it did not start or answer.</Text>
+        {h.error ? <Text className="text-rose-200/80">{h.error.slice(0, 400)}</Text> : null}
+      </View>
+    );
+  }
+  return <Text className="text-[#8e8e8e]">{checking ? "○ Checking…" : "○ Not checked yet"}</Text>;
+}
+
 /** Settings → MCP: use the tool servers other assistants use (Claude Desktop, Claude Code, Cursor, VS Code), and say what they may do. */
 export function McpPanel() {
   const [info, setInfo] = useState<McpInfo | null>(null);
@@ -74,9 +106,21 @@ export function McpPanel() {
       setMsg({ kind: "err", text: errText(e) });
     }
   }, []);
+  const [checking, setChecking] = useState(false);
+  const checkAll = useCallback(async () => {
+    setChecking(true);
+    try {
+      await apiFetch("/api/v1/mcp/health", { method: "POST" });
+      setInfo(await apiFetch<McpInfo>("/api/v1/mcp"));
+    } catch (e) {
+      setMsg({ kind: "err", text: errText(e) });
+    } finally {
+      setChecking(false);
+    }
+  }, []);
   useEffect(() => {
-    void load();
-  }, [load]);
+    void load().then(() => checkAll());
+  }, [load, checkAll]);
 
   async function run<T>(fn: () => Promise<T>, ok?: (r: T) => string) {
     setBusy(true);
@@ -205,6 +249,12 @@ export function McpPanel() {
         <Text className="text-[#8e8e8e]">
           Needed to run most servers: Node.js {rt.node ? "✓" : "✗ not found"} · uv {rt.uvx ? "✓" : "– not found"} · Docker {rt.docker ? "✓" : "– not found"}
         </Text>
+        <View className="flex flex-row items-center gap-2">
+          <Pressable onPress={() => void checkAll()} disabled={checking} className={BTN}>
+            <Text className="text-[#ececec]">{checking ? "Checking every server…" : "Check connections"}</Text>
+          </Pressable>
+          <Text className="text-[#8e8e8e]">Starts each switched-on server and asks for its tools. Nothing is run.</Text>
+        </View>
         {msg ? <Text className={msg.kind === "ok" ? "text-emerald-300" : "text-rose-300"}>{msg.text}</Text> : null}
       </View>
 
@@ -227,6 +277,7 @@ export function McpPanel() {
               </Text>
               {s.description ? <Text className="text-[#8e8e8e]">{s.description}</Text> : null}
               <Text className="text-[#8e8e8e]">{commandLine(s)}</Text>
+              <HealthLine s={s} checking={checking} />
               {s.needs_input.length ? (
                 <Text className="text-amber-200">Needs {s.needs_input.join(", ")} (copied from another editor). Replace it below before turning this on.</Text>
               ) : null}

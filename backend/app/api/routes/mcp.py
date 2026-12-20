@@ -2,6 +2,7 @@
 and call them. See docs/MCP.md."""
 from __future__ import annotations
 
+import asyncio
 import json
 import tempfile
 from pathlib import Path
@@ -85,9 +86,21 @@ def _view(s: ServerSpec, pol: dict[str, Any]) -> dict[str, Any]:
     tools = manager.cached_tools(s.name)
     p = pol.get(s.name) or policy_mod.clean(None)
     return {
-        **spec_mod.masked(s), "policy": p, "running": s.name in manager.running(),
+        **spec_mod.masked(s), "policy": p, "running": s.name in manager.running(), "health": _health(s),
         "tools": [{**t.public(), "decision": policy_mod.decide(p, t.name, t.read_only)} for t in tools] if tools is not None else None,
     }
+
+
+def _health(s: ServerSpec) -> dict[str, Any]:
+    """linked: started and listed its tools; failed: could not start or answer (with why); unknown: not checked since the
+    server (Pacteus) started; off: switched off."""
+    st = dict(manager.status.get(s.name) or {})
+    if not s.enabled:
+        return {"state": "off", **{k: st[k] for k in ("last_used",) if k in st}}
+    if s.name in manager.running():
+        st["state"] = "linked"
+        st["tools"] = len(manager.cached_tools(s.name) or [])
+    return {"state": st.pop("state", "unknown"), **st}
 
 
 def _lookup(db: Session, name: str) -> tuple[dict[str, ServerSpec], dict[str, Any], ServerSpec]:
@@ -124,6 +137,27 @@ def _config_text(body: ImportIn) -> str:
 def list_servers(db: Session = Depends(get_db)) -> dict[str, Any]:
     data = store.load(db)
     return {"servers": [_view(s, data["policy"]) for s in data["servers"].values()], "runtimes": _runtimes(), "bundles_dir": str(store.bundles_dir())}
+
+
+@router.post("/health")
+async def check_health(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Start every switched-on server (if it is not running) and ask for its tools: is it really linked? In parallel,
+    at most 45 s each. Nothing is called."""
+    data = store.load(db)
+    enabled = [s for s in data["servers"].values() if s.enabled]
+
+    async def one(spec: ServerSpec) -> None:
+        try:
+            tools = await asyncio.wait_for(manager.list_tools(spec), 45)
+            store.save_tool_cache(db, spec.name, [t.public() for t in tools])
+        except asyncio.TimeoutError:
+            manager.status.setdefault(spec.name, {}).update(state="failed", error="It did not answer within 45 seconds.")
+        except McpError:
+            pass  # list_tools recorded why
+
+    await asyncio.gather(*(one(s) for s in enabled))
+    db.commit()
+    return {"servers": {s.name: _health(s) for s in data["servers"].values()}}
 
 
 @router.get("/discover")

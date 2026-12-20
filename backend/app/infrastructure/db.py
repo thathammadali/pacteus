@@ -11,7 +11,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.config import settings
+from app.config import normalize_database_url, settings
 
 logger = logging.getLogger(__name__)
 _DB_ERROR_LOGS: deque[str] = deque(maxlen=40)
@@ -67,7 +67,7 @@ class Base(DeclarativeBase):
 
 
 def build_engine(db_url: str | None = None) -> Engine:
-    url = db_url or settings.database_url
+    url = normalize_database_url(db_url or settings.database_url)
     if not url.startswith("postgresql"):
         raise ValueError("Pacteus requires a PostgreSQL database URL (postgresql+psycopg://...)")
     return create_engine(
@@ -172,6 +172,7 @@ def ensure_postgres_schema_upgrades(eng: Engine | None = None) -> None:
         conn.execute(text("ALTER TABLE decision_records ADD COLUMN IF NOT EXISTS wisdom_delta DOUBLE PRECISION"))
         conn.execute(text("ALTER TABLE decision_records ADD COLUMN IF NOT EXISTS outcome_recorded_at TIMESTAMPTZ"))
         conn.execute(text("ALTER TABLE ongoing_items ADD COLUMN IF NOT EXISTS milestone_id VARCHAR(36)"))
+        conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS milestone_id VARCHAR(36)"))
         conn.execute(text("ALTER TABLE reminders ADD COLUMN IF NOT EXISTS task_id VARCHAR(36)"))
         conn.execute(text("ALTER TABLE core_assessments ADD COLUMN IF NOT EXISTS score DOUBLE PRECISION NOT NULL DEFAULT 0.0"))
         conn.execute(text("ALTER TABLE core_assessments ADD COLUMN IF NOT EXISTS previous_score DOUBLE PRECISION NOT NULL DEFAULT 0.0"))
