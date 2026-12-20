@@ -44,6 +44,7 @@ def create_reminder(
     message: str | None = None,
     urgency: str = "medium",
     recurrence: str | None = None,
+    task_id: str | None = None,
     source_conversation_id: str | None = None,
     source_message_id: str | None = None,
     actor: str = "user",
@@ -66,6 +67,7 @@ def create_reminder(
         status="scheduled",
         urgency=urg,
         recurrence=(recurrence or "").strip()[:32] or None,
+        task_id=task_id,
         source_conversation_id=source_conversation_id,
         source_message_id=source_message_id,
     )

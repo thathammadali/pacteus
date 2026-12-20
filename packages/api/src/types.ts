@@ -208,6 +208,7 @@ export interface TaskItem {
   person_id?: string | null;
   organization_id?: string | null;
   ongoing_item_id?: string | null;
+  goal_id?: string | null;
   subtasks?: SubtaskItem[];
   provenance: string;
 }
@@ -220,6 +221,7 @@ export interface ReminderItem {
   status: "scheduled" | "triggered" | "dismissed" | "cancelled" | string;
   urgency: "low" | "medium" | "high" | string;
   recurrence?: string | null;
+  task_id?: string | null;
   source_conversation_id?: string | null;
   source_message_id?: string | null;
   triggered_at?: string | null;
@@ -315,6 +317,8 @@ export interface OngoingItem {
   category: string;
   status: string;
   start_date: string;
+  goal_id?: string | null;
+  milestone_id?: string | null;
   conclusion_notes?: string | null;
   associated_people?: string[];
   associated_orgs?: string[];

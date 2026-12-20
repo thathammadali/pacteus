@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Pressable, Select, SelectOption, Text, TextInput, View } from "../ui";
 import { Check, Flag, History, Plus, RefreshCw, Trash2 } from "../ui/icons";
 import { apiFetch, getCached } from "@pacteus/api";
-import type { GoalItem } from "@pacteus/api";
+import type { GoalItem, OngoingItem } from "@pacteus/api";
 import { isDesktopApp, syncCollectorsNow } from "../lib/native";
 import { TrajectoryView } from "./TrajectoryView";
 import { DecisionJournalView } from "./DecisionJournalView";
@@ -241,6 +241,7 @@ export function PastHistoryView({ subtab, refreshTick = 0 }: { subtab: "activity
 
 export function GoalsAndFutureView({ subtab, refreshTick = 0 }: { subtab: "trajectory" | "predictions" | "goals"; refreshTick?: number }) {
   const [goals, setGoals] = useState<GoalItem[]>(() => getCached<GoalItem[]>("/api/v1/goals") || []);
+  const [ongoingItems, setOngoingItems] = useState<OngoingItem[]>(() => getCached<OngoingItem[]>("/api/v1/ongoing") || []);
   const [scenarios, setScenarios] = useState<{ scenario: string; outlook: string; confidence: string; uncertainty: string }[]>(
     () => getCached<{ scenarios: { scenario: string; outlook: string; confidence: string; uncertainty: string }[] }>("/api/v1/future/predictions")?.scenarios || []
   );
@@ -250,13 +251,19 @@ export function GoalsAndFutureView({ subtab, refreshTick = 0 }: { subtab: "traje
   const [targetPhrase, setTargetPhrase] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "paused" | "completed">("all");
   const [newMilestoneByGoal, setNewMilestoneByGoal] = useState<Record<string, string>>({});
+  const [newOngoingByGoal, setNewOngoingByGoal] = useState<Record<string, string>>({});
   const [newTaskByGoal, setNewTaskByGoal] = useState<Record<string, string>>({});
 
   async function load() {
     if (subtab === "trajectory") return;
     try {
       if (subtab === "goals") {
-        setGoals(await apiFetch<GoalItem[]>("/api/v1/goals"));
+        const [gRes, oRes] = await Promise.allSettled([
+          apiFetch<GoalItem[]>("/api/v1/goals"),
+          apiFetch<OngoingItem[]>("/api/v1/ongoing"),
+        ]);
+        if (gRes.status === "fulfilled") setGoals(gRes.value);
+        if (oRes.status === "fulfilled") setOngoingItems(oRes.value);
       } else {
         const res = await apiFetch<{ scenarios: typeof scenarios }>("/api/v1/future/predictions");
         setScenarios(res.scenarios);
@@ -313,6 +320,17 @@ export function GoalsAndFutureView({ subtab, refreshTick = 0 }: { subtab: "traje
       body: JSON.stringify({ title: mTitle }),
     });
     setNewMilestoneByGoal((prev) => ({ ...prev, [goalId]: "" }));
+    load();
+  }
+
+  async function addLinkedOngoing(goalId: string) {
+    const oName = (newOngoingByGoal[goalId] || "").trim();
+    if (!oName) return;
+    await apiFetch("/api/v1/ongoing", {
+      method: "POST",
+      body: JSON.stringify({ name: oName, category: "project", goal_id: goalId }),
+    });
+    setNewOngoingByGoal((prev) => ({ ...prev, [goalId]: "" }));
     load();
   }
 
@@ -459,6 +477,42 @@ export function GoalsAndFutureView({ subtab, refreshTick = 0 }: { subtab: "traje
                 </View>
               ))}
             </View>
+
+            {/* Tier 2: Linked Ongoing Projects / Events / Campaigns under this Goal */}
+            {(() => {
+              const linkedOngoing = ongoingItems.filter((o) => o.goal_id === g.id);
+              return (
+                <View className="pt-2 border-t border-white/[0.06] space-y-1.5">
+                  <Text className="text-xs font-semibold uppercase tracking-wider text-[#8e8e8e]">
+                    Linked Ongoing ({linkedOngoing.length})
+                  </Text>
+                  {linkedOngoing.length > 0 && (
+                    <View className="flex-row flex-wrap gap-1.5">
+                      {linkedOngoing.map((o) => (
+                        <View key={o.id} className="px-2.5 py-1 rounded-lg bg-[#303030] border border-white/[0.08] flex-row items-center gap-1.5">
+                          <Text className="text-xs font-medium text-[#ececec]">{o.name}</Text>
+                          <Text className="text-xs text-[#8e8e8e] capitalize">· {o.category}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                  <View className="flex-row gap-1.5">
+                    <TextInput
+                      value={newOngoingByGoal[g.id] || ""}
+                      onChangeText={(v: string) => setNewOngoingByGoal((prev) => ({ ...prev, [g.id]: v }))}
+                      placeholder="+ Link ongoing project / event / campaign..."
+                      className="flex-1 min-w-0 bg-[#303030] border border-white/[0.08] rounded px-2.5 py-1.5 text-xs text-[#ececec]"
+                    />
+                    <Pressable
+                      onPress={() => void addLinkedOngoing(g.id)}
+                      className="px-2.5 py-1.5 rounded bg-white/[0.08] text-xs text-[#ececec]"
+                    >
+                      + Ongoing
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })()}
 
             <View className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
               <View className="flex gap-1">

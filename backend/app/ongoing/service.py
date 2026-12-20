@@ -19,6 +19,7 @@ def create_ongoing_item(
     category: str = "project",
     expected_end_date: datetime | None = None,
     goal_id: str | None = None,
+    milestone_id: str | None = None,
     associated_people: list[str] | None = None,
     associated_orgs: list[str] | None = None,
 ) -> OngoingItem:
@@ -28,6 +29,7 @@ def create_ongoing_item(
         category=category,
         expected_end_date=expected_end_date,
         goal_id=goal_id,
+        milestone_id=milestone_id,
         associated_people=associated_people or [],
         associated_orgs=associated_orgs or [],
     )
@@ -55,6 +57,7 @@ def upsert_ongoing_item(
     category: str = "initiative",
     expected_end_date: datetime | None = None,
     goal_id: str | None = None,
+    milestone_id: str | None = None,
     associated_people: list[str] | None = None,
     associated_orgs: list[str] | None = None,
 ) -> tuple[OngoingItem, bool]:
@@ -69,6 +72,7 @@ def upsert_ongoing_item(
             category=category or "initiative",
             expected_end_date=expected_end_date,
             goal_id=goal_id,
+            milestone_id=milestone_id,
             associated_people=_merge_str_list([], associated_people),
             associated_orgs=_merge_str_list([], associated_orgs),
         )

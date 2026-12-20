@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { DateTimeInput, Pressable, Select, SelectOption, Text, TextInput, View } from "../ui";
 import { Bell, Check, Clock, Plus, RotateCcw, Trash2 } from "../ui/icons";
 import { apiFetch, getCached } from "@pacteus/api";
-import type { ReminderItem } from "@pacteus/api";
+import type { GoalItem, OngoingItem, ReminderItem, TaskItem } from "@pacteus/api";
 
 function defaultLocalReminderInput(): string {
   const d = new Date(Date.now() + 30 * 60000);
@@ -39,7 +39,11 @@ function statusBadgeClass(status: string): string {
 
 export function RemindersView({ refreshTick = 0 }: { refreshTick?: number }) {
   const [items, setItems] = useState<ReminderItem[]>(() => getCached<ReminderItem[]>("/api/v1/reminders") || []);
+  const [tasks, setTasks] = useState<TaskItem[]>(() => getCached<TaskItem[]>("/api/v1/tasks") || []);
+  const [ongoing, setOngoing] = useState<OngoingItem[]>(() => getCached<OngoingItem[]>("/api/v1/ongoing") || []);
+  const [goals, setGoals] = useState<GoalItem[]>(() => getCached<GoalItem[]>("/api/v1/goals") || []);
   const [title, setTitle] = useState("");
+  const [linkTaskId, setLinkTaskId] = useState("");
   const [remindAtLocal, setRemindAtLocal] = useState(defaultLocalReminderInput);
   const [urgency, setUrgency] = useState<"low" | "medium" | "high">("medium");
   const [message, setMessage] = useState("");
@@ -48,13 +52,23 @@ export function RemindersView({ refreshTick = 0 }: { refreshTick?: number }) {
   const [error, setError] = useState<string | null>(null);
 
   const loadReminders = useCallback(async () => {
-    try {
-      const data = await apiFetch<ReminderItem[]>("/api/v1/reminders");
-      setItems(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load reminders");
-    }
+    const [rRes, tRes, oRes, gRes] = await Promise.allSettled([
+      apiFetch<ReminderItem[]>("/api/v1/reminders"),
+      apiFetch<TaskItem[]>("/api/v1/tasks"),
+      apiFetch<OngoingItem[]>("/api/v1/ongoing"),
+      apiFetch<GoalItem[]>("/api/v1/goals"),
+    ]);
+    if (rRes.status === "fulfilled") setItems(rRes.value);
+    else setError("Failed to load reminders");
+    if (tRes.status === "fulfilled") setTasks(tRes.value);
+    if (oRes.status === "fulfilled") setOngoing(oRes.value);
+    if (gRes.status === "fulfilled") setGoals(gRes.value);
   }, []);
+
+  const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
+  const ongoingById = useMemo(() => new Map(ongoing.map((o) => [o.id, o])), [ongoing]);
+  const goalById = useMemo(() => new Map(goals.map((g) => [g.id, g])), [goals]);
+  const openTasks = useMemo(() => tasks.filter((t) => t.status === "open" || t.status === "in_progress"), [tasks]);
 
   useEffect(() => {
     loadReminders();
@@ -86,9 +100,11 @@ export function RemindersView({ refreshTick = 0 }: { refreshTick?: number }) {
           remind_at: dt.toISOString(),
           urgency,
           message: message.trim() || null,
+          task_id: linkTaskId || null,
         }),
       });
       setTitle("");
+      setLinkTaskId("");
       setMessage("");
       setRemindAtLocal(defaultLocalReminderInput());
       await loadReminders();
@@ -161,6 +177,20 @@ export function RemindersView({ refreshTick = 0 }: { refreshTick?: number }) {
           </Select>
         </View>
         <View className="flex flex-col sm:flex-row gap-2.5">
+          <Select
+            value={linkTaskId}
+            onValueChange={(v: string) => {
+              setLinkTaskId(v);
+              const picked = taskById.get(v);
+              if (picked && !title.trim()) setTitle(picked.title);
+            }}
+            className="bg-[#212121] border border-white/[0.1] rounded-lg px-3 py-2 text-xs text-[#ececec]"
+          >
+            <SelectOption value="">Standalone (No Linked Task)</SelectOption>
+            {openTasks.map((t) => (
+              <SelectOption key={t.id} value={t.id}>Task: {t.title}</SelectOption>
+            ))}
+          </Select>
           <TextInput
             value={message}
             onChangeText={(v: string) => setMessage(v)}
@@ -192,12 +222,32 @@ export function RemindersView({ refreshTick = 0 }: { refreshTick?: number }) {
             {scheduled.map((r) => {
               const dt = new Date(r.remind_at);
               const isBusy = busyId === r.id;
+              const linkedTask = r.task_id ? taskById.get(r.task_id) : undefined;
+              const linkedOngoing = linkedTask?.ongoing_item_id ? ongoingById.get(linkedTask.ongoing_item_id) : undefined;
+              const linkedGoal = (linkedTask?.goal_id ? goalById.get(linkedTask.goal_id) : undefined) || (linkedOngoing?.goal_id ? goalById.get(linkedOngoing.goal_id) : undefined);
               return (
                 <View
                   key={r.id}
                   className="rounded-xl bg-[#2a2a2a] border border-white/[0.08] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <View className="min-w-0 space-y-1">
+                    {linkedTask && (
+                      <View className="flex-row flex-wrap items-center gap-1.5">
+                        {linkedGoal && (
+                          <View className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30">
+                            <Text className="text-xs font-medium text-emerald-300">Goal: {linkedGoal.title}</Text>
+                          </View>
+                        )}
+                        {linkedOngoing && (
+                          <View className="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30">
+                            <Text className="text-xs font-medium text-sky-300">Ongoing: {linkedOngoing.name}</Text>
+                          </View>
+                        )}
+                        <View className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10">
+                          <Text className="text-xs text-[#ececec]">Task: {linkedTask.title}</Text>
+                        </View>
+                      </View>
+                    )}
                     <View className="flex items-center gap-2 flex-wrap">
                       <Text className="text-sm font-medium text-[#ececec] break-words">{r.title}</Text>
                       <View className={`px-2 py-0.5 rounded-full border text-[10px] font-medium ${urgencyBadgeClass(r.urgency)}`}>

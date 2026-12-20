@@ -171,6 +171,8 @@ def ensure_postgres_schema_upgrades(eng: Engine | None = None) -> None:
         conn.execute(text("ALTER TABLE decision_records ADD COLUMN IF NOT EXISTS outcome_polarity VARCHAR(24)"))
         conn.execute(text("ALTER TABLE decision_records ADD COLUMN IF NOT EXISTS wisdom_delta DOUBLE PRECISION"))
         conn.execute(text("ALTER TABLE decision_records ADD COLUMN IF NOT EXISTS outcome_recorded_at TIMESTAMPTZ"))
+        conn.execute(text("ALTER TABLE ongoing_items ADD COLUMN IF NOT EXISTS milestone_id VARCHAR(36)"))
+        conn.execute(text("ALTER TABLE reminders ADD COLUMN IF NOT EXISTS task_id VARCHAR(36)"))
         conn.execute(text("ALTER TABLE core_assessments ADD COLUMN IF NOT EXISTS score DOUBLE PRECISION NOT NULL DEFAULT 0.0"))
         conn.execute(text("ALTER TABLE core_assessments ADD COLUMN IF NOT EXISTS previous_score DOUBLE PRECISION NOT NULL DEFAULT 0.0"))
         conn.execute(text("ALTER TABLE core_assessments ADD COLUMN IF NOT EXISTS delta DOUBLE PRECISION NOT NULL DEFAULT 0.0"))

@@ -377,6 +377,7 @@ class ReminderIn(BaseModel):
     message: str | None = None
     urgency: str = "medium"  # low | medium | high
     recurrence: str | None = None
+    task_id: str | None = None
 
 
 class ReminderUpdateIn(BaseModel):
@@ -400,6 +401,7 @@ class ReminderOut(ORMModel):
     status: str
     urgency: str
     recurrence: str | None = None
+    task_id: str | None = None
     source_conversation_id: str | None = None
     source_message_id: str | None = None
     triggered_at: datetime | None = None
@@ -474,6 +476,7 @@ class OngoingItemIn(BaseModel):
     category: str = "project"
     expected_end_date: datetime | None = None
     goal_id: str | None = None
+    milestone_id: str | None = None
     associated_people: list[str] = Field(default_factory=list)
     associated_orgs: list[str] = Field(default_factory=list)
 
@@ -495,6 +498,7 @@ class OngoingItemOut(ORMModel):
     concluded_at: datetime | None = None
     conclusion_notes: str | None = None
     goal_id: str | None = None
+    milestone_id: str | None = None
     associated_people: list[str]
     associated_orgs: list[str]
 

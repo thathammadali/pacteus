@@ -243,6 +243,7 @@ class OngoingItem(Base):
     concluded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     conclusion_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     goal_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("goals.id", ondelete="SET NULL"), nullable=True)
+    milestone_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("milestones.id", ondelete="SET NULL"), nullable=True)
     associated_people: Mapped[list[str]] = mapped_column(JSON, default=list)
     associated_orgs: Mapped[list[str]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
@@ -271,6 +272,7 @@ class Task(Base):
     organization_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True)
     ongoing_item_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("ongoing_items.id", ondelete="SET NULL"), nullable=True)
     goal_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("goals.id", ondelete="SET NULL"), nullable=True)
+    milestone_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("milestones.id", ondelete="SET NULL"), nullable=True)
     provenance: Mapped[str] = mapped_column(String(64), default="user_report")
     source_message_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     subtasks: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
@@ -855,6 +857,7 @@ class Reminder(Base):
     status: Mapped[str] = mapped_column(String(24), default="scheduled", index=True)  # scheduled|triggered|dismissed|cancelled
     urgency: Mapped[str] = mapped_column(String(16), default="medium")  # low|medium|high
     recurrence: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    task_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True)
     source_conversation_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("conversations.id", ondelete="SET NULL"), nullable=True
     )
