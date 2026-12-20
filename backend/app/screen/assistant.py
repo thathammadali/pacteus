@@ -19,12 +19,16 @@ DEFAULTS: dict[str, Any] = {
     "control": "off",  # off: only point | ask: show the target, wait for OK, then act | auto: act on its own where suitable
     "vision_provider": "auto",  # auto = the chat provider
     "vision_model": "",  # "" = the provider's chat model
-    "max_steps": 10,
+    "max_retries": 10,  # failures (a click that changed nothing, a model that did not answer) before Pacteus gives up; steps are not counted
+    "integrations": True,  # use app integrations (shortcuts and commands) where one exists, instead of looking at the screen
+    "disabled_integrations": [],  # ids switched off in Settings
+    "integration_commands": False,  # let integrations YOU added run programs (built-in ones always may)
     "confirm_sensitive": True,  # even in "auto", ask first for send/delete/install-like targets
     "refine_pointing": True,  # double-check a guessed position with a labelled grid and a zoomed crop (one or two extra looks)
     "adapt_to_model": True,  # use what "Tune for this model" measured (picture size, output mode, coordinates, pointing method)
 }
-MAX_STEPS_LIMIT = 30
+MAX_RETRIES_LIMIT = 30
+HARD_STEP_CAP = 80  # runaway guard only; never shown, a long task is not an error
 
 
 class ScreenError(Exception):
@@ -46,11 +50,19 @@ def settings_from(stored: dict[str, Any]) -> dict[str, Any]:
         cfg["vision_provider"] = vp
     if isinstance(raw.get("vision_model"), str):
         cfg["vision_model"] = raw["vision_model"].strip()
-    if "max_steps" in raw:
-        try:
-            cfg["max_steps"] = max(1, min(MAX_STEPS_LIMIT, int(raw["max_steps"])))
-        except (TypeError, ValueError):
-            pass
+    for key in ("max_retries", "max_steps"):  # max_steps is what older versions saved
+        if key in raw:
+            try:
+                cfg["max_retries"] = max(1, min(MAX_RETRIES_LIMIT, int(raw[key])))
+                break
+            except (TypeError, ValueError):
+                continue
+    if "integrations" in raw:
+        cfg["integrations"] = bool(raw["integrations"])
+    if "integration_commands" in raw:
+        cfg["integration_commands"] = bool(raw["integration_commands"])
+    if isinstance(raw.get("disabled_integrations"), list):
+        cfg["disabled_integrations"] = sorted({str(i)[:40] for i in raw["disabled_integrations"] if i})
     if "confirm_sensitive" in raw:
         cfg["confirm_sensitive"] = bool(raw["confirm_sensitive"])
     if "refine_pointing" in raw:
@@ -75,11 +87,17 @@ def merge_update(stored: dict[str, Any], changes: dict[str, Any]) -> dict[str, A
             cur["vision_model"] = ""  # a model name belongs to one vendor
     if changes.get("vision_model") is not None:
         cur["vision_model"] = str(changes["vision_model"]).strip()
-    if changes.get("max_steps") is not None:
+    if changes.get("max_retries") is not None:
         try:
-            cur["max_steps"] = max(1, min(MAX_STEPS_LIMIT, int(changes["max_steps"])))
+            cur["max_retries"] = max(1, min(MAX_RETRIES_LIMIT, int(changes["max_retries"])))
         except (TypeError, ValueError):
-            raise ScreenError("max_steps must be a number") from None
+            raise ScreenError("max_retries must be a number") from None
+    if changes.get("integrations") is not None:
+        cur["integrations"] = bool(changes["integrations"])
+    if changes.get("integration_commands") is not None:
+        cur["integration_commands"] = bool(changes["integration_commands"])
+    if changes.get("disabled_integrations") is not None:
+        cur["disabled_integrations"] = sorted({str(i).strip()[:40] for i in changes["disabled_integrations"] if str(i).strip()})
     if changes.get("confirm_sensitive") is not None:
         cur["confirm_sensitive"] = bool(changes["confirm_sensitive"])
     if changes.get("refine_pointing") is not None:
@@ -222,7 +240,7 @@ _KEY_OK = re.compile(
     r"^(?:(?:ctrl|alt|shift)\+)*(?:[a-z0-9]|f(?:[1-9]|1[0-2])|enter|return|tab|escape|esc|space|backspace|delete|up|down|left|right|home|end|pageup|pagedown)$"
 )
 _RISKY_KEYS = {"alt+f4", "ctrl+w", "ctrl+q", "delete", "ctrl+shift+delete", "ctrl+shift+q"}
-_ALT_OK = {"alt+left", "alt+right", "alt+home", "alt+f4", "alt+tab"}  # alt chords open menus or switch windows; only these
+_ALT_OK = {"alt+left", "alt+right", "alt+home", "alt+f4", "alt+tab", *(f"alt+{d}" for d in range(1, 10))}  # alt chords open menus or switch windows/tabs; only these
 
 
 def key_allowed(key: str) -> bool:
@@ -430,7 +448,7 @@ def plan_step(
         if x is not None:
             x, y = max(0.0, min(1.0, x)), max(0.0, min(1.0, y))
     if action in TARGETED and x is None:
-        return _out("tell", say=say or "I couldn't tell where to point on this screen.", mode=mode, finished=False, why="no target")
+        return _out("tell", say=say or "I couldn't tell where to point on this screen.", mode=mode, finished=False, why="no target", problem="no target")
 
     notes: list[str] = []
     ctx = f"{label} {el_text} {el_role} {say}"
@@ -438,13 +456,13 @@ def plan_step(
     if action == "type":
         if _SECRET.search(ctx) or _SECRET.search(window or ""):
             return _out("tell", say="That looks like a password or secret field, so I won't type into it. Please enter it yourself.",
-                        mode=mode, finished=False, why="secret field")
+                        mode=mode, finished=True, why="secret field")
         text = text.replace("\r", "")[:MAX_TYPE_CHARS]
         if not text:
-            return _out("tell", say=say or "There is nothing to type here.", mode=mode, finished=False, why="empty text")
+            return _out("tell", say=say or "There is nothing to type here.", mode=mode, finished=False, why="empty text", problem="nothing to type")
     if action == "key":
         if not key_allowed(key):
-            return _out("tell", say=f"I won't press '{key or '?'}'. Please do that one yourself.", mode=mode, finished=False, why="key not allowed")
+            return _out("tell", say=f"I won't press '{key or '?'}'. Please do that one yourself.", mode=mode, finished=True, why="key not allowed")
     if action == "scroll":
         text = "up" if "up" in text.lower() else "down"
 
@@ -493,7 +511,7 @@ def plan_step(
 
 def _out(action: str, *, x: float | None = None, y: float | None = None, label: str = "", say: str = "", text: str = "", key: str = "",
          confirm: bool = False, mode: dict[str, str] | None = None, finished: bool = False, why: str = "",
-         from_element: bool = False) -> dict[str, Any]:
+         from_element: bool = False, problem: str = "") -> dict[str, Any]:
     m = mode or {"mode": "show", "why": why}
     return {
         "action": action,
@@ -508,6 +526,7 @@ def _out(action: str, *, x: float | None = None, y: float | None = None, label: 
         "why": m.get("why") or why,
         "finished": finished,
         "from_element": from_element,  # True: the position is an exact box from the accessibility tree, nothing to double-check
+        "problem": problem,  # non-empty: the model's reply could not be used; the desktop counts it as a failed try and asks again
     }
 
 
@@ -544,18 +563,22 @@ Goal "find the panda" and no panda is visible -> {"action": "done", "element": n
 
 def build_user_text(
     *, goal: str, mode: str, width: int, height: int, elements: list[dict[str, Any]], history: list[dict[str, Any]],
-    app: str, window: str, step: int, max_steps: int,
+    app: str, window: str, step: int = 0, retry: int = 0, hints: str = "",
 ) -> str:
     lines = [
         f"Goal: {goal.strip()[:600]}",
         f"Mode: {mode.upper()} ({'you only point and explain' if mode == 'show' else 'you may click and type'})",
         f"Screenshot size: {width}x{height} pixels. Active window: {(app or 'unknown')[:60]} - {(window or '')[:100]}",
-        f"Step {step + 1} of at most {max_steps}.",
     ]
+    if retry:
+        lines.append(f"The last attempt failed (try {retry + 1}). Do not repeat the same step; pick a different target or a keyboard shortcut.")
+    if hints:
+        lines.append(hints)
     if history:
         lines.append("Steps so far:")
         for i, h in enumerate(history[-8:], 1):
-            lines.append(f"{i}. {str(h.get('action') or '')} {str(h.get('label') or '')[:50]} - {str(h.get('say') or '')[:100]}".strip())
+            tail = f" -> {str(h['result'])[:80]}" if h.get("result") else ""
+            lines.append(f"{i}. {str(h.get('action') or '')} {str(h.get('label') or '')[:50]} - {str(h.get('say') or '')[:100]}{tail}".strip())
     if elements:
         lines.append("Clickable elements (number, role, text, centre in pixels):")
         for e in elements[:80]:

@@ -29,6 +29,12 @@
             "usesCleartextTraffic": true
           }
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#202123"
+        }
       ]
     ]
   }

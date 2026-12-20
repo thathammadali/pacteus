@@ -85,6 +85,25 @@ exported. Alternatively set `PACTEUS_LLM_BACKEND` and `PACTEUS_<VENDOR>_API_KEY`
 Hosted vendors receive your prompts, which can include activity context. Keep LM Studio or Ollama if that is not acceptable.
 `localhost` in an endpoint means the server, not the device you are using.
 
+### Tuning for the chat model (local models)
+
+Local chat models (LM Studio, Ollama) differ in ways that decide whether Pacteus's answers are right and how fast they arrive: whether the
+server can enforce a JSON schema or the model does better when the schema is described in the prompt, whether it "thinks out loud" for hundreds
+of tokens before answering, and which sampling keeps its prose clean (Unsloth's Gemma and Qwen builds want different values). Instead of
+configuring each model by hand, Pacteus **measures the model once** with a slice of its own benchmark (intent routing and commitment
+extraction cases, plus a few plain-language replies; about 40 calls) and keeps what scored best. Settings → AI model → **Tune for this model**
+(local models are measured automatically the first time they are used), or `bash tools/tune-model.sh text` (prints the findings).
+
+It decides, per provider and model:
+
+- **Structured output**: enforced by the server (default) or checked by Pacteus. The faster mode is adopted only if it is clearly faster and no less accurate.
+- **Do not think out loud**: sent only if the model spends many tokens before answering and the switch cuts them without losing accuracy.
+- **Sampling** for plain replies: the model family's recommended values, the app default or neutral values, whichever gave clean answers (no leaked markup, loops or off-language text). JSON answers always stay deterministic.
+- **Token limits** sized to the answers the model actually gives.
+
+Hosted vendors are never changed. The result is stored on the server (`llm_config.text_profiles`), applies immediately, and **Forget** or
+**Adapt automatically: Off** returns to the defaults. API: `GET/POST/DELETE /api/v1/llm/tune`, `POST /api/v1/llm/tune/cancel`.
+
 **Memory search does not use the chat vendor.** The server embeds memories itself with a small built-in model (default Nomic Embed v1.5,
 about 130 MB, downloaded the first time or from Settings → AI model → Memory search), so LM Studio is only needed for chat and Claude, OpenAI, etc.
 need nothing extra. Pick another built-in model, a vendor's embedding API, or turn it off there.

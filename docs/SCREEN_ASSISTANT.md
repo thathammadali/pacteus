@@ -2,7 +2,7 @@
 
 Press a hotkey, type or say what you need, and Pacteus looks at your screen and either **shows** you where to click (a virtual
 cursor glides there, with a short caption) or **does it for you**. It looks again after every step, so it adapts when something
-unexpected happens, and you can interrupt it any time with **Stop** or `Esc`.
+unexpected happens, and you can interrupt it any time with **Stop** or `Esc`, or just tell it something else while it works.
 
 ## Use it
 
@@ -47,6 +47,71 @@ coordinates (not by an exact accessibility element), the server checks it before
 That is one or two extra, small looks per pointed step (Settings → Screen assistant → "Double-check where Pacteus points"; on by default).
 A check that fails for any reason leaves the first guess alone. For debugging, start the backend with `PACTEUS_SCREEN_DEBUG=1`: the
 last screenshot is saved to `~/.cache/pacteus/screen-debug/last-step.jpg` with the first guess (red) and the final spot (green) drawn on it.
+
+## How it decides what to do (it checks its tools first)
+
+Before it looks at the screen, the planner checks what it has, and uses the first that fits:
+
+1. **A connected tool (MCP)** that does it directly, for example *firefox-devtools-mcp* (`navigate_page`, `click_by_uid`…).
+   The tools that best match your request are shown to the model with their arguments. These run on the server and need no
+   screen at all.
+2. **The app's own shortcuts and commands** (an integration, below).
+3. **A short script** (Python or bash) for file, data or system work ("how many PDFs are in Downloads", "rename these photos
+   by date"). See *Scripts* below.
+4. **Looking at the screen** for everything else.
+
+It can also read and write your memory and records while it works ("remember that I use Firefox for work mail"). Those changes
+appear in Daily Chat with Undo, like the chat's. When a request matches an integration's phrases exactly ("new tab"), the
+shortcuts run at once without asking a model.
+
+The bubble says which way it went: "Used firefox-devtools-mcp · navigate_page", "Using Firefox's own shortcuts", "Script:
+count the files". When it needs to see what a step did (a page snapshot, a script's output), the desktop reports back and the
+planner continues from there.
+
+### Scripts
+
+The model writes a script only for work a script does reliably, never to click or type. Before it runs:
+
+- **Rules first.** Some things are never run: wiping or formatting disks, `sudo`, reading saved passwords, SSH keys or cookies,
+  piping a download into a shell, shutting down, touching Pacteus's own settings. Anything that deletes, moves, writes to your
+  folders, uses the network, installs software or stops programs **always asks you**, whatever the model thinks.
+- **Then the model audits its own script** (safe / unsure / unsafe). Unsure means it asks you; unsafe means it is not run.
+- Only a script that passes both runs without asking, and only when desktop control is **Automatic**. In *Ask each time* every
+  script asks; in *Off* none runs. When it asks, the bubble shows the first lines of the script.
+- It runs as you, in a fresh temporary folder (working directory: your home), with a time limit (2 minutes by default), and its
+  output is shown and given back to the planner.
+
+A model checking its own code is not a guarantee, which is why the rules decide first.
+
+## Apps it knows (integrations) and apps it has to look at
+
+For apps that have an **integration** (Firefox is built in), Pacteus does not look for buttons: it presses the app's own shortcuts
+and runs its commands ("new tab" is Ctrl+T, "go to youtube.com" is Ctrl+L, type, Enter). That is faster, and it cannot miss the button
+by a few centimetres. It looks at the screen only for what a shortcut cannot do ("click the second result", "find the panda in the
+picture"), and then it is told where the app's controls are. Every other app is handled by looking at the screen, as before.
+
+Anyone can add an app: an integration is one small YAML file in `~/.config/pacteus/integrations/`. The format is in
+[INTEGRATIONS.md](INTEGRATIONS.md), written so that an AI can produce one from it. *Settings → Screen assistant → App integrations*
+lists them and switches each on or off. Files you add may press keys and type text; they may only start programs after you allow it.
+
+Integrations can also use **MCP servers** (the tools Claude Desktop uses, such as Firefox Control for reading your open tabs and history). Those are brought
+over in *Settings → MCP tools* and are described in [MCP.md](MCP.md). A server that asks first (anything not read-only, by default) shows a confirmation here.
+
+## Long tasks, retries, stopping and talking while it works
+
+- **No step counter.** A task takes as many steps as it needs. Only *failures* are counted: a model that did not answer, a click that
+  changed nothing on screen, a shortcut that did not do what was expected. Then you see **Retrying (1/10)**, and the task ends with an
+  honest message when the retries run out. Settings → Screen assistant → *Give up after* sets the number (default 10).
+- **Stop is immediate.** The Stop button, `Esc`, the hotkey, and saying or typing "stop" / "cancel" / "never mind" all cut in within a
+  fraction of a second: the request to the model that is in flight is dropped (and the server stops working on it), the cursor and the
+  keys stop, and assistant mode stays on for your next request.
+- **You can talk to it while it works.** Type or say something mid-task. A word like "stop" is understood on the spot; anything else
+  is judged by the server (the quick rules first, the text model only if they are not sure) and becomes one of:
+  - **stop** the task;
+  - **replace**: "actually, search for cats instead" drops the current task and starts the new one;
+  - **adapt**: "not that one, the second video", "use a new window": the current task keeps going with its history and the correction applied;
+  - **queue**: "then open my calendar", "also mute it": it waits and runs after the current task (the pill shows "1 waiting").
+  If the server cannot be reached the message is queued, and a failure or a stop empties the queue so nothing runs that you did not expect.
 
 ## Point or act: Desktop control
 
@@ -116,10 +181,12 @@ Order tried in Automatic: xdotool on X11 → portal → ydotool; pick one in Set
 
 ## Tuning for the vision model (no per-model configuration)
 
+The chat model has its own tuning, see [DEPLOYMENT.md](DEPLOYMENT.md#tuning-for-the-chat-model-local-models).
+
 Vision models differ in ways that decide both speed and precision, and the same GGUF can behave differently from one build to the
 next (for example Unsloth's Gemma against a Qwen-VL). Instead of per-model settings, Pacteus **measures the model once** and adapts:
 Settings → Screen assistant → **Tune for this model** (local models are measured automatically the first time they are used),
-or `bash tools/tune-vision.sh` (prints the findings; paste it when reporting a problem).
+or `bash tools/tune-model.sh vision` (`tune-vision.sh` still works; prints the findings; paste it when reporting a problem).
 
 The run draws a test screen with buttons at known places and asks the model to find them under different settings (about 20-30
 looks; stop it any time, nothing is saved unless it finishes). It decides, per vendor and model:
@@ -144,12 +211,18 @@ pointing check on real screens (`PACTEUS_SCREEN_DEBUG=1`, below) remains the way
 - **Small vision models guess.** Naming an element from the numbered list is accurate; raw pixel coordinates from a 3-7 B model are
   often off by a lot. The pointing check above corrects most of that; larger vision models and Screenpipe's accessibility elements help more.
 - When Pacteus types or presses keys while its own floating chat has focus, the chat steps aside first, then comes back.
+- The Firefox integration uses Firefox's standard shortcuts and has not been run against every Firefox version or layout; if one differs, fix the file (it is yours to edit) or switch the integration off in Settings.
+- Planning now uses the text model for most requests (one or two short calls) so that it can check tools and memory; requests
+  that match an integration phrase exactly skip it.
+- Tools are matched to the request by words in their names and descriptions; a server with vague descriptions may be missed.
 - Windows and macOS: the hotkey, Screenpipe capture and portal-free input are not implemented yet; this version targets Linux.
 
 ## Files
 
-Server: `backend/app/screen/{assistant,vision,ground,profile,tune}.py` (policy, prompt, vision call, pointing check, per-model profile, measuring), `backend/app/api/routes/screen.py`
-(`GET/PUT /api/v1/screen/config`, `POST /api/v1/screen/models`, `POST /api/v1/screen/step`, `GET/POST/DELETE /api/v1/screen/tune`, `POST /api/v1/screen/tune/cancel`).
+Server: `backend/app/screen/{assistant,vision,ground,profile,tune,intervention}.py` (policy, prompt, vision call, pointing check, per-model profile, measuring, mid-task messages),
+`backend/app/screen/integrations/` (format `schema.py`, `loader.py`, planner `engine.py`, built-in `builtin/*.yaml`), `backend/app/api/routes/screen.py`
+(`GET/PUT /api/v1/screen/config`, `POST /api/v1/screen/models`, `POST /api/v1/screen/step`, `POST /api/v1/screen/plan`, `POST /api/v1/screen/intervene`,
+`GET /api/v1/screen/integrations`, `POST /api/v1/screen/integrations/check`, `GET /api/v1/screen/integrations/schema`, `GET/POST/DELETE /api/v1/screen/tune`, `POST /api/v1/screen/tune/cancel`).
 Desktop: `src-tauri/src/{assist,screen_capture,overlay,input}.rs`, `frontend/companion.{html,js}`.
 UI: `packages/app/src/views/{ScreenAssistantPanel,AssistStatusPill}.tsx`.
 

@@ -17,6 +17,7 @@ import time
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
+from app.agent.providers import text_profile
 from app.config import settings
 
 logger = logging.getLogger(__name__)
@@ -124,6 +125,8 @@ class LLMRuntime:
     embedding_keep_loaded_s: int = 120  # built-in embedder only
     version: int = 0
     loaded_at: float = 0.0
+    # What "Tune for this model" measured for the chat model (see text_profile.py); None = use the app's defaults.
+    text_profile: dict[str, Any] | None = field(default=None, repr=False, compare=False)
 
     @property
     def spec(self) -> ProviderSpec:
@@ -215,10 +218,12 @@ def build_runtime(stored: dict[str, Any] | None = None, *, version: int = 0) -> 
         emb_model = str(emb_cfg.get("embedding_model") or "").strip() or (
             settings.embedding_model if emb == "lmstudio" else (SPECS[emb].embedding_model or "")
         )
+    model = resolved_model(provider, stored)
     return LLMRuntime(
         provider=provider,
         base_url=resolved_base_url(provider, stored),
-        model=resolved_model(provider, stored),
+        model=model,
+        text_profile=text_profile.get(stored, provider, model),
         api_key=key,
         embedding_provider=emb,
         embedding_base_url=resolved_base_url(emb, stored) if emb and not builtin else "",

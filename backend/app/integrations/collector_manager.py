@@ -373,6 +373,12 @@ class CollectorManager:
                         chat_svc.ensure_daily_greeting_if_due(db)
                         job_scheduler.run_due_jobs(db)
                     db.commit()
+                if tick % 20 == 0:  # about every 5 minutes; the mentor itself decides whether to say anything
+                    from app.mentor import engine as mentor_engine
+
+                    with SessionLocal() as db:
+                        await mentor_engine.tick(db)
+                        db.commit()
             except Exception:
                 pass
             tick += 1

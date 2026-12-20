@@ -366,7 +366,7 @@ async fn send_chat(server: &crate::server_config::ServerConfig, text: &str) -> R
         .map_err(|e| e.to_string())?;
     let mut req = client
         .post(server.url("/api/v1/chat/messages"))
-        .json(&json!({ "conversation_id": null, "kind": "daily", "content": text }));
+        .json(&json!({ "conversation_id": null, "kind": "daily", "content": text, "channel": "voice" }));
     if let Some(a) = server.authorization() {
         req = req.header("Authorization", a);
     }

@@ -11,6 +11,8 @@ _TEST_DB_URL = os.environ.get(
 os.environ["PERSONAL_OS_DATABASE_URL"] = _TEST_DB_URL
 # Keep legacy-mocked test files isolated on the legacy pipeline unless a test overrides it (e.g. test_semantic_architecture.py).
 os.environ.setdefault("PERSONAL_OS_SEMANTIC_PIPELINE_MODE", "legacy")
+# Older chat tests mock the fixed pipeline's capabilities; the agent has its own tests (test_agent_core.py).
+os.environ.setdefault("PERSONAL_OS_CHAT_ENGINE", "legacy")
 
 import pytest  # noqa: E402
 from sqlalchemy import text  # noqa: E402

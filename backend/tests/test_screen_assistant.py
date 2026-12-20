@@ -113,11 +113,11 @@ def test_config_defaults_and_update(api, vendor):
     r = api.get("/api/v1/screen/config")
     assert r.status_code == 200
     j = r.json()
-    assert j["control"] == "off" and j["vision_provider"] == "auto" and j["max_steps"] == 10
+    assert j["control"] == "off" and j["vision_provider"] == "auto" and j["max_retries"] == 10 and "max_steps" not in j
     assert "keepassxc" in j["private_apps"]
     assert j["vision"]["uses_chat_model"] is True and {l["id"] for l in j["levels"]} == {"off", "ask", "auto"}
-    r = api.put("/api/v1/screen/config", json={"control": "ask", "max_steps": 99})
-    assert r.json()["control"] == "ask" and r.json()["max_steps"] == 30
+    r = api.put("/api/v1/screen/config", json={"control": "ask", "max_retries": 99})
+    assert r.json()["control"] == "ask" and r.json()["max_retries"] == 30
     assert api.put("/api/v1/screen/config", json={"control": "root"}).status_code == 400
     assert api.put("/api/v1/screen/config", json={"vision_provider": "nope"}).status_code == 400
     r = api.put("/api/v1/screen/config", json={"vision_provider": "openai", "vision_model": "gpt-4o-mini"})
@@ -194,11 +194,30 @@ def test_step_never_reaches_private_apps(api, vendor):
     assert r.status_code == 403 and not vendor.of("/v1/chat/completions")
 
 
-def test_step_limit(api, vendor):
-    setup_openai(api, vendor, {"action": "click", "element": 1})
-    api.put("/api/v1/screen/config", json={"max_steps": 2})
-    j = api.post("/api/v1/screen/step", json=body(step=2)).json()
-    assert j["finished"] is True and j["action"] == "tell" and not vendor.of("/v1/chat/completions")
+def test_a_long_task_is_not_cut_off_at_ten_steps(api, vendor):
+    """Steps are not counted for the user: only a runaway (80+) is stopped, and nothing says 'step 11 of 10'."""
+    setup_openai(api, vendor, {"action": "point", "element": 1, "say": "Here."})
+    j = api.post("/api/v1/screen/step", json=body(step=25)).json()
+    assert j["action"] == "point" and "max_steps" not in j
+    j = api.post("/api/v1/screen/step", json=body(step=assistant.HARD_STEP_CAP)).json()
+    assert j["finished"] is True and j["action"] == "tell"
+
+
+def test_retry_is_told_to_the_model_and_steps_are_not(api, vendor):
+    setup_openai(api, vendor, {"action": "point", "element": 1})
+    api.post("/api/v1/screen/step", json=body(step=3, retry=2))
+    text = vendor.of("/v1/chat/completions")[-1]["body"]["messages"][1]["content"][0]["text"]
+    assert "The last attempt failed (try 3)" in text and "Step 4" not in text and "of at most" not in text
+
+
+def test_legacy_max_steps_is_read_as_retries():
+    assert assistant.settings_from({"screen_assistant": {"max_steps": 4}})["max_retries"] == 4
+
+
+def test_unusable_replies_are_flagged_as_problems_but_refusals_end_the_task():
+    assert plan({"action": "click"})["problem"] == "no target"
+    out = plan({"action": "type", "text": "x", "element": 3})  # a password field
+    assert out["finished"] is True and out["problem"] == ""
 
 
 def test_step_errors_are_readable(api, vendor):

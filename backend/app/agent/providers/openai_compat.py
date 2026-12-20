@@ -179,6 +179,7 @@ class OpenAICompatibleProvider:
         demos: list[dict[str, Any]] | None = None,
         temperature: float = 0.0,
         timeout: float | None = None,
+        max_tokens: int | None = None,
     ) -> ProviderResponse:
         schema_str = json.dumps(json_schema, separators=(",", ":"))
         messages: list[dict[str, str]] = [
@@ -207,10 +208,14 @@ class OpenAICompatibleProvider:
         }
         if temperature != 0.0:
             body["temperature"] = temperature
+        if max_tokens:
+            body["max_tokens"] = max(int(body.get("max_tokens") or 0), int(max_tokens))
         if self.runtime.spec.structured == "native":
+            # strict mode forbids open objects (the agent's tool arguments are one)
+            strict = '"additionalProperties":true' not in schema_str
             body["response_format"] = {
                 "type": "json_schema",
-                "json_schema": {"name": capability, "strict": True, "schema": json_schema},
+                "json_schema": {"name": capability, "strict": strict, "schema": json_schema},
             }
         t0 = time.perf_counter()
         data = await self._post_chat(body, timeout or self.timeout_seconds)
@@ -237,6 +242,7 @@ class OpenAICompatibleProvider:
         temperature: float = 0.2,
         timeout: float | None = None,
         reasoning: bool = False,
+        max_tokens: int | None = None,
     ) -> ProviderResponse:
         use_thinking = should_use_thinking(None, explicit_reasoning=reasoning)
         sampling = get_unsloth_sampling_params(use_thinking=use_thinking, is_json=False)
@@ -248,6 +254,8 @@ class OpenAICompatibleProvider:
             ],
             **self._sampling_body(sampling),
         }
+        if max_tokens:
+            body["max_tokens"] = max(int(body.get("max_tokens") or 0), int(max_tokens))
         t0 = time.perf_counter()
         data = await self._post_chat(body, timeout or self.timeout_seconds)
         latency_ms = (time.perf_counter() - t0) * 1000.0

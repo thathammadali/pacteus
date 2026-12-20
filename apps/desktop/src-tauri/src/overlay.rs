@@ -6,7 +6,7 @@
 //! starts only when the screen assistant needs it, and it exits when the session ends (or when the main app does: it quits
 //! when its stdin closes). The main app sends it one JSON command per line:
 //!   {"cmd":"setup","x":0,"y":0,"w":1920,"h":1080}            which monitor to cover (default: primary)
-//!   {"cmd":"point","x":0.4,"y":0.2,"label":"Save","say":"Click Save","step":"2/10"}
+//!   {"cmd":"point","x":0.4,"y":0.2,"label":"Save","say":"Click Save","step":"Retrying (2/10)"}   (step is a small header note, empty normally)
 //!   {"cmd":"say","say":"…"}                                   a caption with no target
 //!   {"cmd":"click"}                                           ripple at the target
 //!   {"cmd":"hide"} | {"cmd":"quit"}
@@ -481,7 +481,7 @@ mod linux {
         cr.set_font_size(11.0);
         cr.set_source_rgba(0.72, 0.66, 1.0, 1.0);
         cr.move_to(x + pad, y + 15.0);
-        let head = if s.step.is_empty() { "Pacteus".to_string() } else { format!("Pacteus · step {}", s.step) };
+        let head = if s.step.is_empty() { "Pacteus".to_string() } else { format!("Pacteus · {}", s.step) };
         let _ = cr.show_text(&head);
         cr.set_font_size(15.0);
         cr.set_source_rgba(0.96, 0.96, 0.98, 1.0);

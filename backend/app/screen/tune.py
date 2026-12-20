@@ -192,7 +192,7 @@ async def _look(job: Job, stored: dict[str, Any], scene: Scene, label: str, size
     b64, mime, w, h = vision.prepare(scene.b64, "image/jpeg", size)
     p = Probe(label=label, sent=(w, h), b64=b64, mime=mime)
     goal = f"find the {label} button"
-    text = assistant.build_user_text(goal=goal, mode="show", width=w, height=h, elements=[], history=[], app="Pacteus", window="Tuning screen", step=0, max_steps=10)
+    text = assistant.build_user_text(goal=goal, mode="show", width=w, height=h, elements=[], history=[], app="Pacteus", window="Tuning screen")
     t0 = time.perf_counter()
     try:
         raw, data, _v, _used, ms = await vision._chat(stored, system=assistant.SYSTEM_PROMPT, user_text=text, image_b64=b64, mime=mime, force=force)

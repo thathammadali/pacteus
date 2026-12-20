@@ -251,6 +251,25 @@ pub fn changed(a: &Thumb, b: &Thumb, ignore: &[Area]) -> bool {
     differ >= 6 && differ * 1000 >= seen * 25 // at least 2.5% of what we can see
 }
 
+/// True when two pictures look the same to a person: nothing that was clicked or typed left a mark. Much more sensitive than
+/// `changed` (which asks for a clear difference), because it is only used to say "that did nothing".
+pub fn identical(a: &Thumb, b: &Thumb, ignore: &[Area]) -> bool {
+    if a.px.len() != b.px.len() || (a.aspect / b.aspect - 1.0).abs() > 0.02 {
+        return false; // another monitor or size: cannot tell, so do not claim nothing happened
+    }
+    let mut differ = 0u32;
+    for i in 0..a.px.len() {
+        let (cx, cy) = (((i as u32 % THUMB_W) as f64 + 0.5) / THUMB_W as f64, ((i as u32 / THUMB_W) as f64 + 0.5) / THUMB_H as f64);
+        if ignore.iter().any(|(l, t, r, bt)| cx >= *l && cx <= *r && cy >= *t && cy <= *bt) {
+            continue;
+        }
+        if (a.px[i] as i32 - b.px[i] as i32).abs() > 3 {
+            differ += 1;
+        }
+    }
+    differ <= 1
+}
+
 pub fn aspect_matches(w: u32, h: u32, want: f64) -> bool {
     if h == 0 || want <= 0.0 {
         return true;
@@ -312,19 +331,62 @@ fn crop_image(img: image::DynamicImage, f: (f64, f64, f64, f64)) -> image::Dynam
     }
 }
 
-/// The focused window according to ActivityWatch, so the private-apps list can still be applied to our own screenshots.
-pub async fn active_window() -> (String, String) {
+/// The most recent focused windows according to ActivityWatch, newest first: (app, title).
+async fn recent_windows(limit: usize) -> Vec<(String, String)> {
     let base = std::env::var("PACTEUS_ACTIVITYWATCH_URL").unwrap_or_else(|_| "http://127.0.0.1:5600".into());
     let base = base.trim_end_matches('/').to_string();
-    let Ok(http) = reqwest::Client::builder().timeout(Duration::from_secs(2)).build() else { return Default::default() };
-    let Ok(resp) = http.get(format!("{base}/api/0/buckets/")).send().await else { return Default::default() };
-    let Ok(buckets) = resp.json::<Value>().await else { return Default::default() };
-    let Some(id) = buckets.as_object().and_then(|o| o.keys().find(|k| k.starts_with("aw-watcher-window")).cloned()) else { return Default::default() };
-    let Ok(resp) = http.get(format!("{base}/api/0/buckets/{id}/events")).query(&[("limit", "1")]).send().await else { return Default::default() };
-    let Ok(events) = resp.json::<Value>().await else { return Default::default() };
-    let d = events.get(0).and_then(|e| e.get("data"));
-    let s = |k: &str| d.and_then(|d| d.get(k)).and_then(Value::as_str).unwrap_or("").to_string();
-    (s("app"), s("title"))
+    let Ok(http) = reqwest::Client::builder().timeout(Duration::from_secs(2)).build() else { return Vec::new() };
+    let Ok(resp) = http.get(format!("{base}/api/0/buckets/")).send().await else { return Vec::new() };
+    let Ok(buckets) = resp.json::<Value>().await else { return Vec::new() };
+    let Some(id) = buckets.as_object().and_then(|o| o.keys().find(|k| k.starts_with("aw-watcher-window")).cloned()) else { return Vec::new() };
+    let Ok(resp) = http.get(format!("{base}/api/0/buckets/{id}/events")).query(&[("limit", limit.to_string())]).send().await else { return Vec::new() };
+    let Ok(events) = resp.json::<Value>().await else { return Vec::new() };
+    events
+        .as_array()
+        .map(|list| {
+            list.iter()
+                .map(|e| {
+                    let d = e.get("data");
+                    let s = |k: &str| d.and_then(|d| d.get(k)).and_then(Value::as_str).unwrap_or("").to_string();
+                    (s("app"), s("title"))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The focused window according to ActivityWatch, so the private-apps list can still be applied to our own screenshots.
+pub async fn active_window() -> (String, String) {
+    recent_windows(1).await.into_iter().next().unwrap_or_default()
+}
+
+fn is_ours(app: &str, window: &str) -> bool {
+    let (a, w) = (app.to_lowercase(), window.to_lowercase());
+    a.contains("pacteus") || w.contains("pacteus")
+}
+
+/// The app the person was working in: the newest focused window that is not one of Pacteus's own (the assistant's window
+/// takes the focus when it opens). ActivityWatch first, Screenpipe's newest frame when ActivityWatch has nothing.
+pub async fn foreground_app(sp: &Screenpipe) -> (String, String) {
+    if let Some(found) = recent_windows(8).await.into_iter().find(|(a, w)| !(a.is_empty() && w.is_empty()) && !is_ours(a, w)) {
+        return found;
+    }
+    match sp.latest().await {
+        Ok(m) if !is_ours(&m.app, &m.window) => (m.app, m.window),
+        _ => Default::default(),
+    }
+}
+
+/// The window that has the focus right now, but only when it is not ours. Empty when nothing is known.
+pub async fn front_window_now(sp: &Screenpipe) -> (String, String) {
+    let first = active_window().await;
+    if first.0.is_empty() && first.1.is_empty() {
+        return match sp.latest().await {
+            Ok(m) => (m.app, m.window),
+            Err(_) => Default::default(),
+        };
+    }
+    first
 }
 
 /// `file:///home/me/Pictures/Screenshot%20from%202026.png` -> the path.
@@ -535,6 +597,24 @@ mod tests {
         let mut out = std::io::Cursor::new(Vec::new());
         image::DynamicImage::ImageRgb8(img).write_to(&mut out, image::ImageFormat::Png).unwrap();
         out.into_inner()
+    }
+
+    fn thumb_of(f: impl Fn(u32, u32) -> u8) -> Thumb {
+        let img = image::GrayImage::from_fn(1280, 720, |x, y| image::Luma([f(x, y)]));
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageLuma8(img).write_to(&mut out, image::ImageFormat::Png).unwrap();
+        thumb(&out.into_inner()).unwrap()
+    }
+
+    #[test]
+    fn identical_notices_a_small_change_but_not_noise_or_ignored_areas() {
+        let base = thumb_of(|x, _| (x / 10 % 200) as u8);
+        assert!(identical(&base, &thumb_of(|x, _| (x / 10 % 200) as u8), &[]));
+        // a block the size of a tab (about 3 cells wide, 2 tall) lighting up is a change
+        let marked = thumb_of(|x, y| if (600..700).contains(&x) && (100..160).contains(&y) { 250 } else { (x / 10 % 200) as u8 });
+        assert!(!identical(&base, &marked, &[]));
+        // unless that area is one we were told to ignore (the overlay, the clock)
+        assert!(identical(&base, &marked, &[(0.4, 0.0, 0.6, 0.4)]));
     }
 
     #[test]

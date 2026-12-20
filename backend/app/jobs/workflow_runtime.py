@@ -256,6 +256,14 @@ def start_workflow(
     return wf
 
 
+def _mentor_on(db: Session) -> bool:
+    from app.agent.core import settings as agent_settings
+
+    if (app_cfg.chat_engine or "agent").lower() != "agent":
+        return False  # the legacy pipeline keeps its legacy check-ins
+    return bool(agent_settings.load(db)["mentor"].get("enabled", True))
+
+
 def advance_workflow(db: Session, wf: WorkflowRecord, *, now_utc: datetime | None = None) -> WorkflowRecord:
     """Execute next durable workflow step idempotently; safe to replay after crash/restart."""
     now = now_utc or utc_now()
@@ -370,6 +378,11 @@ def advance_workflow(db: Session, wf: WorkflowRecord, *, now_utc: datetime | Non
                         )
                         reminded.append(t.id)
             wf.state_data = {**wf.state_data, "reminded_task_ids": reminded}
+            wf.current_step = "done"
+            wf.status = "completed"
+
+        elif wf.workflow_type == "proactive_checkin" and _mentor_on(db):
+            # The mentor (app/mentor) replaces these fixed-text check-ins with follow-ups written from the situation.
             wf.current_step = "done"
             wf.status = "completed"
 

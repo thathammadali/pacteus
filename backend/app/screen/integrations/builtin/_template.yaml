@@ -1,0 +1,58 @@
+# TEMPLATE for a Pacteus app integration. Copy it, rename it (e.g. vlc.yaml), change everything marked CHANGE.
+# Put your copy in ~/.config/pacteus/integrations/  (files that start with _ or . are ignored, so this one is never loaded).
+# Full rules: docs/INTEGRATIONS.md.  Check a file:  bash tools/check-integration.sh ~/.config/pacteus/integrations/vlc.yaml
+schema: 1
+id: example-player            # CHANGE: lower-case letters, digits, - or _
+name: Example Player          # CHANGE
+description: Playback controls for Example Player, done with its keyboard shortcuts.
+version: 1
+author: you
+platforms: [linux, windows]   # the systems these shortcuts are right for
+
+match:
+  apps: [exampleplayer]            # CHANGE: lower-case part of the process or window-class name
+  windows: ["example player"]      # CHANGE (optional): part of the window title
+
+launch:                            # optional; remove if the app should not be started by Pacteus
+  command: [exampleplayer]         # a program name found on PATH. Running programs needs "integration_commands" for files you add yourself.
+  wait_for_window: Example Player
+  timeout: 8000
+
+actions:
+  play_pause:
+    title: Play or pause
+    description: Toggle playback.
+    phrases: [play, pause, play pause, resume, pause the video, play the video]
+    steps:
+      - key: space
+    tip: "Press Space."
+
+  open_file_by_name:
+    title: "Open the file {name}"
+    description: Open a file by typing its name in the open dialog.
+    params:
+      name: {type: text, description: "File name, e.g. holiday.mp4"}
+    phrases: ["open file {name}", "play the file {name}"]
+    steps:
+      - key: ctrl+o
+      - wait_for_window: Open
+      - type: "{name}"
+      - key: enter
+    expect: {window_changes: true}
+    tip: "Press Ctrl+O, type the file name and press Enter."
+
+  close_window:
+    title: Close the player
+    phrases: [close the player, quit the player]
+    sensitive: true                # asks first, even in Automatic
+    steps:
+      - key: ctrl+q
+
+vision:
+  notes: >
+    Describe the window for a model that only sees a screenshot: the main areas from top to bottom, what each control looks
+    like and where it sits. Example: a menu bar along the top, the video in the middle, a control bar at the bottom with a
+    round play button at the far left and a volume slider at the far right.
+  tasks:
+    - when: seek to a position in the video
+      hint: The seek bar is the long thin horizontal bar directly above the play button; click a point on it.

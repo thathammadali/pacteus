@@ -246,7 +246,7 @@
     const needsReply = Boolean(state.requires_response) && !sending && !liveThinking;
     responseFormEl.classList.toggle("awaiting-reply", needsReply);
     responseInputEl.placeholder = assist
-      ? assistIdle() ? "Ask about your screen…" : "Working… press Stop to interrupt"
+      ? assistIdle() ? "Ask about your screen…" : "Change it, add something, or say stop"
       : needsReply
         ? state.response_prompt || "Reply to Pacteus..."
         : "Message Pacteus…";
@@ -308,12 +308,18 @@
             renderCompanionState(parsed.data);
             return;
           }
-          if (parsed.event_type === "intervention.delivered") {
-            if (parsed.data?.message && invoke) {
+          if (parsed.event_type === "intervention.delivered" || (parsed.event_type === "intervention.updated" && parsed.data?.category === "mentor")) {
+            // Mentor follow-ups carry the user's channel choices (Settings > Assistant); other interventions keep notifying.
+            const sc = parsed.data?.source_context || {};
+            const isMentor = parsed.data?.category === "mentor";
+            if (parsed.data?.message && invoke && (!isMentor || sc.notify !== false)) {
               invoke("notify_native", {
-                title: "Pacteus",
+                title: isMentor ? "Pacteus · follow-up" : "Pacteus",
                 body: String(parsed.data.message),
               }).catch(() => {});
+            }
+            if (isMentor && sc.speak && parsed.data?.message && invoke) {
+              invoke("speak_reply", { text: String(parsed.data.message), force: true }).catch(() => {}); // the user turned on spoken follow-ups
             }
             refreshCompanionState();
           } else if (parsed.event_type === "settings.updated") {
@@ -371,7 +377,7 @@
     if (!text || sending) return;
 
     // In assistant mode what you type is the next request for the screen assistant, not a chat message.
-    if (assist && !assistIdle()) return; // working: the text stays in the box, Stop interrupts
+    // Working: the text goes to the assistant as an intervention (stop / change / add). The server decides which.
     if (assist && invoke) {
       responseInputEl.value = "";
       saveDraft("");
@@ -562,7 +568,12 @@
   const assistStopEl = document.getElementById("assist-stop");
   const assistExitEl = document.getElementById("assist-exit");
   const WORKING = ["looking", "thinking", "waiting", "confirm", "approval", "step"];
-  const stepTag = (a) => (a.step && a.max ? ` (step ${a.step}/${a.max})` : "");
+  // No step counter: a task takes as many steps as it needs. Only failures are shown, as "Retrying (n/max)".
+  const stepTag = (a) => {
+    const r = (a.retry || 0) > 0 ? ` · Retrying (${a.retry}/${a.max_retries || 10})` : "";
+    const q = (a.queued || 0) > 0 ? ` · ${a.queued} waiting` : "";
+    return r + q;
+  };
   const assistIdle = () => Boolean(assist) && !WORKING.includes(assist.phase);
   function assistCopy() {
     const a = assist;
@@ -578,7 +589,7 @@
         t = `Thinking…${stepTag(a)}`;
         break;
       case "waiting":
-        t = `${a.say || ""}\nDo it, and I'll look again. Press Next if I'm slow.`.trim();
+        t = `${a.say || ""}\nDo it, and I'll look again. Press Next if I'm slow.${stepTag(a)}`.trim();
         break;
       case "confirm":
         t = `${a.say || "I'm about to act."}\nShall I?`;
@@ -589,7 +600,7 @@
         t = `${a.say || ""}\nAnything else? Ask me, or press Exit to leave assistant mode.`.trim();
         break;
       default:
-        t = a.say || "";
+        t = `${a.say || ""}${WORKING.includes(a.phase) ? stepTag(a) : ""}`;
     }
     return assistNote ? `${t}\n${assistNote}` : t;
   }
@@ -609,7 +620,7 @@
     assistNoEl?.classList.toggle("hidden", assist?.phase !== "confirm");
     assistStopEl?.classList.toggle("hidden", !assist || idle);
     if (assist) {
-      responseInputEl.placeholder = idle ? "Ask about your screen…" : "Working… press Stop to interrupt";
+      responseInputEl.placeholder = idle ? "Ask about your screen…" : "Change it, add something, or say stop";
       if (idle && document.hasFocus()) responseInputEl.focus();
     }
     const mood = assistMood();

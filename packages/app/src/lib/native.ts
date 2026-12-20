@@ -123,8 +123,11 @@ export interface AssistEvent {
   label?: string;
   action?: string;
   mode?: "show" | "do";
-  step?: number;
-  max?: number;
+  /** Failures so far in a row, 0 when nothing is going wrong. Only then does the UI say "Retrying (n/max)". */
+  retry?: number;
+  max_retries?: number;
+  /** Requests waiting behind the current task. */
+  queued?: number;
   text?: string;
   key?: string;
   question?: boolean;

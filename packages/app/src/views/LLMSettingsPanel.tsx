@@ -9,6 +9,7 @@ import {
   type LLMTestResult,
 } from "@pacteus/api";
 import { Pressable, Select, SelectOption, Text, TextInput, View } from "../ui";
+import { TextTuningCard } from "./TextTuningCard";
 import { AlertTriangle, Loader2 } from "../ui/icons";
 
 const errText = (e: unknown): string => {
@@ -433,6 +434,13 @@ export function LLMSettingsPanel() {
           ) : null}
         </View>
       ) : null}
+
+      <TextTuningCard
+        local={providers.find((p) => p.id === cfg.provider)?.kind === "local"}
+        online={online}
+        adapt={cfg.adapt_text_to_model}
+        onAdaptChange={(on) => void applyMemory({ adapt_text_to_model: on })}
+      />
 
       <View className="bg-[#202123] border border-white/[0.08] rounded-xl p-3 space-y-3">
         <Text className="text-[#ececec] font-semibold">Memory search (embeddings)</Text>

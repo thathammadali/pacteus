@@ -1,0 +1,328 @@
+# Firefox. Shortcuts are the same on Linux and Windows (macOS uses Cmd instead of Ctrl, so it is not listed here).
+schema: 1
+id: firefox
+name: Firefox
+description: Tabs, addresses, searching, history and page navigation in Mozilla Firefox, done with its keyboard shortcuts.
+version: 1
+author: Pacteus
+platforms: [linux, windows]
+
+match:
+  apps: [firefox, navigator]          # "Navigator" is the window class Firefox reports on X11
+  windows: ["mozilla firefox"]
+
+launch:
+  command: [firefox]                  # starts Firefox, or brings the running one forward
+  wait_for_window: Mozilla Firefox
+  timeout: 12000
+
+actions:
+  new_tab:
+    title: Open a new tab
+    description: Open a new empty tab and switch to it.
+    phrases: [new tab, open a new tab, open new tab, open another tab, open a tab, create a new tab, make a new tab, add a new tab]
+    steps:
+      - key: ctrl+t
+      - wait: 400
+    expect: {window_changes: true}
+    tip: "Press Ctrl+T to open a new tab."
+
+  open_url:
+    title: "Go to {url}"
+    description: "Load a web address in the current tab. Also works for about: pages such as about:preferences."
+    params:
+      url: {type: url, description: "Web address, e.g. youtube.com or https://example.org/page"}
+    phrases:
+      - go to {url}
+      - open {url}
+      - visit {url}
+      - navigate to {url}
+      - browse to {url}
+      - load {url}
+      - take me to {url}
+      - open the website {url}
+      - open the site {url}
+      - open website {url}
+    steps:
+      - key: ctrl+l
+      - wait: 200
+      - type: "{url}"
+      - key: enter
+      - wait: 1500
+    expect: {screen_changes: true}
+    tip: "Press Ctrl+L, type {url} and press Enter."
+
+  open_url_in_new_tab:
+    title: "Open {url} in a new tab"
+    description: Open a web address in a new tab, keeping the current page.
+    params:
+      url: {type: url, description: "Web address"}
+    phrases: ["open {url} in a new tab", "go to {url} in a new tab", "open a new tab and go to {url}", "open a new tab with {url}"]
+    steps:
+      - key: ctrl+t
+      - wait: 400
+      - type: "{url}"
+      - key: enter
+      - wait: 1500
+    expect: {screen_changes: true}
+    tip: "Press Ctrl+T, type {url} and press Enter."
+
+  open_url_in_new_window:
+    title: "Open {url} in a new window"
+    description: Open a web address in a new Firefox window. Works even when Firefox is not in front, by running a command.
+    params:
+      url: {type: url, description: "Web address"}
+    phrases: ["open {url} in a new window", "go to {url} in a new window"]
+    needs_focus: false
+    steps:
+      - exec: [firefox, --new-window, "{url}"]
+      - wait: 1500
+    expect: {screen_changes: true}
+    tip: "Press Ctrl+N, then Ctrl+L, type {url} and press Enter."
+
+  web_search:
+    title: "Search the web for {query}"
+    description: Search with Firefox's default search engine from the address bar. Use for a general web search, not for a search box on a particular website.
+    params:
+      query: {type: text, description: "What to search for"}
+    phrases: ["search the web for {query}", "search google for {query}", "google {query}", "web search for {query}", "search the internet for {query}"]
+    steps:
+      - key: ctrl+l
+      - wait: 200
+      - type: "{query}"
+      - key: enter
+      - wait: 1500
+    expect: {screen_changes: true}
+    tip: "Press Ctrl+L, type your search and press Enter."
+
+  focus_address_bar:
+    title: Select the address bar
+    description: Put the cursor in the address bar so that something can be typed there.
+    phrases: [select the address bar, click the address bar, focus the address bar, select the url bar]
+    steps:
+      - key: ctrl+l
+    tip: "Press Ctrl+L to select the address bar."
+
+  find_in_page:
+    title: "Find {text} on the page"
+    description: Open the find bar and search the current page for some text.
+    params:
+      text: {type: text, description: "Text to look for on the page"}
+    phrases: ["find {text} on the page", "find {text} on this page", "search the page for {text}", "search this page for {text}"]
+    steps:
+      - key: ctrl+f
+      - wait: 200
+      - type: "{text}"
+      - key: enter
+    tip: "Press Ctrl+F and type what to find."
+
+  close_tab:
+    title: Close this tab
+    description: Close the current tab.
+    phrases: [close the tab, close this tab, close the current tab, close tab]
+    sensitive: true
+    steps:
+      - key: ctrl+w
+    tip: "Press Ctrl+W to close the tab."
+
+  reopen_closed_tab:
+    title: Reopen the tab that was just closed
+    phrases: [reopen the closed tab, reopen the last tab, reopen closed tab, undo close tab, restore the closed tab]
+    steps:
+      - key: ctrl+shift+t
+    tip: "Press Ctrl+Shift+T to reopen the last closed tab."
+
+  next_tab:
+    title: Switch to the next tab
+    phrases: [next tab, go to the next tab, switch to the next tab]
+    steps:
+      - key: ctrl+pagedown
+    expect: {window_changes: true}
+    tip: "Press Ctrl+PageDown for the next tab."
+
+  previous_tab:
+    title: Switch to the previous tab
+    phrases: [previous tab, go to the previous tab, switch to the previous tab, last tab]
+    steps:
+      - key: ctrl+pageup
+    expect: {window_changes: true}
+    tip: "Press Ctrl+PageUp for the previous tab."
+
+  back:
+    title: Go back one page
+    phrases: [go back, back, go to the previous page, navigate back]
+    steps:
+      - key: alt+left
+    expect: {screen_changes: true}
+    tip: "Press Alt+Left to go back."
+
+  forward:
+    title: Go forward one page
+    phrases: [go forward, forward, go to the next page, navigate forward]
+    steps:
+      - key: alt+right
+    expect: {screen_changes: true}
+    tip: "Press Alt+Right to go forward."
+
+  reload:
+    title: Reload the page
+    phrases: [reload, reload the page, refresh, refresh the page, reload this page]
+    steps:
+      - key: f5
+    tip: "Press F5 to reload."
+
+  new_window:
+    title: Open a new window
+    phrases: [new window, open a new window, open new window]
+    steps:
+      - key: ctrl+n
+      - wait: 600
+    expect: {window_changes: true}
+    tip: "Press Ctrl+N for a new window."
+
+  private_window:
+    title: Open a private window
+    phrases: [private window, open a private window, new private window, incognito, open incognito]
+    steps:
+      - key: ctrl+shift+p
+      - wait: 600
+    expect: {window_changes: true}
+    tip: "Press Ctrl+Shift+P for a private window."
+
+  bookmark_page:
+    title: Bookmark this page
+    description: Opens the bookmark dialog for the current page (it does not confirm it).
+    phrases: [bookmark this page, bookmark the page, add a bookmark, bookmark this, save this page as a bookmark]
+    steps:
+      - key: ctrl+d
+    tip: "Press Ctrl+D to bookmark the page."
+
+  show_history:
+    title: Show the browsing history
+    phrases: [show history, open history, show the history, show my history, open the history]
+    steps:
+      - key: ctrl+h
+    tip: "Press Ctrl+H to show the history sidebar."
+
+  show_downloads:
+    title: Show downloads
+    phrases: [show downloads, open downloads, show my downloads, open the downloads]
+    steps:
+      - key: ctrl+shift+y
+    tip: "Press Ctrl+Shift+Y for the downloads."
+
+  open_settings:
+    title: Open Firefox settings
+    phrases: [open settings, open firefox settings, open preferences, open firefox preferences, open the settings]
+    steps:
+      - key: ctrl+t
+      - wait: 400
+      - type: "about:preferences"
+      - key: enter
+      - wait: 1200
+    expect: {screen_changes: true}
+    tip: "Open the menu at the top right and choose Settings."
+
+  fullscreen:
+    title: Toggle full screen
+    phrases: [full screen, go full screen, toggle full screen, exit full screen, enter full screen]
+    steps:
+      - key: f11
+    tip: "Press F11 for full screen."
+
+  zoom_reset:
+    title: Reset the page zoom
+    phrases: [reset zoom, reset the zoom, reset page zoom]
+    steps:
+      - key: ctrl+0
+    tip: "Press Ctrl+0 to reset the zoom."
+
+  mute_tab:
+    title: Mute or unmute this tab
+    phrases: [mute the tab, mute this tab, unmute the tab, unmute this tab, mute tab]
+    steps:
+      - key: ctrl+m
+    tip: "Press Ctrl+M to mute or unmute the tab."
+
+  scroll_down:
+    title: Scroll the page down
+    phrases: [scroll down, scroll the page down, page down]
+    steps:
+      - key: pagedown
+    tip: "Press Page Down or use the mouse wheel."
+
+  scroll_up:
+    title: Scroll the page up
+    phrases: [scroll up, scroll the page up, page up]
+    steps:
+      - key: pageup
+    tip: "Press Page Up or use the mouse wheel."
+
+  top_of_page:
+    title: Go to the top of the page
+    phrases: [go to the top, top of the page, scroll to the top, scroll to top]
+    steps:
+      - key: home
+    tip: "Press Home to jump to the top."
+
+  bottom_of_page:
+    title: Go to the bottom of the page
+    phrases: [go to the bottom, bottom of the page, scroll to the bottom, scroll to bottom]
+    steps:
+      - key: end
+    tip: "Press End to jump to the bottom."
+
+  # ---- through the Firefox Control MCP server (eyalzh/browser-control-mcp + its Firefox add-on), when it is set up in Settings -> MCP.
+  # These read the browser's own state, which no shortcut can do. Without that server they are not offered.
+  list_open_tabs:
+    title: List the open tabs
+    description: Read out which tabs are open in Firefox (titles and addresses). Needs the Firefox Control MCP server.
+    phrases: [list my tabs, list the open tabs, what tabs are open, which tabs are open, what tabs do i have open, read out my tabs]
+    mcp:
+      - {server: [firefox-control, browser-control, firefox], tool: get-list-of-open-tabs}
+    report: true
+    tip: "Click the list-all-tabs button (a small v) at the right end of the tab strip."
+
+  recent_history:
+    title: Read my recent browsing history
+    description: Read out what was visited recently. Needs the Firefox Control MCP server.
+    phrases: [what did i visit recently, show my recent history, read my recent history, what have i been browsing]
+    mcp:
+      - {server: [firefox-control, browser-control, firefox], tool: get-recent-browser-history}
+    report: true
+    tip: "Press Ctrl+H to open the history sidebar."
+
+  search_history:
+    title: "Search my history for {query}"
+    description: Look through recent history for a word or site. Needs the Firefox Control MCP server.
+    params:
+      query: {type: text, description: "What to look for in the history"}
+    phrases: ["search my history for {query}", "find {query} in my history", "did i visit {query}"]
+    mcp:
+      - {server: [firefox-control, browser-control, firefox], tool: get-recent-browser-history, args: {searchQuery: "{query}"}}
+    report: true
+    tip: "Press Ctrl+H and type {query} in the search box of the history sidebar."
+
+vision:
+  notes: >
+    Firefox window, top to bottom: (1) the tab strip along the very top with one rounded tab per page; each tab has the page
+    icon and title on its left and a small x on its right; a small "+" button (new tab) sits immediately to the right of the
+    last tab; a "v" list-all-tabs button is at the far right of the strip. (2) The toolbar under the tabs: back arrow, forward
+    arrow and reload arrow at the left, then a wide rounded address bar in the middle ("Search or enter address"), then
+    extension and account icons, and the menu button with three horizontal lines at the far right. (3) Optionally a bookmarks
+    bar. (4) The page itself fills the rest. A sidebar may be open on the left. Windows from other apps may overlap it.
+  tasks:
+    - when: open a new tab by clicking
+      hint: The new-tab button is a small "+" at the right end of the tab strip, directly after the last tab, at the very top of the Firefox window. It is not inside the page, and never in the middle of the screen.
+    - when: type or change the address, go to a website, search
+      hint: Click the wide address bar in the toolbar below the tab strip (it says "Search or enter address" or shows the current address), then type and press Enter.
+    - when: go back, forward, reload
+      hint: These are the first three icons at the left of the toolbar, left of the address bar; back is the left arrow.
+    - when: open the Firefox menu or settings
+      hint: The menu button (three horizontal lines) is at the far right of the toolbar, right of the address bar.
+    - when: close a tab
+      hint: Each tab has a small x at its right edge. Click the x of the tab you mean, not the window's close button at the top right.
+    - when: pick a result, open a video, open a link in a list of results
+      hint: Click the title text or the large thumbnail of the item. Skip results labelled Ad, Ads or Sponsored. Prefer the first real result unless the request names another.
+    - when: find something on the page
+      hint: Press ctrl+f to open the find bar at the bottom of the window, type the text, press Enter.

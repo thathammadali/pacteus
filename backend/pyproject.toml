@@ -14,6 +14,8 @@ dependencies = [
     "alembic>=1.13.0",
     "pydantic>=2.7.0",
     "pydantic-settings>=2.3.0",
+    "pyyaml>=6.0",
+    "mcp>=2.0,<3",
     "httpx>=0.27.0",
     "jsonschema>=4.23.0",
     "redis>=5.0.0",
@@ -49,6 +51,9 @@ postgres = [
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["app*"]
+
+[tool.setuptools.package-data]
+"app.screen.integrations" = ["SCHEMA.json", "builtin/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

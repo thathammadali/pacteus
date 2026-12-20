@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 
 class ORMModel(BaseModel):
@@ -34,6 +34,7 @@ class ChatMessageIn(BaseModel):
     content: str = Field(min_length=1)
     kind: str | None = None
     title: str | None = None
+    channel: str = "text"  # text | voice (voice replies are written to be spoken)
 
 
 class ConversationCreateIn(BaseModel):
@@ -64,6 +65,15 @@ class ProposalOut(ORMModel):
     revision_history: list[dict[str, Any]] = Field(default_factory=list)
     created_at: datetime
     resolved_at: datetime | None = None
+    undoable: bool = False  # the assistant saved this itself (or it was approved) and it can be reversed
+
+    @model_validator(mode="after")
+    def _undo_flag(self) -> "ProposalOut":
+        has = any(isinstance(e, dict) and "undo" in e for e in self.revision_history)
+        self.undoable = has and self.status in ("auto_executed", "approved")
+        # the change log itself stays on the server: it can be large and is of no use to a client
+        self.revision_history = [{k: v for k, v in e.items() if k != "undo"} for e in self.revision_history if isinstance(e, dict) and ("version" in e or "undo" not in e)]
+        return self
 
 
 class ChatTurnOut(BaseModel):

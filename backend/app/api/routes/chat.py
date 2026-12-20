@@ -10,7 +10,8 @@ from app.agent.runtime import orchestrator
 from app.api.schemas import ChatMessageIn, ChatTurnOut, ConversationCreateIn, ConversationOut, MessageOut, ProposalOut
 from app.chat import service as chat_svc
 from app.infrastructure.db import get_db
-from app.infrastructure.models import Conversation
+from app.infrastructure.db import utc_now
+from app.infrastructure.models import CommandProposal, Conversation, Message
 from app.onboarding import service as onboarding_svc
 
 router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
@@ -114,6 +115,7 @@ async def send_message(body: ChatMessageIn, db: Session = Depends(get_db)) -> Ch
             conversation_id=body.conversation_id,
             kind=body.kind,
             title=body.title,
+            channel=body.channel,
         )
     except chat_svc.DailyChatLockedError as exc:
         raise HTTPException(status_code=423, detail=str(exc))
@@ -135,7 +137,10 @@ def list_proposals(
 
 
 @router.post("/proposals/{proposal_id}/approve", response_model=ProposalOut)
-def approve_proposal(proposal_id: str, db: Session = Depends(get_db)) -> ProposalOut:
+async def approve_proposal(proposal_id: str, db: Session = Depends(get_db)) -> ProposalOut:
+    prop0 = db.get(CommandProposal, proposal_id)
+    if prop0 is not None and prop0.command_type == "mcp.call" and prop0.status == "pending_approval":
+        return await _approve_mcp_call(db, prop0)
     try:
         prop = orchestrator.approve_proposal(db, proposal_id)
         db.commit()
@@ -143,6 +148,51 @@ def approve_proposal(proposal_id: str, db: Session = Depends(get_db)) -> Proposa
         return prop
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+
+async def _approve_mcp_call(db: Session, prop: CommandProposal) -> CommandProposal:
+    """The user said yes to a tool the assistant wanted to use: run it now and put the result in the chat."""
+    from app.agent.core import mcp_tools
+    from app.infrastructure.sse import sse_broker
+
+    a = prop.arguments_json or {}
+    res = await mcp_tools.call(db, str(a.get("server")), str(a.get("tool")), a.get("args") or {}, confirmed=True)
+    prop.status = "approved" if res["status"] == "ok" else "rejected"
+    prop.resolved_at = utc_now()
+    text = res["text"] if len(res["text"]) < 1500 else res["text"][:1500] + " …"
+    msg = Message(conversation_id=prop.conversation_id, role="assistant", message_type="assistant",
+                  content=(f"Ran {a.get('tool')} ({a.get('server')}):\n\n{text}" if res["status"] == "ok" else f"{a.get('tool')} did not run: {text}"),
+                  metadata_json={"agent": {"engine": "agent", "tools_used": [f"{a.get('server')}/{a.get('tool')}"]}})
+    db.add(msg)
+    db.commit()
+    db.refresh(prop)
+    sse_broker.publish("chat.turn_completed", {"conversation_id": prop.conversation_id, "message_id": msg.id})
+    return prop
+
+
+@router.post("/proposals/{proposal_id}/undo", response_model=ProposalOut)
+def undo_proposal(proposal_id: str, db: Session = Depends(get_db)) -> ProposalOut:
+    """Reverse something the assistant saved (or an approved card): what it created goes, what it changed is put back."""
+    from app.agent.core.undo import undo
+    from app.infrastructure.sse import sse_broker
+    from app.permissions.service import record_audit
+
+    prop = db.get(CommandProposal, proposal_id)
+    if prop is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    if prop.status == "undone":
+        return prop
+    entry = next((e for e in reversed(prop.revision_history or []) if isinstance(e, dict) and "undo" in e), None)
+    if prop.status not in ("auto_executed", "approved") or entry is None:
+        raise HTTPException(status_code=409, detail="This one cannot be undone")
+    counts = undo(db, entry["undo"])
+    prop.status = "undone"
+    prop.resolved_at = utc_now()
+    record_audit(db, "proposal.undone", actor="user", target=prop.id, allowed=True, details={"command_type": prop.command_type, **counts})
+    db.commit()
+    db.refresh(prop)
+    sse_broker.publish("proposal.updated", {"id": prop.id, "status": "undone", "conversation_id": prop.conversation_id})
+    return prop
 
 
 @router.post("/proposals/{proposal_id}/reject", response_model=ProposalOut)

@@ -1,7 +1,7 @@
 """Strict Pydantic v2 output models for Pydantic AI structured extraction (TRD §3, §3.6)."""
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -355,6 +355,40 @@ class StructuredRecordExtractionOutput(StrictModel):
     ongoing_conclusions: list[OngoingConclusionExtractionItem] = Field(default_factory=list)
 
 
+# --- the agent (app/agent/core) ---------------------------------------------------------------------------------------
+class AgentCall(StrictModel):
+    tool: str = Field(max_length=80)
+    args: dict[str, Any] = Field(default_factory=dict)
+
+
+class AgentStepOutput(StrictModel):
+    thought: str = Field(default="", max_length=600)
+    calls: list[AgentCall] = Field(default_factory=list, max_length=8)
+    then: Literal["reply", "continue"] = "reply"
+
+
+class MemoryOp(StrictModel):
+    op: Literal["add", "update", "forget"]
+    fact: str = Field(default="", max_length=500)
+    category: str = "identity_preference"
+    ref: str = ""
+
+
+class MemoryConsolidationOutput(StrictModel):
+    ops: list[MemoryOp] = Field(default_factory=list, max_length=8)
+    about: str = Field(default="", max_length=1500)
+
+
+class MentorMessageOutput(StrictModel):
+    send: bool = True
+    message: str = Field(default="", max_length=600)
+
+
+class CodeAuditOutput(StrictModel):
+    verdict: Literal["safe", "unsure", "unsafe"]
+    reason: str = Field(default="", max_length=400)
+
+
 CAPABILITY_OUTPUT_MODELS: dict[str, type[BaseModel]] = {
     "intent_routing": IntentRoutingOutput,
     "commitment_extraction": CommitmentExtractionOutput,
@@ -371,4 +405,8 @@ CAPABILITY_OUTPUT_MODELS: dict[str, type[BaseModel]] = {
     "structured_record_extraction": StructuredRecordExtractionOutput,
     "domain_router": DomainRouterOutput,
     "dynamic_extraction": DynamicExtractionOutput,
+    "agent_step": AgentStepOutput,
+    "memory_consolidation": MemoryConsolidationOutput,
+    "mentor_message": MentorMessageOutput,
+    "code_audit": CodeAuditOutput,
 }

@@ -151,12 +151,40 @@ export interface CommandProposal {
   message_id: string;
   command_type: string;
   arguments_json: Record<string, unknown>;
-  status: "pending_approval" | "needs_clarification" | "approved" | "rejected" | "auto_executed";
+  status: "pending_approval" | "needs_clarification" | "approved" | "rejected" | "auto_executed" | "undone";
   rationale: string;
   created_record_id?: string | null;
   revision_count?: number;
   revision_history?: ProposalRevision[];
   created_at: string;
+  /** The assistant saved this itself (or it was approved) and it can be reversed. */
+  undoable?: boolean;
+}
+
+/** What the agent did in one turn (message.metadata_json.agent). */
+export interface AgentTurnMeta {
+  engine?: string;
+  thoughts?: string[];
+  actions?: { tool: string; label: string; ok: boolean; proposal_id?: string | null; undoable?: boolean; kind?: string }[];
+  tools_used?: string[];
+  memory_updates?: string[];
+}
+
+export interface AgentSettings {
+  autonomy: "undo" | "ask";
+  memory: boolean;
+  about: string | null;
+  about_updated_at?: string | null;
+  mentor: { enabled: boolean; notify: boolean; bubble: boolean; speak: boolean; phone: boolean };
+}
+
+export interface MentorSignal {
+  key: string;
+  kind: string;
+  priority: number;
+  facts: string;
+  ask: string;
+  praise: boolean;
 }
 
 export interface SubtaskItem {
@@ -403,9 +431,35 @@ export interface BuiltinEmbedding {
   message: string;
 }
 
+export interface LLMTuningSummary {
+  measured_at: string | null;
+  structured: "native" | "prompted";
+  no_think: boolean;
+  sampling: string | null;
+  score: string | null;
+  notes: string[];
+}
+
+export interface LLMTuneStatus {
+  state: "idle" | "running" | "done" | "error" | "cancelled";
+  phase: string;
+  done: number;
+  total: number;
+  lines: string[];
+  error: string;
+  seconds: number;
+  provider?: LLMProviderId;
+  model?: string;
+  local?: boolean;
+  profile?: LLMTuningSummary | null;
+}
+
 export interface LLMConfig {
   provider: LLMProviderId;
   model: string;
+  /** Use what "Tune for this model" measured for the chat model. */
+  adapt_text_to_model: boolean;
+  text_tuning: LLMTuningSummary | null;
   builtin_embedding: BuiltinEmbedding;
   embedding_provider_choice: string; // auto | builtin | off | <provider id>
   embedding_provider: LLMProviderId | "builtin" | null; // what "auto" resolved to; null = off
@@ -423,6 +477,7 @@ export interface LLMConfigUpdate {
   embedding_provider?: string;
   embedding_model?: string;
   embedding_keep_loaded_s?: number;
+  adapt_text_to_model?: boolean;
 }
 
 export interface LLMTestRequest {
@@ -557,7 +612,14 @@ export interface ScreenAssistantConfig {
   control: ScreenControl;
   vision_provider: LLMProviderId | "auto";
   vision_model: string;
-  max_steps: number;
+  /** Failed tries (not steps) before the assistant gives up. A task has no step limit. */
+  max_retries: number;
+  /** Use app integrations (shortcuts and commands) where one exists, before looking at the screen. */
+  integrations: boolean;
+  /** Ids of integrations switched off. */
+  disabled_integrations: string[];
+  /** Let integrations you added yourself run programs. Built-in ones are always allowed to. */
+  integration_commands: boolean;
   confirm_sensitive: boolean;
   refine_pointing: boolean;
   /** Use what "Tune for this model" measured (picture size, output mode, coordinates, pointing method). */
@@ -566,6 +628,42 @@ export interface ScreenAssistantConfig {
   tuning: ScreenTuningSummary | null;
   vision: ScreenVisionInfo;
   levels: { id: ScreenControl; label: string; note: string }[];
+}
+
+export interface ScreenIntegrationAction {
+  id: string;
+  title: string;
+  params: string[];
+  runs_program: boolean;
+}
+
+export interface ScreenIntegrationItem {
+  id: string;
+  name: string;
+  description: string;
+  version: string;
+  author: string;
+  source: string;
+  path: string;
+  /** Built in: may run programs without the "my own integrations" switch. */
+  trusted: boolean;
+  overrides_builtin: boolean;
+  apps: string[];
+  platforms: string[];
+  has_launch: boolean;
+  actions: ScreenIntegrationAction[];
+  runs_programs: boolean;
+  vision_notes: boolean;
+  enabled: boolean;
+}
+
+export interface ScreenIntegrationsInfo {
+  enabled: boolean;
+  commands_allowed: boolean;
+  /** Where your own integration files go. */
+  folder: string;
+  items: ScreenIntegrationItem[];
+  problems: string[];
 }
 
 export interface ScreenTuningSummary {
@@ -595,7 +693,10 @@ export interface ScreenAssistantUpdate {
   control?: ScreenControl;
   vision_provider?: LLMProviderId | "auto";
   vision_model?: string;
-  max_steps?: number;
+  max_retries?: number;
+  integrations?: boolean;
+  disabled_integrations?: string[];
+  integration_commands?: boolean;
   confirm_sensitive?: boolean;
   refine_pointing?: boolean;
   adapt_to_model?: boolean;
@@ -606,4 +707,91 @@ export interface ScreenModelsResult {
   provider: LLMProviderId;
   models: { id: string; vision: boolean }[];
   error?: string;
+}
+
+
+// ---------------------------------------------------------------------------------------------------- MCP servers
+export type McpMode = "allow" | "ask" | "deny";
+
+export interface McpTool {
+  name: string;
+  title: string;
+  description: string;
+  read_only: boolean | null;
+  destructive: boolean | null;
+  /** What happens when something calls it, given the server's default and any per-tool choice. */
+  decision: McpMode;
+}
+
+export interface McpServer {
+  name: string;
+  title: string;
+  description: string;
+  transport: "stdio" | "http" | "sse";
+  command: string;
+  args: string[];
+  url: string;
+  cwd: string;
+  /** Names of environment variables and whether each has a value. Values are never returned. */
+  env: Record<string, boolean>;
+  headers: Record<string, boolean>;
+  secret_names: string[];
+  /** Placeholders copied from another editor that still need a value (the server cannot be switched on until they are filled). */
+  needs_input: string[];
+  enabled: boolean;
+  running: boolean;
+  source: "manual" | "import" | "bundle" | "registry";
+  policy: { default: "auto" | "ask" | "allow" | "deny"; tools: Record<string, McpMode> };
+  /** null until the server has been started once. */
+  tools: McpTool[] | null;
+}
+
+export interface McpInfo {
+  servers: McpServer[];
+  runtimes: Record<string, boolean>;
+  bundles_dir: string;
+}
+
+export interface McpDiscovered {
+  found: { id: string; label: string; path: string; servers: string[]; problems: string[] }[];
+}
+
+export interface McpImportPreview {
+  where: string;
+  problems: string[];
+  notes: Record<string, string[]>;
+  servers: (McpServer & { exists: boolean })[];
+}
+
+export interface McpBundleInfo {
+  name: string;
+  title: string;
+  version: string;
+  description: string;
+  author: string;
+  server_type: string;
+  platforms: string[];
+  tools: string[];
+  problems: string[];
+  warnings: string[];
+  privacy_policies: string[];
+  user_config: {
+    key: string;
+    title: string;
+    description: string;
+    type: "string" | "number" | "boolean" | "directory" | "file";
+    required: boolean;
+    sensitive: boolean;
+    default: unknown;
+    multiple: boolean;
+  }[];
+}
+
+export interface McpRegistryResult {
+  name: string;
+  title: string;
+  description: string;
+  version: string;
+  repository: string;
+  options: { label: string; server: Record<string, unknown> }[];
 }

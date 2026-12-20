@@ -6,6 +6,7 @@ import {
   type ScreenAssistantConfig,
   type ScreenAssistantUpdate,
   type ScreenControl,
+  type ScreenIntegrationsInfo,
   type ScreenModelsResult,
   type ScreenTuneStatus,
 } from "@pacteus/api";
@@ -24,12 +25,12 @@ const errText = (e: unknown): string => {
   return raw;
 };
 
-const STEPS: [number, string][] = [
-  [5, "5 steps"],
-  [10, "10 steps"],
-  [15, "15 steps"],
-  [20, "20 steps"],
-  [30, "30 steps"],
+const RETRIES: [number, string][] = [
+  [3, "3 failed tries"],
+  [5, "5 failed tries"],
+  [10, "10 failed tries"],
+  [20, "20 failed tries"],
+  [30, "30 failed tries"],
 ];
 const INPUTS: [AssistSettings["input"], string][] = [
   ["auto", "Automatic (recommended)"],
@@ -62,6 +63,7 @@ export function ScreenAssistantPanel() {
   const [granting, setGranting] = useState(false);
   const seq = useRef(0);
   const [tune, setTune] = useState<ScreenTuneStatus | null>(null);
+  const [integ, setInteg] = useState<ScreenIntegrationsInfo | null>(null);
   const autoTried = useRef<string>("");
 
   const loadModels = useCallback(async (provider: LLMProviderId) => {
@@ -83,6 +85,7 @@ export function ScreenAssistantPanel() {
       const c = await apiFetch<ScreenAssistantConfig>("/api/v1/screen/config");
       setCfg(c);
       void loadModels(c.vision.provider);
+      apiFetch<ScreenIntegrationsInfo>("/api/v1/screen/integrations").then(setInteg).catch(() => {});
     } catch (e) {
       setMsg({ kind: "err", text: errText(e) });
     }
@@ -171,6 +174,9 @@ export function ScreenAssistantPanel() {
       const c = await apiFetch<ScreenAssistantConfig>("/api/v1/screen/config", { method: "PUT", body: JSON.stringify(change) });
       setCfg(c);
       if (refreshModels) void loadModels(c.vision.provider);
+      if (change.integrations !== undefined || change.disabled_integrations || change.integration_commands !== undefined) {
+        apiFetch<ScreenIntegrationsInfo>("/api/v1/screen/integrations").then(setInteg).catch(() => {});
+      }
     } catch (e) {
       setMsg({ kind: "err", text: errText(e) });
     } finally {
@@ -277,14 +283,77 @@ export function ScreenAssistantPanel() {
         </View>
         <View className="space-y-1">
           <Text className="text-[#b4b4b4]">Give up after</Text>
-          <Select value={String(cfg.max_steps)} onValueChange={(n) => void update({ max_steps: Number(n) })}>
-            {(STEPS.some(([n]) => n === cfg.max_steps) ? STEPS : ([[cfg.max_steps, `${cfg.max_steps} steps`], ...STEPS] as [number, string][])).map(([n, l]) => (
+          <Text className="text-[#8e8e8e]">
+            A task can take as many steps as it needs. Only failures count: you will see “Retrying (1/{cfg.max_retries})” when something did not work.
+          </Text>
+          <Select value={String(cfg.max_retries)} onValueChange={(n) => void update({ max_retries: Number(n) })}>
+            {(RETRIES.some(([n]) => n === cfg.max_retries) ? RETRIES : ([[cfg.max_retries, `${cfg.max_retries} failed tries`], ...RETRIES] as [number, string][])).map(([n, l]) => (
               <SelectOption key={n} value={String(n)}>
                 {l}
               </SelectOption>
             ))}
           </Select>
         </View>
+      </View>
+
+      <View className={CARD}>
+        <View className="flex flex-row items-center gap-2">
+          <Pressable onPress={() => void update({ integrations: !cfg.integrations })} disabled={busy} className={BTN}>
+            <Text className="text-[#ececec]">{cfg.integrations ? "On" : "Off"}</Text>
+          </Pressable>
+          <Text className="flex-1 text-[#b4b4b4]">
+            App integrations: for apps that have one, Pacteus uses the app's own shortcuts and commands, which is faster and more exact. It looks at the
+            screen for every other app, and for the parts of a task that need eyes (such as finding a picture).
+          </Text>
+        </View>
+        {integ?.items.map((i) => (
+          <View key={i.id} className="flex flex-row items-start gap-2">
+            <Pressable
+              onPress={() =>
+                void update({
+                  disabled_integrations: i.enabled ? [...cfg.disabled_integrations, i.id] : cfg.disabled_integrations.filter((x) => x !== i.id),
+                })
+              }
+              disabled={busy || !cfg.integrations}
+              className={BTN}
+            >
+              <Text className="text-[#ececec]">{i.enabled ? "On" : "Off"}</Text>
+            </Pressable>
+            <View className="flex-1">
+              <Text className="text-[#ececec]">
+                {i.name}
+                <Text className="text-[#8e8e8e]">{`  v${i.version} · ${i.trusted ? "built in" : "yours"} · ${i.actions.length} actions`}</Text>
+              </Text>
+              <Text className="text-[#8e8e8e]">
+                {i.description}
+                {i.runs_programs ? " Can start programs." : ""}
+              </Text>
+            </View>
+          </View>
+        ))}
+        {integ?.problems?.length ? (
+          <View className="space-y-1">
+            <Text className="text-amber-200">Some integration files were skipped:</Text>
+            {integ.problems.map((p, n) => (
+              <Text key={n} className="text-amber-200/80">
+                {p}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+        <View className="flex flex-row items-center gap-2">
+          <Pressable onPress={() => void update({ integration_commands: !cfg.integration_commands })} disabled={busy} className={BTN}>
+            <Text className="text-[#ececec]">{cfg.integration_commands ? "On" : "Off"}</Text>
+          </Pressable>
+          <Text className="flex-1 text-[#b4b4b4]">
+            Let integrations I added myself start programs. Off by default: files you add can press shortcuts, but cannot run commands until you allow it.
+          </Text>
+        </View>
+        {integ ? (
+          <Text className="text-[#8e8e8e]">
+            Your own integrations go in {integ.folder}. The format is written for people and for AI assistants in docs/INTEGRATIONS.md.
+          </Text>
+        ) : null}
       </View>
 
       <View className={CARD}>

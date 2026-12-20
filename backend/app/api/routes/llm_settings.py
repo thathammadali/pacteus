@@ -10,9 +10,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.agent.providers import config_service, local_embedder, registry, transport
+from app.agent import text_tune
+from app.agent.providers import config_service, local_embedder, registry, text_profile, transport
 from app.agent.providers.pydantic_ai_provider import PydanticAIProvider, _short_error
 from app.infrastructure.db import get_db
+from app.infrastructure.models import LLMConfig
 
 router = APIRouter(prefix="/api/v1/llm", tags=["llm"])
 
@@ -25,6 +27,7 @@ class LLMConfigIn(BaseModel):
     embedding_provider: str | None = Field(default=None, description="auto | off | lmstudio | ollama | openai | gemini")
     embedding_model: str | None = None
     embedding_keep_loaded_s: int | None = Field(default=None, description="Built-in embedder: seconds to keep the model in RAM (0 = unload at once)")
+    adapt_text_to_model: bool | None = Field(default=None, description="Use what 'Tune for this model' measured for the chat model")
 
 
 class LLMTestIn(BaseModel):
@@ -130,3 +133,40 @@ def builtin_embedding_prepare(db: Session = Depends(get_db)) -> dict[str, Any]:
 def builtin_embedding_unload() -> dict[str, Any]:
     local_embedder.LOCAL.unload()
     return {"ok": True}
+
+
+# ----------------------------------------------------------------------------------------------- tuning the chat model
+@router.get("/tune")
+def tune_status(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Progress of the measurement that is running (or the last one), plus what is stored for the current chat model."""
+    stored = config_service.load_stored(db)
+    rt = registry.build_runtime(stored)
+    return {**text_tune.status(), "provider": rt.provider, "model": rt.model, "local": rt.spec.kind == "local",
+            "profile": text_profile.summary(text_profile.peek(stored, rt.provider, rt.model))}
+
+
+@router.post("/tune")
+async def tune_start(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Measure the chat model on a slice of the app's own benchmark (about 40 calls) and remember what works best."""
+    rt = registry.build_runtime(config_service.load_stored(db))
+    if rt.spec.kind != "local":
+        raise HTTPException(status_code=400, detail=f"{rt.spec.label} is a hosted model: it already works with the defaults. Tuning is for local models (LM Studio, Ollama).")
+    return {**text_tune.start(), "provider": rt.provider, "model": rt.model}
+
+
+@router.post("/tune/cancel")
+def tune_cancel() -> dict[str, Any]:
+    return text_tune.cancel()
+
+
+@router.delete("/tune")
+def tune_forget(db: Session = Depends(get_db)) -> dict[str, Any]:
+    stored = config_service.load_stored(db)
+    rt = registry.build_runtime(stored)
+    removed = text_profile.forget(stored, rt.provider, rt.model)
+    row = db.get(LLMConfig, "default")
+    if removed and row is not None:
+        row.config = stored
+        db.commit()
+        registry.apply_stored(stored)
+    return {"removed": removed}

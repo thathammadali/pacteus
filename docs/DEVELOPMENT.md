@@ -72,12 +72,12 @@ Server (environment, or `~/.config/pacteus/server.env` for the systemd service, 
 | `PACTEUS_OPENAI_API_KEY` / `_ANTHROPIC_` / `_GEMINI_` / `_MISTRAL_` / `_OPENROUTER_` / `_GROQ_` | – | Vendor keys. Win over a key saved in Settings |
 | _(Settings → Voice)_ | local Whisper `base` | Speech-to-text engine, model, language; stored in the database, see [VOICE.md](VOICE.md) |
 | _(Settings → Voice → Voice output)_ | Piper `en_US-lessac-medium`, speak after voice messages | Text-to-speech engine, voice, when to speak; `PACTEUS_VOICE_DIR` sets where Piper voices are stored |
-| _(Settings → Screen assistant)_ | control Off, vision = chat model, 10 steps | Desktop control level, vision model, step limit; see [SCREEN_ASSISTANT.md](SCREEN_ASSISTANT.md) |
+| _(Settings → Screen assistant)_ | control Off, vision = chat model, 10 retries, integrations on | Desktop control level, vision model, retries before giving up, app integrations ([INTEGRATIONS.md](INTEGRATIONS.md)); see [SCREEN_ASSISTANT.md](SCREEN_ASSISTANT.md) |
 | `PACTEUS_LLM_BASE_URL` / `_API_KEY` / `_MODEL` | LM Studio / `qwen3.5-4b` | LM Studio defaults |
 | `PACTEUS_ENABLE_LOCAL_COLLECTORS` | `false` | Server polls ActivityWatch/Screenpipe itself (same-machine setups) |
 | `PACTEUS_ENABLE_BACKGROUND_LOOPS` | `true` | Reminder / planner loops |
 
-Desktop client screen assistant: `PACTEUS_SCREENPIPE_URL` (default `http://127.0.0.1:3030`), `SCREENPIPE_API_KEY`, `PACTEUS_OVERLAY_HINT` (`dock` default, or `notification` / `utility` / `normal` if the cursor window misbehaves on your compositor), `PACTEUS_OVERLAY_DEBUG_BG=1` (paint the overlay opaque to see its shapes). Backend: `PACTEUS_SCREEN_DEBUG=1` saves the last screenshot with the model's first guess and the checked spot to `~/.cache/pacteus/screen-debug/`.
+Server: `PACTEUS_CHAT_ENGINE` is `agent` (default, [AGENT.md](AGENT.md)) or `legacy` (the old fixed pipeline). `PACTEUS_MCP_DIR` is where unpacked MCP extensions (`.mcpb`) go (default `~/.local/share/pacteus/mcp-bundles`; see [MCP.md](MCP.md)). `PACTEUS_INTEGRATIONS_DIR` is where your own app integration files live (default `~/.config/pacteus/integrations/`). Desktop client screen assistant: `PACTEUS_SCREENPIPE_URL` (default `http://127.0.0.1:3030`), `SCREENPIPE_API_KEY`, `PACTEUS_OVERLAY_HINT` (`dock` default, or `notification` / `utility` / `normal` if the cursor window misbehaves on your compositor), `PACTEUS_OVERLAY_DEBUG_BG=1` (paint the overlay opaque to see its shapes). Backend: `PACTEUS_SCREEN_DEBUG=1` saves the last screenshot with the model's first guess and the checked spot to `~/.cache/pacteus/screen-debug/`.
 
 Desktop client: `PACTEUS_API_URL` and `PACTEUS_API_TOKEN` override `~/.config/pacteus/server.json`, which the in-app connect screen writes.
 

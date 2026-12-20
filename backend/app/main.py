@@ -25,6 +25,8 @@ from app.api.routes import (
     realtime_ingest,
     relationships_planning,
     runtime_export,
+    mcp as mcp_routes,
+    agent as agent_routes,
     screen,
 )
 from app.chat import service as chat_svc
@@ -85,6 +87,9 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     finally:
         if settings.enable_background_loops:
             await collector_manager.stop()
+        from app.mcp.manager import manager as mcp_manager
+
+        await mcp_manager.close_all()  # MCP servers are child processes: do not leave them behind
 
 
 def _mount_web(app: FastAPI) -> None:
@@ -162,6 +167,8 @@ def create_app() -> FastAPI:
     app.include_router(voice.router)
     app.include_router(voice.tts_router)
     app.include_router(screen.router)
+    app.include_router(mcp_routes.router)
+    app.include_router(agent_routes.router)
     _mount_web(app)
     return app
 

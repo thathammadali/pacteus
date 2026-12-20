@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     llm_model: str = "qwen3.5-4b"
     llm_reasoning_mode: str = "hybrid"  # hybrid | fast | thinking
     semantic_pipeline_mode: str = "v2"  # legacy | shadow | v2
+    chat_engine: str = "agent"  # agent (tool-using loop, app/agent/core) | legacy (fixed extraction pipeline)
     embedding_model: str = "text-embedding-nomic-embed-text-v1.5"
     embedding_dim: int = 768
     llm_timeout_seconds: float = 90.0
@@ -71,6 +72,10 @@ class Settings(BaseSettings):
     activitywatch_url: str = "http://localhost:5600"
     screenpipe_url: str = "http://localhost:3030"
     screenpipe_api_key: str | None = None
+    # Where the screen assistant looks for your own app integrations (YAML/JSON files). Default: ~/.config/pacteus/integrations
+    integrations_dir: str | None = None
+    # Where installed MCP extension bundles (.mcpb) are unpacked. Default: ~/.local/share/pacteus/mcp-bundles
+    mcp_dir: str | None = None
     temporal_address: str | None = None
     collector_poll_interval_seconds: int = 15
     enable_background_loops: bool = True

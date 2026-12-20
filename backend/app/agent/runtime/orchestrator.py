@@ -1114,7 +1114,11 @@ def approve_proposal(db: Session, proposal_id: str) -> CommandProposal:
     if proposal.status in {"approved", "auto_executed"}:
         return proposal
 
-    record_id = _execute_proposal_command(db, proposal, actor="user")
+    from app.agent.core.undo import record_changes
+
+    with record_changes(db) as change_log:
+        record_id = _execute_proposal_command(db, proposal, actor="user")
+    proposal.revision_history = [*(proposal.revision_history or []), {"undo": change_log.as_json(), "label": proposal.rationale or proposal.command_type}]
     proposal.status = "approved"
     proposal.created_record_id = record_id
     proposal.resolved_at = utc_now()
@@ -3253,6 +3257,7 @@ async def handle_chat_message(
     kind: str | None = None,
     title: str | None = None,
     provider: ModelProvider | None = None,
+    channel: str = "text",
 ) -> dict[str, Any]:
     """
     Process a user message across all Pacteus intents:
@@ -3262,7 +3267,14 @@ async def handle_chat_message(
     4. Create validated CommandProposals (auto-execute only when explicitly granted & unambiguous).
     5. Retrieve structured/memory context for history & planning queries.
     6. Degrade gracefully if LLM endpoint is unavailable.
+
+    With `chat_engine = agent` (the default) the turn is handled by the agent loop instead (app/agent/core/chat.py);
+    this pipeline remains as `chat_engine = legacy`.
     """
+    if (settings.chat_engine or "agent").strip().lower() == "agent":
+        from app.agent.core.chat import handle_turn
+
+        return await handle_turn(db, content=content, conversation_id=conversation_id, kind=kind, title=title, provider=provider, channel=channel)
     conv = get_or_create_conversation(db, conversation_id, kind=kind, title=title)
     now_lock_check = utc_now()
     if chat_svc.is_daily_conversation_locked(db, conv, now_utc=now_lock_check):

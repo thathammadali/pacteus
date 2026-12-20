@@ -125,6 +125,7 @@ class PydanticAIProvider:
         model_name: str | None = None,
         timeout_seconds: float | None = None,
         pydantic_model: Model | None = None,
+        profile_override: dict[str, Any] | None = None,
     ) -> None:
         rt = get_runtime()
         if base_url or api_key or model_name:
@@ -141,6 +142,15 @@ class PydanticAIProvider:
         self.model_name = rt.model
         self.timeout_seconds = timeout_seconds or settings.llm_timeout_seconds
         self._custom_model = pydantic_model
+        # What was measured for this model (Settings -> AI model -> Tune for this model). The tuner passes variants of it.
+        self._profile: dict[str, Any] = (profile_override if profile_override is not None else rt.text_profile) or {}
+
+    def _structured(self) -> str:
+        """native: the server enforces the schema while generating (reliable, but slow on some models). prompted: the schema
+        is in the prompt and the reply is checked here. Measured per model for local servers; hosted vendors keep their own."""
+        spec = self.runtime.spec
+        chosen = self._profile.get("structured")
+        return chosen if chosen in ("native", "prompted") and spec.kind == "local" else spec.structured
 
     @property
     def model(self) -> str:  # health-probe cache key parity with the raw provider
@@ -154,7 +164,7 @@ class PydanticAIProvider:
             loop_id = id(asyncio.get_running_loop())
         except RuntimeError:
             loop_id = 0
-        key = (rt.fingerprint, loop_id, round(self.timeout_seconds))
+        key = (rt.fingerprint, loop_id, round(self.timeout_seconds), self._structured())
         cached = _MODEL_CACHE.get(key)
         if cached is not None:
             _MODEL_CACHE.move_to_end(key)
@@ -168,7 +178,7 @@ class PydanticAIProvider:
         if spec.id == "openai":
             # Let Pydantic AI pick OpenAI's own model profile (reasoning-model parameter rules, strict JSON schema).
             model: Model = OpenAIChatModel(rt.model, provider=provider)
-        elif spec.structured == "native":
+        elif self._structured() == "native":
             profile = _profile(
                 supports_json_schema_output=True,
                 supports_json_object_output=False,
@@ -227,6 +237,20 @@ class PydanticAIProvider:
         use_thinking: bool,
         is_json: bool,
         timeout: float | None = None,
+        max_tokens_override: int | None = None,
+    ) -> ModelSettings:
+        ms = self._build_model_settings_inner(use_thinking=use_thinking, is_json=is_json, timeout=timeout)
+        if max_tokens_override:
+            # The agent's steps and replies can be longer than the tuned benchmark answers the profile cap was measured on.
+            ms = {**ms, "max_tokens": max(int(ms.get("max_tokens") or 0), int(max_tokens_override))}  # type: ignore[assignment]
+        return ms
+
+    def _build_model_settings_inner(
+        self,
+        *,
+        use_thinking: bool,
+        is_json: bool,
+        timeout: float | None = None,
     ) -> ModelSettings:
         sampling = get_unsloth_sampling_params(use_thinking=use_thinking, is_json=is_json)
         req_timeout = timeout or self.timeout_seconds
@@ -245,16 +269,33 @@ class PydanticAIProvider:
                 max_tokens=max(sampling["max_tokens"], 4096 if is_json else 2048),
                 timeout=req_timeout,
             )
+        prof = self._profile
+        extra: dict[str, Any] = {"top_k": sampling["top_k"], "reasoning_effort": sampling["reasoning_effort"]}
+        temperature, top_p, presence = sampling["temperature"], sampling["top_p"], sampling["presence_penalty"]
+        max_tokens = sampling["max_tokens"]
+        preset = prof.get("sampling") or {}
+        if preset and not is_json and not use_thinking:
+            # Plain replies use the sampling this model was measured to write well with (JSON stays greedy).
+            temperature = preset.get("temperature", temperature)
+            top_p = preset.get("top_p", top_p)
+            presence = preset.get("presence_penalty", presence)
+            extra["top_k"] = int(preset.get("top_k", extra["top_k"]))
+            for knob in ("min_p", "repeat_penalty"):
+                if preset.get(knob) is not None:
+                    extra[knob] = preset[knob]
+        if not use_thinking:
+            cap = prof.get("max_tokens_json" if is_json else "max_tokens_text")
+            if cap:
+                max_tokens = min(int(cap), max_tokens)
+            if prof.get("no_think"):
+                extra["chat_template_kwargs"] = {"enable_thinking": False}  # this model was measured to think out loud otherwise
         return OpenAIChatModelSettings(
-            temperature=sampling["temperature"],
-            top_p=sampling["top_p"],
-            presence_penalty=sampling["presence_penalty"],
-            max_tokens=sampling["max_tokens"],
+            temperature=temperature,
+            top_p=top_p,
+            presence_penalty=presence,
+            max_tokens=max_tokens,
             timeout=req_timeout,
-            extra_body={
-                "top_k": sampling["top_k"],
-                "reasoning_effort": sampling["reasoning_effort"],
-            },
+            extra_body=extra,
         )
 
     async def complete_json(
@@ -267,10 +308,11 @@ class PydanticAIProvider:
         demos: list[dict[str, Any]] | None = None,
         temperature: float = 0.0,
         timeout: float | None = None,
+        max_tokens: int | None = None,
     ) -> ProviderResponse:
         output_cls = CAPABILITY_OUTPUT_MODELS.get(capability)
         if output_cls is not None:
-            native = self._custom_model is None and self.runtime.spec.structured == "native"
+            native = self._custom_model is None and self._structured() == "native"
             output_spec: Any = NativeOutput(output_cls) if native else PromptedOutput(output_cls)
         else:
             output_spec = PromptedOutput(dict[str, Any])
@@ -289,7 +331,7 @@ class PydanticAIProvider:
             name=f"pacteus_{capability}",
         )
         prompt = _format_user_prompt(user_payload, demos=demos)
-        model_settings = self._build_model_settings(use_thinking=use_thinking, is_json=True, timeout=timeout)
+        model_settings = self._build_model_settings(use_thinking=use_thinking, is_json=True, timeout=timeout, max_tokens_override=max_tokens)
 
         t0 = time.perf_counter()
         try:
@@ -336,6 +378,7 @@ class PydanticAIProvider:
         temperature: float = 0.2,
         timeout: float | None = None,
         reasoning: bool = False,
+        max_tokens: int | None = None,
     ) -> ProviderResponse:
         use_thinking = should_use_thinking(None, explicit_reasoning=reasoning)
         inst = (
@@ -350,7 +393,7 @@ class PydanticAIProvider:
             retries=1,
             name="pacteus_companion_reply",
         )
-        model_settings = self._build_model_settings(use_thinking=use_thinking, is_json=False, timeout=timeout)
+        model_settings = self._build_model_settings(use_thinking=use_thinking, is_json=False, timeout=timeout, max_tokens_override=max_tokens)
         t0 = time.perf_counter()
         try:
             result = await agent.run(user_prompt, model_settings=model_settings)

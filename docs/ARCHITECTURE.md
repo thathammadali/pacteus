@@ -93,6 +93,22 @@ embedding API. The model is downloaded once, loaded on first use and freed after
 models (`POST /api/v1/llm/test`); if the vendor is unreachable the model and memory controls stay disabled. Hosted health probes are cached for
 5 minutes and never run without a key.
 
+## The agent (chat, voice, screen planning, mentor)
+
+```
+message -> app/agent/core/chat.py: store it; context.py builds the standing picture (About you, matching memories, today, cores,
+           open follow-ups, MCP servers)
+        -> loop.py: model returns {thought, calls[], then}; tools.py runs them (reads; writes through the proposal executor,
+           recorded for Undo by undo.py; MCP through mcp_tools.py); repeat until "reply" (max 5 steps)
+        -> loop.write_reply: the answer; chat.progress events stream each step
+        -> memory_pass.py (background): index the turn, add/correct/forget memories, rewrite About you
+mentor  -> collector loop every ~5 min: mentor/signals.py (no model) -> engine.py (choose, escalate, write) -> interventions
+screen  -> /api/v1/screen/plan: integration phrases (no model) else screen/agent.py (MCP tools, app actions, checked scripts,
+           look; may ask the desktop to report back with `session`/`results`)
+```
+
+Settings: `llm_config.config["agent"]`. Old pipeline: `chat_engine = legacy`. Details: [AGENT.md](AGENT.md).
+
 ## Voice input and output
 
 Desktop app only records; the server transcribes; the desktop app then posts the text as a normal Daily Chat message.
@@ -119,7 +135,10 @@ Desktop code: `apps/desktop/src-tauri/src/voice.rs`. Shared UI: `packages/app/sr
 ```
 hotkey / tray / `pacteus --assist-toggle` -> desktop (assist.rs): phase Awaiting, floating chat asks "what do you need?"
 type it (companion / main-window pill)  or  say it (voice.rs routes the transcript here while Awaiting)
-loop, at most `max_steps` times, stopped by the hotkey / Esc / Stop:
+POST /api/v1/screen/plan   server: app integration (YAML, docs/INTEGRATIONS.md) -> phrases, else text model -> actions / "look" steps
+for an app with an integration: desktop presses its shortcuts / runs its commands (assist.rs `run_ops_step`), checks the result, and
+falls back to the vision loop for a step that failed or that needs eyes. Otherwise the vision loop. There is no step limit; only
+failures count ("Retrying (n/max_retries)"). Everything the desktop waits on races an interrupt (stop / steer), so Stop is instant:
    desktop (screen_capture.rs): newest Screenpipe frame (+ accessibility elements with boxes), shrunk to <= 1280 px JPEG
    -> POST /api/v1/screen/step   server: vision model (Settings > Screen assistant) proposes ONE step;
                                  screen/assistant.py decides show vs do, applies the safety guards, returns the step
@@ -128,6 +147,13 @@ loop, at most `max_steps` times, stopped by the hotkey / Esc / Stop:
    click/type/key/scroll -> input.rs: portal RemoteDesktop (saved restore token) | xdotool (X11) | ydotool;
                             "Ask each time" waits for OK first; then waits for a newer frame and looks again
 ```
+
+An integration action may call a tool of an **MCP server** instead of pressing keys: the plan carries an `{"op":"mcp"}` step, the desktop POSTs it to
+`/api/v1/mcp/call`, the server applies the per-tool policy (allow / ask -> 409 until the user confirms / deny) and relays the call to the server process
+(`backend/app/mcp/manager.py`, one persistent connection per server, stopped when idle). See [MCP.md](MCP.md).
+
+A message sent while a task runs goes to `POST /api/v1/screen/intervene` (`screen/intervention.py`: rules first, text model if unsure)
+and comes back as stop / replace / adapt / queue.
 
 The server holds the policy (it is the one place a small model cannot talk its way past); the desktop holds the screen, the cursor and
 the input devices, so the server never has to reach Screenpipe or the mouse. Settings live under `llm_config.config["screen_assistant"]`.

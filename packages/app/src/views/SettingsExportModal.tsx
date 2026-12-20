@@ -7,6 +7,8 @@ import { pickTextFile, saveTextFile } from "../lib/files";
 import { isDesktopApp, syncCollectorsNow } from "../lib/native";
 import { LLMSettingsPanel } from "./LLMSettingsPanel";
 import { ScreenAssistantPanel } from "./ScreenAssistantPanel";
+import { McpPanel } from "./McpPanel";
+import { AgentPanel } from "./AgentPanel";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
 import { VoiceSettingsPanel } from "./VoiceSettingsPanel";
 
@@ -25,7 +27,7 @@ interface SettingsData {
 }
 
 export function SettingsExportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [tab, setTab] = useState<"ai" | "voice" | "screen" | "collectors" | "permissions" | "diagnostics" | "export">("collectors");
+  const [tab, setTab] = useState<"ai" | "assistant" | "voice" | "screen" | "mcp" | "collectors" | "permissions" | "diagnostics" | "export">("collectors");
   const [settings, setSettings] = useState<SettingsData | null>(() => getCached<SettingsData>("/api/v1/settings") ?? null);
   const [intStatus, setIntStatus] = useState<Record<string, unknown> | null>(
     () => getCached<Record<string, unknown>>("/api/v1/integrations/status") ?? null
@@ -154,7 +156,7 @@ export function SettingsExportModal({ open, onClose }: { open: boolean; onClose:
         </View>
 
         <View className="flex flex-wrap gap-2 border-b border-white/[0.08] pb-2">
-          {(["ai", "voice", "screen", "collectors", "permissions", "diagnostics", "export"] as const).map((t) => (
+          {(["ai", "assistant", "voice", "screen", "mcp", "collectors", "permissions", "diagnostics", "export"] as const).map((t) => (
             <Pressable
               key={t}
               onPress={() => setTab(t)}
@@ -162,7 +164,7 @@ export function SettingsExportModal({ open, onClose }: { open: boolean; onClose:
                 tab === t ? "bg-[#ececec] text-[#202123] font-medium" : "bg-[#303030] text-[#b4b4b4] hover:bg-[#3a3a3a]"
               }`}
             >
-              {t === "ai" ? "AI model" : t === "screen" ? "Screen assistant" : t}
+              {t === "ai" ? "AI model" : t === "screen" ? "Screen assistant" : t === "mcp" ? "MCP tools" : t === "assistant" ? "Assistant & memory" : t}
             </Pressable>
           ))}
         </View>
@@ -172,6 +174,8 @@ export function SettingsExportModal({ open, onClose }: { open: boolean; onClose:
         {tab === "ai" && <LLMSettingsPanel />}
         {tab === "voice" && <VoiceSettingsPanel />}
         {tab === "screen" && <ScreenAssistantPanel />}
+        {tab === "mcp" && <McpPanel />}
+        {tab === "assistant" && <AgentPanel />}
 
         {tab === "collectors" && settings && (
           <View className="space-y-4 text-xs">

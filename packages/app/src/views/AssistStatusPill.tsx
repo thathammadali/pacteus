@@ -33,16 +33,18 @@ export function AssistStatusPill() {
   const confirming = ev.phase === "confirm";
   const waiting = ev.phase === "waiting";
   const failed = ev.phase === "error";
-  const working = ev.phase === "looking" || ev.phase === "thinking" || ev.phase === "approval" || ev.phase === "waiting" || ev.phase === "confirm";
-  const step = ev.step && ev.max ? ` (step ${ev.step}/${ev.max})` : "";
+  const working = ev.phase === "looking" || ev.phase === "thinking" || ev.phase === "step" || ev.phase === "approval" || ev.phase === "waiting" || ev.phase === "confirm";
+  // A task has no step count: it takes as many steps as it needs. Only failures are shown.
+  const retrying = (ev.retry ?? 0) > 0 ? ` · Retrying (${ev.retry}/${ev.max_retries ?? 10})` : "";
+  const queuedNote = (ev.queued ?? 0) > 0 ? ` · ${ev.queued} waiting` : "";
   const label =
     ev.phase === "looking"
-      ? `Looking at your screen…${step}`
+      ? `Looking at your screen…${retrying}${queuedNote}`
       : ev.phase === "thinking"
-        ? `Thinking…${step}`
+        ? `Thinking…${retrying}${queuedNote}`
         : ev.phase === "confirm"
           ? `${ev.say || "Do this?"}`
-          : ev.say || (ev.phase === "stopped" ? "Stopped." : "");
+          : `${ev.say || (ev.phase === "stopped" ? "Stopped." : "")}${ev.phase === "step" || ev.phase === "waiting" ? retrying + queuedNote : ""}`;
 
   function send() {
     const t = text.trim();
@@ -86,14 +88,14 @@ export function AssistStatusPill() {
             </Pressable>
           </View>
         ) : null}
-        {awaiting ? (
+        {awaiting || working ? (
           <View className="flex flex-row items-center gap-2">
             <TextInput
               value={text}
               onChangeText={setText}
               onSubmitEditing={send}
-              autoFocus
-              placeholder="What do you need help with on screen?"
+              autoFocus={awaiting}
+              placeholder={awaiting ? "What do you need help with on screen?" : "Change it, add something, or say stop"}
               className="flex-1 bg-[#212121] border border-white/[0.1] rounded-lg px-3 py-1.5 text-xs text-[#ececec]"
             />
             <Pressable onPress={() => void invokeDesktop("voice_toggle")} className="px-2 py-1 rounded bg-white/10">

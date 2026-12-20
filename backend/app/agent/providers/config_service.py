@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 
 from sqlalchemy.orm import Session
 
-from app.agent.providers import local_embedder, registry
+from app.agent.providers import local_embedder, registry, text_profile
 from app.agent.providers.registry import SPECS, ProviderSpec
 from app.infrastructure.models import LLMConfig
 from app.permissions.service import record_audit
@@ -75,6 +75,8 @@ def public_view(db: Session) -> dict[str, Any]:
     return {
         "provider": rt.provider,
         "model": rt.model,
+        "adapt_text_to_model": stored.get("adapt_text_to_model") is not False,
+        "text_tuning": text_profile.summary(text_profile.peek(stored, rt.provider, rt.model)),
         "builtin_embedding": {
             "model": builtin_model,
             "models": [{"id": k, **{f: v[f] for f in ("label", "size_mb", "note")}} for k, v in local_embedder.MODELS.items()],
@@ -150,6 +152,10 @@ def update(db: Session, changes: dict[str, Any], actor: str = "user") -> dict[st
             ecfg["embedding_model"] = str(changes["embedding_model"]).strip()
             cfg["providers"][emb] = ecfg
             audit["embedding_model"] = ecfg["embedding_model"] or "(default)"
+
+    if changes.get("adapt_text_to_model") is not None:
+        cfg["adapt_text_to_model"] = bool(changes["adapt_text_to_model"])
+        audit["adapt_text_to_model"] = cfg["adapt_text_to_model"]
 
     if changes.get("embedding_keep_loaded_s") is not None:
         try:

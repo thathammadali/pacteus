@@ -31,6 +31,7 @@ import {
 } from "../ui/icons";
 import { apiFetch, formatMinorMoney, getCached } from "@pacteus/api";
 import type {
+  AgentTurnMeta,
   ChatMessage,
   ChatWorkTrace,
   CommandProposal,
@@ -309,6 +310,51 @@ function summarizeProposal(p: CommandProposal): string {
   if (a.statement) return String(a.statement);
   if (a.summary) return String(a.summary);
   return p.rationale || COMMAND_LABELS[p.command_type] || p.command_type;
+}
+
+/** Under a reply: what the assistant saved or used this turn, each with Undo (ChatGPT's "Memory updated", for everything). */
+function AgentActions({
+  meta,
+  proposals,
+  onUndo,
+}: {
+  meta: AgentTurnMeta;
+  proposals: CommandProposal[];
+  onUndo: (proposalId: string) => void;
+}) {
+  const acts = (meta.actions || []).filter((a) => a.kind === "write" || a.kind === "mcp" || a.kind === "screen" || a.undoable);
+  const mem = meta.memory_updates || [];
+  const tools = (meta.tools_used || []).filter(Boolean);
+  if (!acts.length && !mem.length && !tools.length) return null;
+  const byId = new Map(proposals.map((p) => [p.id, p]));
+  return (
+    <View className="mt-2 pt-2 border-t border-white/[0.06] gap-1">
+      {acts.map((a, i) => {
+        const p = a.proposal_id ? byId.get(a.proposal_id) : undefined;
+        const undone = p?.status === "undone";
+        const canUndo = Boolean(a.proposal_id && (p ? p.undoable : a.undoable) && !undone);
+        return (
+          <View key={`${a.label}-${i}`} className="flex flex-row items-center gap-2">
+            <Text className={`flex-1 text-[11px] ${!a.ok ? "text-rose-300" : undone ? "text-[#8e8e8e] line-through" : "text-[#b4b4b4]"}`}>
+              {a.ok ? (undone ? "↶ " : "✓ ") : "✗ "}
+              {a.label}
+            </Text>
+            {canUndo && a.proposal_id ? (
+              <Pressable onPress={() => onUndo(a.proposal_id as string)} className="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12]">
+                <Text className="text-[10.5px] text-[#ececec]">Undo</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })}
+      {mem.map((t, i) => (
+        <Text key={`mem-${i}`} className="text-[11px] text-purple-300/90">
+          ✦ {t}
+        </Text>
+      ))}
+      {tools.length ? <Text className="text-[10.5px] text-[#8e8e8e]">Tools used: {tools.join(", ")}</Text> : null}
+    </View>
+  );
 }
 
 function WorkTraceBlock({ trace }: { trace: ChatWorkTrace }) {
@@ -827,7 +873,7 @@ export function ChatView({
     }
   }
 
-  async function resolveProposal(id: string, action: "approve" | "reject") {
+  async function resolveProposal(id: string, action: "approve" | "reject" | "undo") {
     try {
       const updated = await apiFetch<CommandProposal>(`/api/v1/chat/proposals/${id}/${action}`, {
         method: "POST",
@@ -1369,6 +1415,13 @@ export function ChatView({
                         )}
                         {trace && trace.summary && <WorkTraceBlock trace={trace} />}
                         <Text className="whitespace-pre-wrap">{renderInlineMarkdown(m.content)}</Text>
+                        {m.role === "assistant" && meta.agent ? (
+                          <AgentActions
+                            meta={meta.agent as AgentTurnMeta}
+                            proposals={proposals}
+                            onUndo={(id) => void resolveProposal(id, "undo")}
+                          />
+                        ) : null}
                         {isIntervention && explanationText && (
                           <View className="mt-1.5 text-[11px] text-amber-200/80">
                             <View className="cursor-pointer hover:text-amber-100 select-none text-[10.5px]">
@@ -1764,6 +1817,14 @@ export function ChatView({
                     {JSON.stringify(p.arguments_json, null, 2)}
                   </Text>
                 </View>
+                {p.undoable && (
+                  <Pressable
+                    onPress={() => resolveProposal(p.id, "undo")}
+                    className="self-start text-[11px] px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-[#ececec]"
+                  >
+                    <Text className="text-[11px] text-[#ececec]">Undo</Text>
+                  </Pressable>
+                )}
                 {(p.status === "pending_approval" || p.status === "needs_clarification") && (
                   <View className="flex gap-2 pt-1">
                     <Pressable

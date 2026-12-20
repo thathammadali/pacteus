@@ -1,0 +1,569 @@
+{
+  "$defs": {
+    "Action": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "default": "",
+          "description": "When to use it, for the planning model",
+          "maxLength": 300,
+          "title": "Description",
+          "type": "string"
+        },
+        "expect": {
+          "$ref": "#/$defs/Expect"
+        },
+        "mcp": {
+          "description": "Ways to do it through an MCP server, tried in order; the first whose server is switched on is used. An action with no `steps` needs one of these.",
+          "items": {
+            "$ref": "#/$defs/McpCall"
+          },
+          "maxItems": 6,
+          "title": "Mcp",
+          "type": "array"
+        },
+        "needs_focus": {
+          "default": true,
+          "description": "The app's window must be in front. false for actions that work from anywhere (a command)",
+          "title": "Needs Focus",
+          "type": "boolean"
+        },
+        "params": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Param"
+          },
+          "title": "Params",
+          "type": "object"
+        },
+        "phrases": {
+          "description": "Ways a person asks for exactly this, with {param} for values: 'new tab', 'go to {url}'. Matched without any AI model, so keep them unambiguous.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Phrases",
+          "type": "array"
+        },
+        "prefer_mcp": {
+          "default": false,
+          "description": "Use the MCP tool even when `steps` exist (default: keys first, they need nothing set up)",
+          "title": "Prefer Mcp",
+          "type": "boolean"
+        },
+        "report": {
+          "default": false,
+          "description": "Say what the tool returned (for actions that read something, like a list of tabs)",
+          "title": "Report",
+          "type": "boolean"
+        },
+        "say": {
+          "default": "",
+          "description": "What Pacteus says while doing it (default: the title)",
+          "maxLength": 120,
+          "title": "Say",
+          "type": "string"
+        },
+        "sensitive": {
+          "default": false,
+          "description": "Ask first even in Automatic (it closes, sends, deletes or cannot be undone), unless the user turned confirmations off",
+          "title": "Sensitive",
+          "type": "boolean"
+        },
+        "steps": {
+          "description": "Keys and commands that do it. May be empty when `mcp` does it.",
+          "items": {
+            "$ref": "#/$defs/Op"
+          },
+          "maxItems": 20,
+          "title": "Steps",
+          "type": "array"
+        },
+        "tip": {
+          "default": "",
+          "description": "What to tell a person who only wants to be shown: 'Press Ctrl+T.'",
+          "maxLength": 160,
+          "title": "Tip",
+          "type": "string"
+        },
+        "title": {
+          "description": "What it does, as a short instruction. Shown to the user; also the goal when Pacteus has to look instead.",
+          "maxLength": 80,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "Action",
+      "type": "object"
+    },
+    "Expect": {
+      "additionalProperties": false,
+      "description": "How Pacteus notices that an action worked, without a model. Leave everything off when there is nothing reliable to check:\nan action that cannot be verified is trusted. A failed check makes Pacteus fall back to looking at the screen.",
+      "properties": {
+        "screen_changes": {
+          "default": false,
+          "description": "The picture on screen is different afterwards",
+          "title": "Screen Changes",
+          "type": "boolean"
+        },
+        "window_changes": {
+          "default": false,
+          "description": "The active window's title is different afterwards",
+          "title": "Window Changes",
+          "type": "boolean"
+        },
+        "window_contains": {
+          "default": "",
+          "description": "The active window's title contains this text afterwards",
+          "maxLength": 80,
+          "title": "Window Contains",
+          "type": "string"
+        }
+      },
+      "title": "Expect",
+      "type": "object"
+    },
+    "Launch": {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "description": "argv that starts the app or brings it forward, no shell",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Command",
+          "type": "array"
+        },
+        "timeout": {
+          "default": 10000,
+          "maximum": 30000,
+          "minimum": 500,
+          "title": "Timeout",
+          "type": "integer"
+        },
+        "wait_for_window": {
+          "default": "",
+          "description": "Wait until a window title contains this after starting",
+          "maxLength": 80,
+          "title": "Wait For Window",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "title": "Launch",
+      "type": "object"
+    },
+    "Match": {
+      "additionalProperties": false,
+      "properties": {
+        "apps": {
+          "description": "Lower-case names of the app as the system reports them (process or window class). Matched as a part of the name.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Apps",
+          "type": "array"
+        },
+        "windows": {
+          "description": "Text that appears in the window title of this app (optional extra match)",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Windows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "apps"
+      ],
+      "title": "Match",
+      "type": "object"
+    },
+    "McpCall": {
+      "additionalProperties": false,
+      "description": "Do this by calling a tool of an MCP server (the same servers Claude Desktop uses) instead of pressing keys.\nThe server must be set up and switched on in Settings -> MCP; if it is not, the action is simply not available.",
+      "properties": {
+        "args": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "description": "Arguments of the tool. String values may use {param}.",
+          "title": "Args",
+          "type": "object"
+        },
+        "server": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "The name(s) the server may have in Settings -> MCP, in order of preference. Different people name the same server differently, so list the likely names.",
+          "title": "Server"
+        },
+        "tool": {
+          "description": "The tool's name, exactly as the server lists it",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "server",
+        "tool"
+      ],
+      "title": "McpCall",
+      "type": "object"
+    },
+    "Op": {
+      "additionalProperties": false,
+      "description": "One thing Pacteus does. Exactly one of the fields below.",
+      "properties": {
+        "exec": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 12,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Run a program: argv list, no shell. Only built-in integrations, or user integrations after the user allowed commands in Settings.",
+          "title": "Exec"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Press a key or shortcut, e.g. ctrl+t. Or per platform: {default: ctrl+t, macos: meta+t}",
+          "title": "Key"
+        },
+        "launch": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Start (or bring forward) the app using the integration's `launch.command`",
+          "title": "Launch"
+        },
+        "scroll": {
+          "anyOf": [
+            {
+              "enum": [
+                "up",
+                "down"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Scroll the focused area",
+          "title": "Scroll"
+        },
+        "timeout": {
+          "default": 8000,
+          "description": "Longest wait for `wait_for_window`, in ms",
+          "maximum": 30000,
+          "minimum": 500,
+          "title": "Timeout",
+          "type": "integer"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Type this text into the focused field. May use {param} values.",
+          "title": "Type"
+        },
+        "wait": {
+          "anyOf": [
+            {
+              "maximum": 15000,
+              "minimum": 50,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pause in milliseconds (let a page load)",
+          "title": "Wait"
+        },
+        "wait_for_window": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wait until the active window's title contains this text (up to `timeout` ms)",
+          "title": "Wait For Window"
+        }
+      },
+      "title": "Op",
+      "type": "object"
+    },
+    "Param": {
+      "additionalProperties": false,
+      "description": "A value the action needs, taken from what the user asked for (\"go to {url}\").",
+      "properties": {
+        "choices": {
+          "description": "Allowed values when type is choice",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 30,
+          "title": "Choices",
+          "type": "array"
+        },
+        "default": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Used when the user did not give a value",
+          "title": "Default"
+        },
+        "description": {
+          "default": "",
+          "description": "What this value is, for the planning model",
+          "maxLength": 200,
+          "title": "Description",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "type": {
+          "default": "text",
+          "description": "text: any short text | url: a web address (https is added, other schemes are refused) | number | choice: one of `choices`",
+          "enum": [
+            "text",
+            "url",
+            "number",
+            "choice"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "Param",
+      "type": "object"
+    },
+    "Vision": {
+      "additionalProperties": false,
+      "properties": {
+        "notes": {
+          "default": "",
+          "description": "Layout of the app for a model that sees a screenshot: where the main controls are and what they look like",
+          "maxLength": 1500,
+          "title": "Notes",
+          "type": "string"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/$defs/VisionTask"
+          },
+          "maxItems": 25,
+          "title": "Tasks",
+          "type": "array"
+        }
+      },
+      "title": "Vision",
+      "type": "object"
+    },
+    "VisionTask": {
+      "additionalProperties": false,
+      "properties": {
+        "hint": {
+          "description": "Where the control is or how it behaves. Describe what it looks like and where it sits.",
+          "maxLength": 300,
+          "minLength": 3,
+          "title": "Hint",
+          "type": "string"
+        },
+        "when": {
+          "description": "The kind of job this helps with, in plain words",
+          "maxLength": 120,
+          "minLength": 3,
+          "title": "When",
+          "type": "string"
+        }
+      },
+      "required": [
+        "when",
+        "hint"
+      ],
+      "title": "VisionTask",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actions": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Action"
+      },
+      "maxProperties": 60,
+      "title": "Actions",
+      "type": "object"
+    },
+    "author": {
+      "default": "",
+      "maxLength": 80,
+      "title": "Author",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "maxLength": 300,
+      "title": "Description",
+      "type": "string"
+    },
+    "id": {
+      "description": "Lower-case identifier, letters digits - _, 2-40 characters",
+      "title": "Id",
+      "type": "string"
+    },
+    "launch": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Launch"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "match": {
+      "$ref": "#/$defs/Match"
+    },
+    "name": {
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "platforms": {
+      "description": "Systems the shortcuts are right for",
+      "items": {
+        "enum": [
+          "linux",
+          "windows",
+          "macos"
+        ],
+        "type": "string"
+      },
+      "title": "Platforms",
+      "type": "array"
+    },
+    "schema": {
+      "const": 1,
+      "default": 1,
+      "description": "Format version. Always 1.",
+      "title": "Schema",
+      "type": "integer"
+    },
+    "version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "default": 1,
+      "description": "Your own version of this file",
+      "title": "Version"
+    },
+    "vision": {
+      "$ref": "#/$defs/Vision"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "match"
+  ],
+  "title": "Pacteus app integration",
+  "type": "object"
+}
