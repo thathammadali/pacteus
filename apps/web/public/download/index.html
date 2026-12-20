@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download Pacteus</title>
+<!-- Release repository. Downloads point at GitHub Releases; nothing else to configure. -->
+<meta name="pacteus-repo" content="thathammadali/pacteus">
+<style>
+  :root { color-scheme: dark; --bg:#0b0d12; --card:#141822; --line:#262c3a; --fg:#e8ebf2; --mut:#8b93a7; --acc:#7c9cff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 56px 20px 80px; }
+  h1 { font-size: 2rem; margin: 0 0 6px; }
+  .sub { color: var(--mut); margin: 0 0 32px; }
+  .hero { background: var(--card); border:1px solid var(--line); border-radius:16px; padding:28px; margin-bottom:28px; }
+  .hero h2 { margin:0 0 4px; font-size:1.25rem; }
+  .hero p { margin:0 0 18px; color:var(--mut); }
+  .btn { display:inline-block; background:var(--acc); color:#0b0d12; font-weight:600; padding:11px 20px; border-radius:10px; text-decoration:none; }
+  .btn:hover { filter: brightness(1.1); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(250px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .card.me { border-color: var(--acc); }
+  .card h3 { margin:0 0 2px; font-size:1.05rem; }
+  .card p { margin:0 0 14px; color:var(--mut); font-size:.9rem; }
+  .card a.link { color:var(--acc); text-decoration:none; font-weight:600; }
+  .card a.link:hover { text-decoration:underline; }
+  .row { display:flex; justify-content:space-between; gap:8px; align-items:center; margin-top:8px; font-size:.9rem; }
+  small, .note { color:var(--mut); font-size:.85rem; }
+  code { background:#1c2230; padding:2px 6px; border-radius:6px; font-size:.85em; }
+  .note { margin-top:28px; }
+  a.back { color:var(--mut); text-decoration:none; font-size:.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">&larr; Back to Pacteus</a>
+  <h1 style="margin-top:14px">Download Pacteus</h1>
+  <p class="sub">Desktop and mobile apps connect to your Pacteus server. <span id="ver"></span></p>
+
+  <section class="hero" id="hero" hidden>
+    <h2 id="hero-title"></h2>
+    <p id="hero-desc"></p>
+    <a class="btn" id="hero-btn" href="#">Download</a>
+  </section>
+
+  <section class="grid" id="grid"></section>
+
+  <p class="note">
+    The apps ask for your server address and API token on first launch.
+    Each file is also listed, with checksums, on the
+    <a id="all" href="#" style="color:var(--acc)">GitHub release page</a>.
+    macOS and iOS builds are not available yet.
+  </p>
+</main>
+<script>
+(function () {
+  var repo = (document.querySelector('meta[name="pacteus-repo"]') || {}).content || "";
+  var base = "https://github.com/" + repo + "/releases/latest";
+  // Stable file names: the release workflow always uploads these exact names, so
+  // /releases/latest/download/<name> never changes and needs no API call.
+  var items = [
+    { id: "windows", name: "Windows", file: "Pacteus-windows-x64-setup.exe", desc: "Installer (.exe), Windows 10 and 11, 64-bit" },
+    { id: "deb",     name: "Linux (.deb)", file: "Pacteus-linux-amd64.deb", desc: "Debian, Ubuntu, Mint, Pop!_OS" },
+    { id: "appimage",name: "Linux (AppImage)", file: "Pacteus-linux-x86_64.AppImage", desc: "Any x86-64 distro. chmod +x, then run" },
+    { id: "android", name: "Android", file: "Pacteus-android.apk", desc: "APK for sideloading, Android 7+" }
+  ];
+  var ua = navigator.userAgent || "";
+  var me = /Android/i.test(ua) ? "android" : /Windows/i.test(ua) ? "windows"
+         : /Linux|X11/i.test(ua) ? (/Debian|Ubuntu|Mint|Pop/i.test(ua) ? "deb" : "appimage") : "";
+  function url(i) { return base + "/download/" + i.file; }
+
+  var grid = document.getElementById("grid");
+  items.forEach(function (i) {
+    var c = document.createElement("div");
+    c.className = "card" + (i.id === me ? " me" : "");
+    c.innerHTML = "<h3></h3><p></p><a class='link'>Download</a>";
+    c.querySelector("h3").textContent = i.name;
+    c.querySelector("p").textContent = i.desc;
+    var a = c.querySelector("a"); a.href = url(i); a.setAttribute("download", "");
+    grid.appendChild(c);
+  });
+  document.getElementById("all").href = base;
+
+  var mine = items.filter(function (i) { return i.id === me; })[0];
+  if (mine) {
+    document.getElementById("hero").hidden = false;
+    document.getElementById("hero-title").textContent = "Get Pacteus for " + mine.name;
+    document.getElementById("hero-desc").textContent = mine.desc;
+    document.getElementById("hero-btn").href = url(mine);
+  }
+
+  // Cosmetic: show the latest version number. Failure (rate limit, offline) is harmless.
+  fetch("https://api.github.com/repos/" + repo + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { if (j && j.tag_name) document.getElementById("ver").textContent = "Latest version: " + j.tag_name + "."; })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>

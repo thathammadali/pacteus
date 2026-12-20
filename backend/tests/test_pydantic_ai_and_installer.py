@@ -15,8 +15,14 @@ from app.agent.runtime import orchestrator
 from app.agent.runtime.validator import get_output_schema, validate_capability_output
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
 INSTALL_SH = REPO_ROOT / "infrastructure" / "install.sh"
 UNINSTALL_SH = REPO_ROOT / "infrastructure" / "uninstall.sh"
+
+@pytest.fixture(autouse=True)
+def _isolated_pacteus_config(tmp_path, monkeypatch):
+    """The installer generates ~/.config/pacteus/{server.env,server.json}; keep tests off the real config dir."""
+    monkeypatch.setenv("PACTEUS_CONFIG_DIR", str(tmp_path / "pacteus-config"))
 
 
 def test_default_provider_is_pydantic_ai() -> None:

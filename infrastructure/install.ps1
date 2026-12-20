@@ -59,8 +59,8 @@ if (-not $DryRun) {
     Pop-Location
 }
 
-# 2. Next.js & Tauri 2 npm installs
-foreach ($App in @("apps\web", "apps\desktop")) {
+# 2. JS workspace (Expo web + mobile, Tauri 2 desktop) -- one npm install at the repo root
+foreach ($App in @(".")) {
     $AppDir = Join-Path $RepoRoot $App
     $PkgHash = (Get-FileHash (Join-Path $AppDir "package.json") -Algorithm SHA256).Hash
     $AppStamp = Join-Path $AppDir "node_modules\.pacteus_pkg.sha256"

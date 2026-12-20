@@ -1,0 +1,37 @@
+{
+  "name": "@pacteus/app",
+  "version": "0.2.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pacteus/api": "*",
+    "lucide-react-native": "*",
+    "nativewind": "^4.2.7",
+    "temporal-polyfill": "^1.0.9"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*",
+    "react-native-web": "*",
+    "react-native-svg": "*",
+    "@react-native-async-storage/async-storage": "*",
+    "react-native-safe-area-context": "*",
+    "react-native-reanimated": "*",
+    "react-native-worklets": "*",
+    "expo-secure-store": "*",
+    "expo-file-system": "*",
+    "expo-sharing": "*",
+    "expo-document-picker": "*",
+    "expo-clipboard": "*"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "@types/react": "~19.3.0",
+    "tailwindcss": "^3.4.17"
+  }
+}

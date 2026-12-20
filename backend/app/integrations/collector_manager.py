@@ -11,9 +11,10 @@ from sqlalchemy.orm import Session
 
 from app.agent.providers.base import ModelProvider
 from app.agent.providers.factory import get_default_provider
+from app.config import settings
 from app.infrastructure.cache import cache_backend
 from app.infrastructure.db import SessionLocal, ensure_utc, utc_now
-from app.infrastructure.models import ActivityObservation, Task
+from app.infrastructure.models import ActivityObservation, CollectorCursor, Task
 from app.infrastructure.sse import sse_broker
 from app.infrastructure.telemetry import get_or_create_settings, record_telemetry
 from app.integrations.activitywatch.adapter import ActivityWatchAdapter
@@ -97,8 +98,62 @@ class CollectorManager:
     def _build_sp(self, url: str) -> ScreenpipeAdapter:
         return ScreenpipeAdapter(base_url=url, transport=self._sp_transport)
 
+    def _uses_remote_agents(self) -> bool:
+        """True when collectors are not polled from this process (agents push to /api/v1/ingest/*)."""
+        return (
+            not settings.enable_local_collectors and self._aw_transport is None and self._sp_transport is None
+        )
+
+    def _remote_status(self, db: Session, st: Any) -> dict[str, Any]:
+        """Collector health derived from what remote agents last delivered."""
+        now = utc_now()
+        fresh_after = now - timedelta(minutes=10)
+        rows = db.query(CollectorCursor).all()
+
+        def summarize(source: str, enabled: bool, endpoint: str) -> dict[str, Any]:
+            mine = [r for r in rows if r.source == source and not r.bucket_id.startswith("_")]
+            polls = [ensure_utc(r.last_poll_at) for r in mine if r.last_poll_at]
+            last = max(polls) if polls else None
+            total = sum(int(r.events_ingested or 0) for r in mine)
+            errors = [r.last_error for r in mine if r.last_error]
+            if not enabled:
+                status, connected = "disabled", False
+            elif st.monitoring_paused:
+                status, connected = "paused", False
+            elif last is None:
+                status, connected = "no_agent", False
+            elif last < fresh_after:
+                status, connected = "stale", False
+            else:
+                status, connected = ("permission_denied" if mine and mine[0].last_status == "permission_denied" else "ok"), True
+            return {
+                "source": source,
+                "enabled": enabled,
+                "connected": connected and status == "ok",
+                "status": status,
+                "endpoint": endpoint,
+                "buckets_or_streams": [r.bucket_id for r in mine],
+                "events_ingested": total,
+                "last_poll_at": last.isoformat() if last else None,
+                "error": errors[0] if errors else None,
+            }
+
+        aw = summarize("activitywatch", bool(st.activitywatch_enabled), "desktop agent")
+        sp = summarize("screenpipe", bool(st.screenpipe_enabled), "desktop agent")
+        screen_grant = permissions_svc.authorize(db, "observe_screen_context", actor="status_check").allowed
+        return {
+            "monitoring_paused": st.monitoring_paused,
+            "screen_observation_active": bool(sp["connected"] and screen_grant),
+            "denied_apps": st.denied_apps,
+            "retention_days": st.retention_days,
+            "mode": "remote_agents",
+            "sources": {"activitywatch": aw, "screenpipe": sp},
+        }
+
     async def get_status(self, db: Session) -> dict[str, Any]:
         st = get_or_create_settings(db)
+        if self._uses_remote_agents():
+            return self._remote_status(db, st)
         aw = self._build_aw(st.activitywatch_url)
         sp = self._build_sp(st.screenpipe_url)
 
@@ -147,6 +202,93 @@ class CollectorManager:
         cache_backend.set(key, "1", ttl_seconds=5)
         return False
 
+    async def process_aw_events(
+        self,
+        db: Session,
+        events: list[NormalizedActivityEvent],
+        *,
+        coalesce: bool = True,
+        send_os_notifications: bool = True,
+        urgent_tasks: list[str] | None = None,
+    ) -> tuple[int, int]:
+        """Run normalized ActivityWatch events through the pipeline. Returns (ingested, interventions)."""
+        ingested = 0
+        interventions = 0
+        urgent = urgent_tasks if urgent_tasks is not None else self._get_urgent_task_titles(db)
+        llm_provider = self._provider or get_default_provider()
+        for ev in events:
+            if coalesce and ev.duration_seconds < 60 and self._should_coalesce(ev.source, ev.application, ev.content_label):
+                continue
+            cont_dur = (
+                0
+                if ev.is_afk or ev.application == "system_afk"
+                else self._compute_continuous_duration(db, ev.application, ev.duration_seconds)
+            )
+            res = await process_activity_event(
+                db,
+                ev,
+                allow_llm=True,
+                provider=llm_provider,
+                continuous_duration_seconds=cont_dur,
+                urgent_tasks=urgent,
+                content_snippet=ev.content_snippet,
+                send_os_notification=send_os_notifications,
+            )
+            db.commit()
+            if not res["deduplicated"]:
+                ingested += 1
+                interventions += len(res["interventions"])
+        return ingested, interventions
+
+    async def process_sp_events(
+        self,
+        db: Session,
+        events: list[NormalizedActivityEvent],
+        *,
+        send_os_notifications: bool = True,
+        urgent_tasks: list[str] | None = None,
+    ) -> tuple[int, int]:
+        """Run normalized Screenpipe events through the pipeline. Returns (ingested, interventions)."""
+        ingested = 0
+        interventions = 0
+        urgent = urgent_tasks if urgent_tasks is not None else self._get_urgent_task_titles(db)
+        llm_provider = self._provider or get_default_provider()
+        for ev in events:
+            if ev.application.lower() == "unknown":
+                cutoff = utc_now() - timedelta(minutes=2)
+                recent_aw = (
+                    db.query(ActivityObservation)
+                    .filter(
+                        ActivityObservation.source == "activitywatch",
+                        ActivityObservation.application != "system_afk",
+                        ActivityObservation.observed_at >= cutoff,
+                    )
+                    .order_by(ActivityObservation.observed_at.desc())
+                    .first()
+                )
+                if recent_aw is not None and recent_aw.application:
+                    ev = replace(
+                        ev,
+                        application=recent_aw.application,
+                        window_title=ev.window_title or recent_aw.window_title,
+                    )
+            cont_dur = self._compute_continuous_duration(db, ev.application, ev.duration_seconds)
+            res = await process_activity_event(
+                db,
+                ev,
+                allow_llm=True,
+                provider=llm_provider,
+                continuous_duration_seconds=cont_dur,
+                urgent_tasks=urgent,
+                content_snippet=ev.content_snippet,
+                send_os_notification=send_os_notifications,
+            )
+            db.commit()
+            if not res["deduplicated"]:
+                ingested += 1
+                interventions += len(res["interventions"])
+        return ingested, interventions
+
     async def poll_once(
         self,
         db: Session,
@@ -162,7 +304,6 @@ class CollectorManager:
         interventions = 0
         sources_report: dict[str, Any] = {}
         urgent_tasks = self._get_urgent_task_titles(db)
-        llm_provider = self._provider or get_default_provider()
 
         if st.activitywatch_enabled:
             aw = self._build_aw(st.activitywatch_url)
@@ -178,28 +319,11 @@ class CollectorManager:
             # Commit cursor/telemetry updates before event processing so SQLite write locks
             # are never held across multi-second LLM calls.
             db.commit()
-            for ev in events:
-                if coalesce and ev.duration_seconds < 60 and self._should_coalesce(ev.source, ev.application, ev.content_label):
-                    continue
-                cont_dur = (
-                    0
-                    if ev.is_afk or ev.application == "system_afk"
-                    else self._compute_continuous_duration(db, ev.application, ev.duration_seconds)
-                )
-                res = await process_activity_event(
-                    db,
-                    ev,
-                    allow_llm=True,
-                    provider=llm_provider,
-                    continuous_duration_seconds=cont_dur,
-                    urgent_tasks=urgent_tasks,
-                    content_snippet=ev.content_snippet,
-                    send_os_notification=send_os_notifications,
-                )
-                db.commit()
-                if not res["deduplicated"]:
-                    ingested += 1
-                    interventions += len(res["interventions"])
+            n, i = await self.process_aw_events(
+                db, events, coalesce=coalesce, send_os_notifications=send_os_notifications, urgent_tasks=urgent_tasks
+            )
+            ingested += n
+            interventions += i
 
         if st.screenpipe_enabled:
             sp = self._build_sp(st.screenpipe_url)
@@ -213,40 +337,11 @@ class CollectorManager:
                 detail_code=sp_health.status,
             )
             db.commit()
-            for ev in events:
-                if ev.application.lower() == "unknown":
-                    cutoff = utc_now() - timedelta(minutes=2)
-                    recent_aw = (
-                        db.query(ActivityObservation)
-                        .filter(
-                            ActivityObservation.source == "activitywatch",
-                            ActivityObservation.application != "system_afk",
-                            ActivityObservation.observed_at >= cutoff,
-                        )
-                        .order_by(ActivityObservation.observed_at.desc())
-                        .first()
-                    )
-                    if recent_aw is not None and recent_aw.application:
-                        ev = replace(
-                            ev,
-                            application=recent_aw.application,
-                            window_title=ev.window_title or recent_aw.window_title,
-                        )
-                cont_dur = self._compute_continuous_duration(db, ev.application, ev.duration_seconds)
-                res = await process_activity_event(
-                    db,
-                    ev,
-                    allow_llm=True,
-                    provider=llm_provider,
-                    continuous_duration_seconds=cont_dur,
-                    urgent_tasks=urgent_tasks,
-                    content_snippet=ev.content_snippet,
-                    send_os_notification=send_os_notifications,
-                )
-                db.commit()
-                if not res["deduplicated"]:
-                    ingested += 1
-                    interventions += len(res["interventions"])
+            n, i = await self.process_sp_events(
+                db, events, send_os_notifications=send_os_notifications, urgent_tasks=urgent_tasks
+            )
+            ingested += n
+            interventions += i
 
         if ingested > 0:
             sse_broker.publish("activity.recorded", {"ingested": ingested, "interventions": interventions})
@@ -270,7 +365,8 @@ class CollectorManager:
         while not self._stop_event.is_set():
             try:
                 with SessionLocal() as db:
-                    await self.poll_once(db, coalesce=True, send_os_notifications=True)
+                    if settings.enable_local_collectors:
+                        await self.poll_once(db, coalesce=True, send_os_notifications=True)
                     reminders_svc.fire_due_reminders(db, send_os_notifications=True)
                     engagement_mgr.evaluate_due_progress_checks(db)
                     if tick % 4 == 0:

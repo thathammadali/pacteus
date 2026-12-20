@@ -1,47 +1,64 @@
 # Pacteus
 
-Local-first AI personal companion and life-management modular monolith built against [DOCS/Personal_OS_PRD.md](DOCS/Personal_OS_PRD.md) (v1.2) and [DOCS/Personal_OS_TRD.md](DOCS/Personal_OS_TRD.md) (v0.2).
+Local-first AI personal companion and life-management system (your "Personal OS"). Product docs:
+[PRD](DOCS/Personal_OS_PRD.md) · [TRD](DOCS/Personal_OS_TRD.md). Engineering docs: [docs/](docs/README.md).
 
-## Architecture & Stack (Aligned with TRD §3)
+```
+ [Mobile]  Expo / React Native ──┐
+                                 ├──►  [Server]  FastAPI · Postgres+pgvector · Redis · Temporal · web UI
+ [Desktop] Tauri v2 (+ agent) ───┘            ▲  REST /api/v1/*  ·  WS /events/ws  ·  WS /ingest/ws
+```
 
-- **Backend (`backend/app/`)**: Python + FastAPI + Pydantic v2 + SQLAlchemy 2.0 + Alembic.
-- **Agent Runtime**: **Pydantic AI** (`pydantic-ai-slim[openai]`, default `PydanticAIProvider` with typed Pydantic v2 output models) behind a replaceable `ModelProvider` protocol (`OpenAICompatibleProvider` fallback available via `PACTEUS_LLM_PROVIDER=openai_compat`).
-- **Database & Vector Search**: PostgreSQL + `pgvector` (`PortableVector(768)` compiling to `VECTOR(768)` on PostgreSQL).
-- **Workflow Orchestration & Scheduling**: **Temporal** (`temporalio` SDK: 6 `@workflow.defn` durable workflows, 7 idempotent `@activity.defn` activities, Temporal Schedules with bounded catch-up windows, standalone `temporal_worker.py`), with transparent SQLAlchemy durable fallback when no Temporal server is running.
-- **Cache & Coordination**: **Redis** (`RedisCacheBackend` with atomic lease locks `SET NX EX` + `pacteus:events` Pub/Sub SSE fan-out + safe in-memory fallback on outage/restart).
-- **Local LLM & Embeddings**: LM Studio OpenAI-compatible runtime (`qwen3.5-4b` + `/v1/embeddings` for `text-embedding-nomic-embed-text-v1.5`) + 11 dev-time **DSPy** validation-selected frozen `.v1.json` artifacts (zero runtime DSPy dependency).
-- **Desktop Companion (`apps/desktop/`)**: **Tauri 2** (Rust `src-tauri/` + `pacteus_core` crate + tray icon + Wayland/X11/Windows capability matrix + persisted window state + Tauri 2 ACL capabilities).
-- **Web Dashboard (`apps/web/`)**: **Next.js 16.5** (Turbopack) + React 19 + TypeScript + Tailwind CSS structured strictly around **ME**, **PRESENT**, **PAST**, and **FUTURE**.
-- **Activity Collection**: **ActivityWatch** (`:5600`) and **Screenpipe** (`:3030`, explicit `observe_screen_context` permission gate + secret redaction) adapters + safe trusted-registry OS `AppController`.
+One server holds the data and logic. Mobile, web and desktop are thin clients that share a single React Native UI.
+The desktop app additionally streams local ActivityWatch / Screenpipe activity to the server.
 
-## Idempotent Installer (Includes ActivityWatch & Screenpipe)
+## Repository layout
 
-### Linux
+```
+backend/                 Server: FastAPI app (app/), Alembic migrations, tests
+  app/api/               HTTP + WebSocket routes        app/security/   API-token auth
+  app/ingest/            Collector ingest (REST + WS)   app/integrations/ ActivityWatch / Screenpipe adapters
+  app/{chat,tasks,reminders,planning,memory,semantic,...}   Domain modules
+apps/
+  web/                   Expo web shell; `public/download/` = download page; build → apps/web/dist
+  mobile/                Expo native shell (Android / iOS)
+  desktop/               Tauri v2: src-tauri/ (Rust, collector_agent.rs, server_config.rs), frontend/ (floating companion)
+packages/
+  app/                   Shared React Native UI: views/, screens/, ui/ primitives, lib/
+  api/                   Typed API client + connection model
+infrastructure/          install.sh / install.ps1 / uninstall.sh, docker-compose.yml, systemd + autostart units
+tools/                   set-version.mjs (release versioning), codemod.mjs (historic web→RN port), cleanup-legacy.sh
+.github/workflows/       ci.yml (tests on every push/PR), release.yml (installers → GitHub Releases)
+docs/                    Engineering docs (start at docs/README.md)         DOCS/   PRD + TRD
+Dockerfile               Server image (backend + web build)
+```
+
+## Quick start
+
 ```bash
-./infrastructure/install.sh --dry-run   # preview changes
-./infrastructure/install.sh             # idempotently installs backend, web, desktop deps, ActivityWatch, Screenpipe & systemd/autostart units
-```
-Pass `--install-rust --with-system-deps` if you also want the installer to install Rust (`rustup`) and Tauri 2 Linux dev headers (`libwebkit2gtk-4.1-dev`, `librsvg2-dev`, `libsoup-3.0-dev`, `libayatana-appindicator3-dev`).
-
-### Windows
-```powershell
-.\infrastructure\install.ps1 -DryRun
-.\infrastructure\install.ps1
+npm install                                         # once, at the repo root
+npm run web:build                                   # exports the UI to apps/web/dist
+export PACTEUS_API_TOKEN=devtoken PACTEUS_WEB_DIR=$PWD/apps/web/dist
+cd backend && ./.venv/bin/uvicorn app.main:app --port 18420     # → http://localhost:18420
 ```
 
-## Development & Tests
+Full setup, commands and configuration: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Running it for real:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Shipping installers: [docs/RELEASING.md](docs/RELEASING.md).
 
-```bash
-# Backend + Temporal + Pydantic AI + pgvector + Installer idempotency tests
-cd backend && ./.venv/bin/pytest -v
+| I want to… | Run |
+|---|---|
+| Install on this Linux machine (services + desktop app) | `infrastructure/install.sh` |
+| Run the server in Docker | `docker compose -f infrastructure/docker-compose.yml up -d --build` |
+| Hot-reload the UI | `npm run web:dev` |
+| Run the mobile app | `npm run mobile:start` |
+| Run the desktop app in dev | `npm run desktop:dev` |
+| Test everything | `npm run typecheck && (cd backend && ./.venv/bin/pytest -q) && npm run test:rust -w @pacteus/desktop` |
+| Ship a release | `node tools/set-version.mjs 0.3.0`, commit, `git tag v0.3.0 && git push --tags` |
 
-# Start backend & Temporal worker
-cd backend && ./.venv/bin/uvicorn app.main:app --reload --port 8000
-cd backend && ./.venv/bin/python -m app.jobs.temporal_worker
+## Stack
 
-# Web dashboard (Next.js 16.5)
-cd apps/web && npm run dev
-
-# Tauri 2 Desktop Companion
-cd apps/desktop && npm run tauri dev
-```
+- **Server**: Python, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, **Pydantic AI** (behind a replaceable `ModelProvider`), **Temporal** durable workflows with a
+  SQLAlchemy fallback, **Redis** (leases + event fan-out, in-memory fallback), PostgreSQL + `pgvector` (768-dim), LM Studio-compatible LLM + embeddings.
+- **UI**: React Native 0.88 + React 19 + NativeWind, via **Expo** (web through react-native-web), organised around ME, PRESENT, PAST and FUTURE.
+- **Desktop**: **Tauri v2** (Rust, `pacteus_core` crate, tray, Wayland/X11/Windows capability matrix, window state, ACL capabilities) + local collector agent.
+- **Collectors**: ActivityWatch (`:5600`) and Screenpipe (`:3030`, behind the explicit `observe_screen_context` permission, secret redaction); safe trusted-registry `AppController`.

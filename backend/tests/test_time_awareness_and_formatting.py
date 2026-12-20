@@ -198,9 +198,9 @@ async def test_handle_chat_message_injects_time_timestamps_passed_reminders_and_
         provider=provider,
     )
 
-    # Tag normalization verified on final assistant output
-    assert "`Core > Health`" in out["assistant_message"].content
-    assert "` Core > Health `" not in out["assistant_message"].content
+    # No reference list was offered this turn, so the model's tag is reduced to its plain label (never a dangling or invented tag);
+    # tag spacing normalisation itself is covered by test_normalize_reference_tags above.
+    assert out["assistant_message"].content == "Welcome back — 21:30 already passed. Focus on Health tomorrow."
 
     assert provider.text_prompts, "Expected reply composition complete_text call"
     sys_prompt, user_prompt = provider.text_prompts[-1]

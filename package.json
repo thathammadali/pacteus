@@ -1,0 +1,20 @@
+{
+  "name": "pacteus",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Pacteus: server (backend + web) with mobile (React Native) and desktop (Tauri v2) clients",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "web:dev": "npm run dev -w @pacteus/web",
+    "web:build": "npm run build -w @pacteus/web",
+    "mobile:start": "npm run start -w @pacteus/mobile",
+    "mobile:bundle:android": "npm run bundle:android -w @pacteus/mobile",
+    "mobile:bundle:ios": "npm run bundle:ios -w @pacteus/mobile",
+    "desktop:dev": "npm run dev -w @pacteus/desktop",
+    "desktop:build": "npm run build -w @pacteus/desktop"
+  }
+}

@@ -48,3 +48,13 @@ def db_session(_pg_test_engine) -> Session:
         yield session
     finally:
         session.close()
+
+
+@pytest.fixture(autouse=True)
+def _no_real_model_downloads(monkeypatch):
+    """Tests never fetch the built-in embedding model; those that need vectors install a fake one."""
+    from app.agent.providers import local_embedder
+
+    monkeypatch.setattr(local_embedder.LocalEmbedder, "prepare", lambda self, model: self.status(model))
+    yield
+    local_embedder.LOCAL.unload()

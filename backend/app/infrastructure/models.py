@@ -715,6 +715,19 @@ class AppSettings(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
 
 
+class LLMConfig(Base):
+    """Single-row store for the model-provider selection and API keys.
+
+    Kept out of `app_settings` on purpose: that table is exported and described to the semantic layer, and this one
+    holds secrets. It is never part of exports, prompts or API responses (keys are write-only)."""
+
+    __tablename__ = "llm_config"
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True, default="default")
+    config: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
+
+
 class DeferredObligation(Base):
     """Separate queue for Pacteus questions deferred when a higher-priority intervention interrupts."""
 

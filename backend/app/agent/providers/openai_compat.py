@@ -9,6 +9,8 @@ from typing import Any
 import httpx
 
 from app.agent.providers.base import ProviderHealth, ProviderResponse, ProviderUnavailableError, StructuredOutputError
+from app.agent.providers import local_embedder, transport
+from app.agent.providers.registry import BUILTIN_EMBEDDINGS, get_runtime
 from app.config import settings
 
 
@@ -98,9 +100,15 @@ class OpenAICompatibleProvider:
         model: str | None = None,
         timeout_seconds: float | None = None,
     ) -> None:
-        self.base_url = (base_url or settings.llm_base_url).rstrip("/")
-        self.api_key = api_key or settings.llm_api_key
-        self.model = model or settings.llm_model
+        rt = get_runtime()
+        if base_url or api_key or model:
+            from dataclasses import replace
+
+            rt = replace(rt, base_url=(base_url or rt.base_url).rstrip("/"), api_key=api_key or rt.api_key, model=model or rt.model)
+        self.runtime = rt
+        self.base_url = rt.base_url
+        self.api_key = rt.api_key
+        self.model = rt.model
         self.timeout_seconds = timeout_seconds or settings.llm_timeout_seconds
 
     def _headers(self) -> dict[str, str]:
@@ -109,48 +117,52 @@ class OpenAICompatibleProvider:
             "Content-Type": "application/json",
         }
 
+    def _sampling_body(self, sampling: dict[str, Any]) -> dict[str, Any]:
+        """Hosted vendors get only temperature + a token cap; local servers get the full tuned set."""
+        if self.runtime.spec.sampling == "cloud":
+            return {"temperature": sampling["temperature"], "max_tokens": max(sampling["max_tokens"], 2048)}
+        return {
+            "temperature": sampling["temperature"],
+            "top_p": sampling["top_p"],
+            "top_k": sampling["top_k"],
+            "presence_penalty": sampling["presence_penalty"],
+            "max_tokens": sampling["max_tokens"],
+            "reasoning_effort": sampling["reasoning_effort"],
+        }
+
     async def health_check(self) -> ProviderHealth:
+        spec = self.runtime.spec
+        if spec.needs_key and not self.api_key:
+            return ProviderHealth(available=False, provider=spec.id, model=self.model, error=f"No API key set for {spec.label}.")
         try:
-            async with httpx.AsyncClient(timeout=3.0) as client:
-                resp = await client.get(f"{self.base_url}/models", headers=self._headers())
-                resp.raise_for_status()
-                data = resp.json()
-                models = [m["id"] for m in data.get("data", []) if "id" in m]
-                return ProviderHealth(
-                    available=True,
-                    provider="openai_compatible",
-                    model=self.model,
-                    available_models=models,
-                )
+            models = await transport.list_models(spec.id, self.base_url, self.api_key, timeout=3.0 if spec.kind == "local" else 6.0)
+            return ProviderHealth(available=True, provider=spec.id, model=self.model, available_models=models["chat"])
         except Exception as exc:
-            return ProviderHealth(
-                available=False,
-                provider="openai_compatible",
-                model=self.model,
-                error=str(exc),
-            )
+            return ProviderHealth(available=False, provider=spec.id, model=self.model, error=f"{type(exc).__name__}: {str(exc)[:200]}")
 
     async def _post_chat(self, payload: dict[str, Any], timeout: float) -> dict[str, Any]:
         last_err: Exception | None = None
         for attempt in range(2):
             try:
-                async with httpx.AsyncClient(timeout=timeout) as client:
+                client = transport.shared_async_client(self.runtime, timeout)
+                resp = await client.post(
+                    f"{self.base_url}/chat/completions",
+                    headers=self._headers(),
+                    json=payload,
+                    timeout=timeout,
+                )
+                if resp.status_code == 400 and "response_format" in payload:
+                    # Retry without strict json_schema if server rejects schema syntax
+                    fallback = dict(payload)
+                    fallback.pop("response_format", None)
                     resp = await client.post(
                         f"{self.base_url}/chat/completions",
                         headers=self._headers(),
-                        json=payload,
+                        json=fallback,
+                        timeout=timeout,
                     )
-                    if resp.status_code == 400 and "response_format" in payload:
-                        # Retry without strict json_schema if server rejects schema syntax
-                        fallback = dict(payload)
-                        fallback.pop("response_format", None)
-                        resp = await client.post(
-                            f"{self.base_url}/chat/completions",
-                            headers=self._headers(),
-                            json=fallback,
-                        )
-                    resp.raise_for_status()
-                    return resp.json()
+                resp.raise_for_status()
+                return resp.json()
             except (httpx.ConnectError, httpx.TimeoutException, httpx.NetworkError) as exc:
                 last_err = exc
                 if attempt == 0:
@@ -191,21 +203,15 @@ class OpenAICompatibleProvider:
         body = {
             "model": self.model,
             "messages": messages,
-            "temperature": sampling["temperature"] if temperature == 0.0 else temperature,
-            "top_p": sampling["top_p"],
-            "top_k": sampling["top_k"],
-            "presence_penalty": sampling["presence_penalty"],
-            "max_tokens": sampling["max_tokens"],
-            "reasoning_effort": sampling["reasoning_effort"],
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {
-                    "name": capability,
-                    "strict": True,
-                    "schema": json_schema,
-                },
-            },
+            **self._sampling_body(sampling),
         }
+        if temperature != 0.0:
+            body["temperature"] = temperature
+        if self.runtime.spec.structured == "native":
+            body["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": capability, "strict": True, "schema": json_schema},
+            }
         t0 = time.perf_counter()
         data = await self._post_chat(body, timeout or self.timeout_seconds)
         latency_ms = (time.perf_counter() - t0) * 1000.0
@@ -240,12 +246,7 @@ class OpenAICompatibleProvider:
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
-            "temperature": sampling["temperature"],
-            "top_p": sampling["top_p"],
-            "top_k": sampling["top_k"],
-            "presence_penalty": sampling["presence_penalty"],
-            "max_tokens": sampling["max_tokens"],
-            "reasoning_effort": sampling["reasoning_effort"],
+            **self._sampling_body(sampling),
         }
         t0 = time.perf_counter()
         data = await self._post_chat(body, timeout or self.timeout_seconds)
@@ -264,18 +265,16 @@ class OpenAICompatibleProvider:
         )
 
     async def embed_texts(self, texts: list[str], model: str | None = None) -> list[list[float]]:
-        """Call OpenAI-compatible /embeddings endpoint (e.g. LM Studio nomic-embed-text)."""
-        embed_model = model or settings.embedding_model
+        """Call the embeddings endpoint of the configured embedding vendor (768-d)."""
         try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(
-                    f"{self.base_url}/embeddings",
-                    headers=self._headers(),
-                    json={"model": embed_model, "input": texts},
-                )
-                resp.raise_for_status()
-                data = resp.json()
-                items = sorted(data.get("data", []), key=lambda x: x.get("index", 0))
-                return [list(item["embedding"]) for item in items]
+            if self.runtime.embedding_provider == BUILTIN_EMBEDDINGS:
+                rt = self.runtime
+                return [transport.check_dim(v, rt.embedding_model) for v in await local_embedder.aembed(texts, model or rt.embedding_model, rt.embedding_keep_loaded_s)]
+            url, headers, body = transport.embedding_request(self.runtime, texts, model)
+            client = transport.shared_async_client(self.runtime, 15.0)
+            resp = await client.post(url, headers=headers, json=body, timeout=15.0)
+            resp.raise_for_status()
+            items = sorted(resp.json().get("data", []), key=lambda x: x.get("index", 0))
+            return [transport.check_dim(list(item["embedding"]), body["model"]) for item in items]
         except Exception as exc:
             raise ProviderUnavailableError(f"Embedding endpoint unavailable: {exc}") from exc

@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Pacteus",
+    "slug": "pacteus-web",
+    "version": "0.2.0",
+    "userInterfaceStyle": "dark",
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/icon.png"
+    }
+  }
+}

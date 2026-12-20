@@ -1,0 +1,143 @@
+name: Release
+
+# Push a tag like v0.3.0 to build and publish every installer to a GitHub Release.
+# Manual runs (workflow_dispatch) build everything and keep the files as run artifacts only.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  EXPO_NO_TELEMETRY: "1"
+
+jobs:
+  verify:
+    name: Verify version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/set-version.mjs --check "${{ github.ref_type == 'tag' && github.ref_name || '' }}"
+
+  linux:
+    name: Linux (.deb + AppImage)
+    needs: verify
+    # Oldest supported runner = widest glibc / webkit compatibility for the AppImage.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: apps/desktop/src-tauri }
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev libxdo-dev libssl-dev patchelf
+      - run: npm ci --no-audit --no-fund
+      - name: Build
+        working-directory: apps/desktop
+        run: npx tauri build --bundles deb,appimage
+      - name: Stable file names
+        run: |
+          B=apps/desktop/src-tauri/target/release/bundle
+          mkdir -p out
+          cp "$(ls $B/deb/*.deb)"           out/Pacteus-linux-amd64.deb
+          cp "$(ls $B/appimage/*.AppImage)" out/Pacteus-linux-x86_64.AppImage
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: out/*, if-no-files-found: error }
+
+  windows:
+    name: Windows (NSIS installer)
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: apps/desktop/src-tauri }
+      - run: npm ci --no-audit --no-fund
+      - name: Build
+        working-directory: apps/desktop
+        run: npx tauri build --bundles nsis
+      - name: Stable file names
+        shell: bash
+        run: |
+          mkdir -p out
+          cp "$(ls apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe)" out/Pacteus-windows-x64-setup.exe
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: out/*, if-no-files-found: error }
+
+  android:
+    name: Android (APK)
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci --no-audit --no-fund
+      - name: Generate native project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install --clean
+      - name: Assemble release APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Align + sign
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          SRC="$(ls apps/mobile/android/app/build/outputs/apk/release/*.apk | head -1)"
+          mkdir -p out
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            "$BT/zipalign" -p -f 4 "$SRC" "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+              --out out/Pacteus-android.apk "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" verify --print-certs out/Pacteus-android.apk
+            rm -f "$RUNNER_TEMP/release.jks"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is required to publish a release APK (see docs/RELEASING.md)"; exit 1
+          else
+            echo "::warning::No keystore secret: producing a debug-signed APK (cannot update a store-signed install)"
+            cp "$SRC" out/Pacteus-android.apk
+          fi
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: out/*, if-no-files-found: error }
+
+  publish:
+    name: Publish GitHub Release
+    if: github.ref_type == 'tag'
+    needs: [linux, windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRE=""; case "${{ github.ref_name }}" in *-*) PRE="--prerelease";; esac
+          gh release create "${{ github.ref_name }}" dist/* \
+            --repo "${{ github.repository }}" --title "Pacteus ${{ github.ref_name }}" \
+            --generate-notes $PRE

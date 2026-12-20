@@ -4,9 +4,11 @@ from __future__ import annotations
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.routes import (
@@ -14,11 +16,16 @@ from app.api.routes import (
     companion,
     health,
     identity_constitution,
+    diag_scripts,
     integrations_diagnostics,
     life_history,
+    llm_settings,
+    voice,
     planning,
+    realtime_ingest,
     relationships_planning,
     runtime_export,
+    screen,
 )
 from app.chat import service as chat_svc
 from app.companion import state_manager as comp_mgr
@@ -39,6 +46,7 @@ from app.integrations.collector_manager import collector_manager
 from app.jobs import scheduler as job_scheduler
 from app.jobs import workflow_runtime as wf_rt
 from app.onboarding import service as onboarding_svc
+from app.security import TokenAuthMiddleware
 
 
 @asynccontextmanager
@@ -79,6 +87,29 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
             await collector_manager.stop()
 
 
+def _mount_web(app: FastAPI) -> None:
+    """Serve the exported web app (single-page) from `PACTEUS_WEB_DIR` so one server hosts API + UI."""
+    if not settings.web_dir:
+        return
+    root = Path(settings.web_dir).resolve()
+    index = root / "index.html"
+    if not index.is_file():
+        return
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def _spa(full_path: str) -> FileResponse:
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        candidate = (root / full_path).resolve()
+        if full_path and root in candidate.parents:
+            if candidate.is_dir() and (candidate / "index.html").is_file():
+                # Static pages such as /download -> download/index.html
+                return FileResponse(candidate / "index.html")
+            if candidate.is_file():
+                return FileResponse(candidate)
+        return FileResponse(index)
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
@@ -97,14 +128,25 @@ def create_app() -> FastAPI:
                 "logs": get_recent_db_errors(),
             },
         )
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_origin_regex=r"^(https?|tauri)://(localhost|127\.0\.0\.1|tauri\.localhost)(:\d+)?$",
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    if settings.api_token:
+        # Bearer-token auth is header based (no cookies), so any origin may call the API; the token is the gate.
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=["*"],
+            allow_credentials=False,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
+    else:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins,
+            allow_origin_regex=r"^(https?|tauri)://(localhost|127\.0\.0\.1|tauri\.localhost)(:\d+)?$",
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
+    app.add_middleware(TokenAuthMiddleware)
     app.include_router(health.router)
     app.include_router(chat.router)
     app.include_router(companion.router)
@@ -113,7 +155,14 @@ def create_app() -> FastAPI:
     app.include_router(relationships_planning.router)
     app.include_router(life_history.router)
     app.include_router(integrations_diagnostics.router)
+    app.include_router(diag_scripts.router)
     app.include_router(runtime_export.router)
+    app.include_router(realtime_ingest.router)
+    app.include_router(llm_settings.router)
+    app.include_router(voice.router)
+    app.include_router(voice.tts_router)
+    app.include_router(screen.router)
+    _mount_web(app)
     return app
 
 

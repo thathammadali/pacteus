@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "pacteus-desktop"
-version = "0.1.0"
+version = "0.2.0"
 description = "Pacteus Tauri 2 Floating Companion"
 authors = ["Pacteus"]
 edition = "2021"
@@ -22,12 +22,21 @@ dirs = "6"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+tokio = { version = "1", features = ["sync", "time", "macros", "process"] }
+tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-shell = "2"
+cpal = "0.15"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# Desktop control through the xdg-desktop-portal RemoteDesktop interface (GNOME/KDE Wayland), with a saved approval.
+ashpd = { version = "0.14", default-features = false, features = ["tokio", "screencast", "remote_desktop", "screenshot"] }
 gdk = "0.19"
 glib = "0.22"
 gtk = "0.19"
@@ -38,3 +47,6 @@ windows = { version = "0.62", features = [
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }

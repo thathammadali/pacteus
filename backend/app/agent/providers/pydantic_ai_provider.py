@@ -1,8 +1,12 @@
 """Pydantic AI agent provider implementing the replaceable ModelProvider protocol (TRD §3, §3.2)."""
 from __future__ import annotations
 
+import re
+import asyncio
 import json
 import time
+from collections import OrderedDict
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -26,8 +30,37 @@ from app.agent.providers.openai_compat import (
     should_use_thinking,
     strip_think_blocks as _strip_think_blocks,
 )
+from app.agent.providers import local_embedder, transport
 from app.agent.providers.pydantic_ai_models import CAPABILITY_OUTPUT_MODELS
+from app.agent.providers.registry import BUILTIN_EMBEDDINGS, LLMRuntime, get_runtime
 from app.config import settings
+
+# Built models are cached per (endpoint+key fingerprint, event loop): constructing a model creates an HTTP client and
+# pool, which used to happen on every LLM call.
+_MODEL_CACHE: "OrderedDict[tuple, Model]" = OrderedDict()
+_MODEL_CACHE_MAX = 6
+
+
+def _profile(**kw: Any) -> OpenAIModelProfile:
+    """Profile for non-OpenAI endpoints. They all accept the classic `max_tokens`; only OpenAI itself wants
+    `max_completion_tokens`, which several vendors reject. (The flag is absent on older Pydantic AI releases.)"""
+    try:
+        return OpenAIModelProfile(openai_chat_supports_max_completion_tokens=False, **kw)
+    except TypeError:  # pragma: no cover
+        return OpenAIModelProfile(**kw)
+
+
+def _short_error(exc: Exception) -> str:
+    """One-line error text that never echoes request headers or keys."""
+    resp = getattr(exc, "response", None)  # httpx and httpx2 status errors both carry .response
+    if resp is not None and hasattr(resp, "status_code"):
+        try:
+            detail = resp.json()
+            msg = (detail.get("error") or {}).get("message") if isinstance(detail.get("error"), dict) else detail.get("error") or detail.get("message")
+        except Exception:
+            msg = None
+        return f"HTTP {resp.status_code}" + (f": {str(msg)[:200]}" if msg else "")
+    return f"{type(exc).__name__}: {str(exc)[:200]}"
 
 
 def _format_user_prompt(
@@ -64,6 +97,18 @@ def _extract_reasoning_text(result: Any, fallback_raw: str | None = None) -> str
     return None
 
 
+def _vendor_message(exc: Exception) -> str:
+    """The human message inside a vendor's error body, with anything key-shaped removed."""
+    body = getattr(exc, "body", None)
+    msg = ""
+    if isinstance(body, dict):
+        err = body.get("error")
+        msg = str(body.get("message") or (err.get("message") if isinstance(err, dict) else err) or "")
+    msg = msg or str(exc)
+    msg = re.sub(r"(sk-|AIza)[A-Za-z0-9._-]{8,}", r"\1***", msg)
+    return " ".join(msg.split())[:240]
+
+
 class PydanticAIProvider:
     """
     Pydantic AI adapter behind Pacteus's internal ModelProvider boundary.
@@ -81,22 +126,68 @@ class PydanticAIProvider:
         timeout_seconds: float | None = None,
         pydantic_model: Model | None = None,
     ) -> None:
-        self.base_url = (base_url or settings.llm_base_url).rstrip("/")
-        self.api_key = api_key or settings.llm_api_key
-        self.model_name = model_name or settings.llm_model
+        rt = get_runtime()
+        if base_url or api_key or model_name:
+            # Explicit overrides (tests, one-off probes) keep the active vendor's behaviour but point elsewhere.
+            rt = replace(
+                rt,
+                base_url=(base_url or rt.base_url).rstrip("/"),
+                api_key=api_key or rt.api_key,
+                model=model_name or rt.model,
+            )
+        self.runtime: LLMRuntime = rt
+        self.base_url = rt.base_url
+        self.api_key = rt.api_key
+        self.model_name = rt.model
         self.timeout_seconds = timeout_seconds or settings.llm_timeout_seconds
         self._custom_model = pydantic_model
+
+    @property
+    def model(self) -> str:  # health-probe cache key parity with the raw provider
+        return self.model_name
 
     def _build_model(self) -> Model:
         if self._custom_model is not None:
             return self._custom_model
-        provider = OpenAIProvider(base_url=self.base_url, api_key=self.api_key)
-        profile = OpenAIModelProfile(
-            supports_json_schema_output=True,
-            supports_json_object_output=False,
-            default_structured_output_mode="native",
+        rt = self.runtime
+        try:
+            loop_id = id(asyncio.get_running_loop())
+        except RuntimeError:
+            loop_id = 0
+        key = (rt.fingerprint, loop_id, round(self.timeout_seconds))
+        cached = _MODEL_CACHE.get(key)
+        if cached is not None:
+            _MODEL_CACHE.move_to_end(key)
+            return cached
+        provider = OpenAIProvider(
+            base_url=rt.base_url,
+            api_key=rt.api_key or "none",
+            http_client=transport.shared_async_client(rt, self.timeout_seconds),
         )
-        return OpenAIChatModel(self.model_name, provider=provider, profile=profile)
+        spec = rt.spec
+        if spec.id == "openai":
+            # Let Pydantic AI pick OpenAI's own model profile (reasoning-model parameter rules, strict JSON schema).
+            model: Model = OpenAIChatModel(rt.model, provider=provider)
+        elif spec.structured == "native":
+            profile = _profile(
+                supports_json_schema_output=True,
+                supports_json_object_output=False,
+                default_structured_output_mode="native",
+            )
+            model = OpenAIChatModel(rt.model, provider=provider, profile=profile)
+        else:
+            # Anthropic / Gemini / Mistral / OpenRouter through their OpenAI-compatible endpoints: the schema travels in the prompt and the
+            # reply is validated locally (retries=2), which avoids per-vendor JSON-schema dialect differences.
+            profile = _profile(
+                supports_json_schema_output=False,
+                supports_json_object_output=False,
+                default_structured_output_mode="prompted",
+            )
+            model = OpenAIChatModel(rt.model, provider=provider, profile=profile)
+        _MODEL_CACHE[key] = model
+        while len(_MODEL_CACHE) > _MODEL_CACHE_MAX:
+            _MODEL_CACHE.popitem(last=False)
+        return model
 
     async def health_check(self) -> ProviderHealth:
         if self._custom_model is not None:
@@ -106,27 +197,28 @@ class PydanticAIProvider:
                 model=self.model_name,
                 available_models=[self.model_name],
             )
+        spec = self.runtime.spec
+        if spec.needs_key and not self.api_key:
+            return ProviderHealth(
+                available=False,
+                provider=spec.id,
+                model=self.model_name,
+                error=f"No API key set for {spec.label}. Add one in Settings → AI model.",
+            )
         try:
-            async with httpx.AsyncClient(timeout=3.0) as client:
-                resp = await client.get(
-                    f"{self.base_url}/models",
-                    headers={"Authorization": f"Bearer {self.api_key}"},
-                )
-                resp.raise_for_status()
-                data = resp.json()
-                models = [m["id"] for m in data.get("data", []) if "id" in m]
-                return ProviderHealth(
-                    available=True,
-                    provider="pydantic_ai",
-                    model=self.model_name,
-                    available_models=models,
-                )
+            models = await transport.list_models(spec.id, self.base_url, self.api_key, timeout=3.0 if spec.kind == "local" else 6.0)
+            return ProviderHealth(
+                available=True,
+                provider=spec.id,
+                model=self.model_name,
+                available_models=models["chat"],
+            )
         except Exception as exc:
             return ProviderHealth(
                 available=False,
-                provider="pydantic_ai",
+                provider=spec.id,
                 model=self.model_name,
-                error=str(exc),
+                error=_short_error(exc),
             )
 
     def _build_model_settings(
@@ -142,6 +234,15 @@ class PydanticAIProvider:
             return ModelSettings(
                 temperature=sampling["temperature"],
                 max_tokens=sampling["max_tokens"],
+                timeout=req_timeout,
+            )
+        if self.runtime.spec.sampling == "cloud":
+            # Hosted vendors reject or ignore the local-model knobs (top_k, presence_penalty, reasoning_effort) and some
+            # reject them outright, so send only temperature and a token cap. Reasoning-capable hosted models spend
+            # output tokens on thinking, so the cap is higher than for local models.
+            return ModelSettings(
+                temperature=sampling["temperature"],
+                max_tokens=max(sampling["max_tokens"], 4096 if is_json else 2048),
                 timeout=req_timeout,
             )
         return OpenAIChatModelSettings(
@@ -169,7 +270,8 @@ class PydanticAIProvider:
     ) -> ProviderResponse:
         output_cls = CAPABILITY_OUTPUT_MODELS.get(capability)
         if output_cls is not None:
-            output_spec: Any = NativeOutput(output_cls) if self._custom_model is None else PromptedOutput(output_cls)
+            native = self._custom_model is None and self.runtime.spec.structured == "native"
+            output_spec: Any = NativeOutput(output_cls) if native else PromptedOutput(output_cls)
         else:
             output_spec = PromptedOutput(dict[str, Any])
 
@@ -193,10 +295,14 @@ class PydanticAIProvider:
         try:
             result = await agent.run(prompt, model_settings=model_settings)
         except (httpx.ConnectError, httpx.TimeoutException, httpx.NetworkError, ConnectionError, TimeoutError, OSError) as exc:
-            raise ProviderUnavailableError(f"Pydantic AI endpoint unavailable at {self.base_url}: {exc}") from exc
+            raise ProviderUnavailableError(f"Pydantic AI endpoint unavailable at {self.base_url}: {_short_error(exc)}") from exc
         except ModelHTTPError as exc:
             if exc.status_code >= 500 or exc.status_code in {408, 429}:
                 raise ProviderUnavailableError(f"Pydantic AI upstream HTTP error {exc.status_code}: {exc}") from exc
+            if exc.status_code in {400, 401, 403, 404}:
+                # The server refused the request itself (model failed to load, bad key, unknown model): a settings or
+                # server problem, not a badly structured answer. Say what the server said.
+                raise ProviderUnavailableError(f"The AI model server said (HTTP {exc.status_code}): {_vendor_message(exc)}") from exc
             raise StructuredOutputError(f"Pydantic AI HTTP {exc.status_code}: {exc}") from exc
         except UnexpectedModelBehavior as exc:
             raise StructuredOutputError(f"Pydantic AI output validation failed for {capability}: {exc}") from exc
@@ -264,20 +370,15 @@ class PydanticAIProvider:
         )
 
     async def embed_texts(self, texts: list[str], model: str | None = None) -> list[list[float]]:
-        embed_model = model or settings.embedding_model
+        rt = self.runtime
         try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(
-                    f"{self.base_url}/embeddings",
-                    headers={
-                        "Authorization": f"Bearer {self.api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json={"model": embed_model, "input": texts},
-                )
-                resp.raise_for_status()
-                data = resp.json()
-                items = sorted(data.get("data", []), key=lambda x: x.get("index", 0))
-                return [list(item["embedding"]) for item in items]
+            if rt.embedding_provider == BUILTIN_EMBEDDINGS:
+                return [transport.check_dim(v, rt.embedding_model) for v in await local_embedder.aembed(texts, model or rt.embedding_model, rt.embedding_keep_loaded_s)]
+            url, headers, body = transport.embedding_request(rt, texts, model)
+            client = transport.shared_async_client(rt, 15.0)
+            resp = await client.post(url, headers=headers, json=body, timeout=15.0)
+            resp.raise_for_status()
+            items = sorted(resp.json().get("data", []), key=lambda x: x.get("index", 0))
+            return [transport.check_dim(list(item["embedding"]), body["model"]) for item in items]
         except Exception as exc:
-            raise ProviderUnavailableError(f"Embedding endpoint unavailable: {exc}") from exc
+            raise ProviderUnavailableError(f"Embedding endpoint unavailable: {_short_error(exc)}") from exc

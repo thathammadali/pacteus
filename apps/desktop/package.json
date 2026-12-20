@@ -1,14 +1,15 @@
 {
-  "name": "pacteus-desktop",
-  "version": "0.1.0",
+  "name": "@pacteus/desktop",
+  "version": "0.2.0",
   "private": true,
-  "description": "Pacteus standalone Tauri 2 floating desktop companion (Linux Wayland/X11 & Windows)",
+  "description": "Pacteus desktop client (Tauri v2): shared React Native UI + floating companion + local collector agent",
   "scripts": {
     "tauri": "tauri",
     "prepare-frontend": "node scripts/prepare-frontend.mjs",
     "dev": "tauri dev",
     "build": "tauri build",
-    "info": "tauri info"
+    "info": "tauri info",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --workspace"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.2.0",

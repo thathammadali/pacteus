@@ -31,6 +31,8 @@ INSTALL_RUST=true
 WITH_SYSTEM_DEPS=true
 BUILD_TAURI=true
 SYSTEMD_CHANGED=false
+STARTUP=true
+LINGER=true
 
 usage() {
   cat <<EOF
@@ -50,6 +52,8 @@ Usage: $(basename "$0") [options]
   --install-root DIR    Override collector/tool install root (default: ~/.local/share/pacteus)
   --bin-dir DIR         Override user binary symlink dir (default: ~/.local/bin)
   --systemd-dir DIR     Override systemd user unit dir (default: ~/.config/systemd/user)
+  --no-startup          Install the services but do not enable them at login/boot
+  --no-linger           Do not let the backend start at boot (before you log in)
   --autostart-dir DIR   Override XDG autostart dir (default: ~/.config/autostart)
   --applications-dir DIR Override .desktop launcher dir (default: ~/.local/share/applications)
   -h, --help            Show this help
@@ -70,6 +74,8 @@ while [[ $# -gt 0 ]]; do
     --install-root) INSTALL_ROOT="$2"; shift 2 ;;
     --bin-dir) BIN_DIR="$2"; shift 2 ;;
     --systemd-dir) SYSTEMD_DIR="$2"; shift 2 ;;
+    --no-startup) STARTUP=false; shift ;;
+    --no-linger) LINGER=false; shift ;;
     --autostart-dir) AUTOSTART_DIR="$2"; shift 2 ;;
     --applications-dir) APPLICATIONS_DIR="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -160,6 +166,14 @@ install_backend() {
     else
       log_act "Installing backend[dev,dspy] dependencies"
       "${venv_dir}/bin/pip" install -q -e "${REPO_ROOT}/backend[dev,dspy]"
+      # Local speech-to-text (voice hotkey). Optional: cloud engines work without it.
+      if ! "${venv_dir}/bin/pip" install -q -e "${REPO_ROOT}/backend[voice]"; then
+        log_warn "Local Whisper (faster-whisper) could not be installed; voice input can still use a cloud engine."
+      fi
+      # Local text-to-speech (Piper), so Pacteus can read replies aloud. Optional too.
+      if ! "${venv_dir}/bin/pip" install -q -e "${REPO_ROOT}/backend[tts]"; then
+        log_warn "Local speech (piper-tts) could not be installed; spoken replies can still use a cloud engine."
+      fi
       printf '%s' "$want_hash" > "$stamp_file"
     fi
   fi
@@ -167,14 +181,36 @@ install_backend() {
   if $DRY_RUN; then
     log_plan "Would run alembic upgrade head"
   else
-    log_act "Applying Alembic database migrations (idempotent)"
-    (cd "${REPO_ROOT}/backend" && ./.venv/bin/alembic upgrade head >/dev/null)
-    log_ok "Database schema at head"
+    # The server creates/upgrades its own schema at startup (Base.metadata.create_all +
+    # ensure_postgres_schema_upgrades). Alembic is only usable on a database it created itself: a database
+    # built by the app has tables but no alembic_version row, and `alembic upgrade head` would fail with
+    # "relation ... already exists". Detect that case and leave the schema to the server.
+    local db_state
+    db_state="$(cd "${REPO_ROOT}/backend" && ./.venv/bin/python - <<'PY' 2>/dev/null || echo unknown
+from sqlalchemy import inspect
+from app.infrastructure.db import engine
+names = set(inspect(engine).get_table_names())
+print("alembic" if "alembic_version" in names else ("app-managed" if names else "empty"))
+PY
+)"
+    case "$db_state" in
+      app-managed)
+        log_ok "Database schema is app-managed (created by the server at startup); skipping Alembic" ;;
+      unknown)
+        log_warn "Could not inspect the database (is PostgreSQL running with the personal_os database?). Skipping migrations; the server creates its schema on first start." ;;
+      *)
+        log_act "Applying Alembic database migrations (idempotent)"
+        if (cd "${REPO_ROOT}/backend" && ./.venv/bin/alembic upgrade head >/dev/null); then
+          log_ok "Database schema at head"
+        else
+          log_warn "Alembic failed; the server will create any missing tables on startup."
+        fi ;;
+    esac
   fi
 }
 
 # ------------------------------------------------------------------------------
-# 2. Frontend (Next.js latest) & Desktop Companion (Tauri 2) Node deps
+# 2. JS workspace: Expo web UI, Expo mobile app, Tauri 2 desktop client
 # ------------------------------------------------------------------------------
 install_node_app() {
   local name="$1"
@@ -246,6 +282,7 @@ ensure_system_deps() {
       libayatana-appindicator3-dev \
       libssl-dev \
       libxdo-dev \
+      libasound2-dev \
       libopenblas0 \
       build-essential \
       pkg-config \
@@ -262,6 +299,7 @@ ensure_system_deps() {
     fi
     pkg-config --exists openssl 2>/dev/null || missing_pkgs+=(libssl-dev)
     pkg-config --exists xdo 2>/dev/null || missing_pkgs+=(libxdo-dev)
+    pkg-config --exists alsa 2>/dev/null || missing_pkgs+=(libasound2-dev)
     ldconfig -p 2>/dev/null | grep -q 'libopenblas\.so\.0' || missing_pkgs+=(libopenblas0)
     command -v cc >/dev/null 2>&1 || missing_pkgs+=(build-essential)
     command -v pkg-config >/dev/null 2>&1 || missing_pkgs+=(pkg-config)
@@ -307,6 +345,7 @@ ensure_system_deps() {
         libayatana-appindicator3-dev) dnf_pkgs+=(libappindicator-gtk3-devel) ;;
         libssl-dev) dnf_pkgs+=(openssl-devel) ;;
         libxdo-dev) dnf_pkgs+=(xdotool-devel) ;;
+        libasound2-dev) dnf_pkgs+=(alsa-lib-devel) ;;
         libopenblas0) dnf_pkgs+=(openblas) ;;
         build-essential) dnf_pkgs+=(gcc) ;;
         pkg-config) dnf_pkgs+=(pkgconf-pkg-config) ;;
@@ -326,6 +365,7 @@ ensure_system_deps() {
         libayatana-appindicator3-dev) pac_pkgs+=(libayatana-appindicator) ;;
         libssl-dev) pac_pkgs+=(openssl) ;;
         libxdo-dev) pac_pkgs+=(xdotool) ;;
+        libasound2-dev) pac_pkgs+=(alsa-lib) ;;
         libopenblas0) pac_pkgs+=(openblas) ;;
         build-essential) pac_pkgs+=(base-devel) ;;
         pkg-config) pac_pkgs+=(pkgconf) ;;
@@ -354,9 +394,13 @@ tauri_source_hash() {
       apps/desktop/src-tauri/src \
       apps/desktop/src-tauri/crates \
       apps/desktop/frontend \
-      apps/web/src \
+      packages/app/src \
+      packages/api/src \
       apps/web/package.json \
-      apps/web/next.config.ts \
+      apps/web/app.json \
+      apps/web/metro.config.js \
+      apps/web/tailwind.config.js \
+      apps/web/public \
       -type f 2>/dev/null \
       | LC_ALL=C sort \
       | xargs sha256sum \
@@ -562,7 +606,7 @@ with zipfile.ZipFile(zip_path) as zf:
 }
 
 # ------------------------------------------------------------------------------
-# 5. Screenpipe (Idempotent User-Space Install; service remains opt-in disabled)
+# 5. Screenpipe (Idempotent User-Space Install; runs at login, but Pacteus only reads it once you grant the permission)
 # ------------------------------------------------------------------------------
 install_screenpipe() {
   local sp_dir="${INSTALL_ROOT}/screenpipe"
@@ -597,7 +641,7 @@ install_screenpipe() {
   fi
 
   if $DRY_RUN; then
-    log_plan "Would install Screenpipe CLI into ${sp_npm_dir} and symlink ${sp_bin} (opt-in disabled until 'observe_screen_context' granted)"
+    log_plan "Would install Screenpipe CLI into ${sp_npm_dir} and symlink ${sp_bin} (Pacteus reads it only after 'observe_screen_context' is granted)"
     return 0
   fi
 
@@ -699,6 +743,21 @@ install_services() {
         sp_args="--port 3030"
       fi
     fi
+    # Pacteus only reads the screen (OCR text + window names). Switch off what it does not use, but only flags this
+    # Screenpipe version really has (its options change between releases). Audio capture + transcription is by far the
+    # biggest cost (a speech model running all day), so it goes first.
+    local rec_help="$sp_help"
+    if [[ "$sp_args" == record* ]]; then
+      rec_help="$("$sp_exec" record --help 2>&1 || true)"
+    fi
+    local slim_flag
+    for slim_flag in --disable-audio --disable-telemetry; do
+      if grep -q -- "$slim_flag" <<< "$rec_help"; then
+        sp_args="${sp_args} ${slim_flag}"
+      fi
+    done
+    # Anything extra you want, e.g. PACTEUS_SCREENPIPE_EXTRA_ARGS="--fps 0.5 --ignored-windows Bitwarden"
+    [[ -n "${PACTEUS_SCREENPIPE_EXTRA_ARGS:-}" ]] && sp_args="${sp_args} ${PACTEUS_SCREENPIPE_EXTRA_ARGS}"
   fi
 
   local companion_exec="sh -c \"cd ${REPO_ROOT}/apps/desktop && npm run tauri dev\""
@@ -746,12 +805,19 @@ After=network-online.target postgresql.service
 [Service]
 Type=simple
 WorkingDirectory=${REPO_ROOT}/backend
-ExecStart=${REPO_ROOT}/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 18420
+ExecStart=${REPO_ROOT}/backend/.venv/bin/uvicorn app.main:app --host \${PACTEUS_BIND_HOST} --port 18420
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=5
+# 127.0.0.1 = this machine only. Set PACTEUS_BIND_HOST=0.0.0.0 in ~/.config/pacteus/server.env to let a phone on
+# your LAN/Tailscale connect (the API token is then mandatory, and use HTTPS if it leaves a trusted network).
+Environment=PACTEUS_BIND_HOST=127.0.0.1
+Environment=PACTEUS_WEB_DIR=${REPO_ROOT}/apps/web/dist
 Environment=PACTEUS_ENABLE_BACKGROUND_LOOPS=true
 Environment=PACTEUS_DATABASE_URL=postgresql+psycopg://personal_os:personal_os_dev@127.0.0.1:5432/personal_os
+# Collectors are pushed by the desktop app (collector agent). Put PACTEUS_API_TOKEN and any overrides
+# (PACTEUS_LLM_BASE_URL, PACTEUS_ENABLE_LOCAL_COLLECTORS=true, ...) in ~/.config/pacteus/server.env.
+EnvironmentFile=-%h/.config/pacteus/server.env
 
 [Install]
 WantedBy=default.target
@@ -833,15 +899,17 @@ EOF
 
   if write_if_changed "${SYSTEMD_DIR}/pacteus-screenpipe.service" <<EOF
 [Unit]
-Description=Pacteus Screenpipe OCR Collector (:3030 - Opt-in Permission Required)
+Description=Pacteus Screenpipe Screen Collector (:3030, screen only; Pacteus uses it only with your permission)
 PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
 Type=simple
 ExecStart=${sp_exec} ${sp_args}
-Restart=on-failure
+Restart=always
 RestartSec=10
+# Keep the recorder small: it is a background collector, not a foreground app.
+Nice=10
 
 [Install]
 WantedBy=graphical-session.target
@@ -914,18 +982,125 @@ EOF
         systemctl --user restart pacteus-backend >/dev/null 2>&1 || true
         log_act "Restarted pacteus-backend service on port 18420"
       fi
+      # A changed Screenpipe command line only takes effect after a restart (this also re-asks GNOME for screen sharing).
+      if systemctl --user is-active --quiet pacteus-screenpipe 2>/dev/null; then
+        systemctl --user restart pacteus-screenpipe >/dev/null 2>&1 || true
+        log_act "Restarted pacteus-screenpipe with the new options"
+      fi
     else
       log_ok "systemd --user bus inactive in current shell; run 'systemctl --user daemon-reload' in a login session"
     fi
+  fi
+  enable_startup
+}
+
+# Start everything automatically. systemd user services start when you log in (the desktop app, ActivityWatch and
+# Screenpipe need your graphical session, so they cannot run before that). With "linger" the backend also starts at
+# boot, so a phone can reach the server before anyone has logged in.
+enable_startup() {
+  [[ "${SYSTEMD_DIR}" == "${HOME}/.config/systemd/user" ]] || return 0
+  local units=(pacteus-backend pacteus-desktop)
+  if ! $SKIP_COLLECTORS; then
+    units+=(pacteus-activitywatch pacteus-aw-watcher pacteus-screenpipe)
+  fi
+  if ! $STARTUP; then
+    log_ok "Startup: leaving services disabled (--no-startup). Enable later with: systemctl --user enable --now ${units[*]}"
+    return 0
+  fi
+  if $DRY_RUN; then
+    log_plan "Would enable at login and start now: ${units[*]}"
+    $LINGER && log_plan "Would run: loginctl enable-linger ${USER:-$(id -un)} (backend starts at boot)"
+    return 0
+  fi
+  if ! systemctl --user show-environment >/dev/null 2>&1; then
+    log_warn "systemd --user is not reachable from this shell. In a normal login session run: systemctl --user enable --now ${units[*]}"
+    return 0
+  fi
+  local u
+  for u in "${units[@]}"; do
+    if [[ ! -f "${SYSTEMD_DIR}/${u}.service" ]]; then
+      continue
+    fi
+    if ! systemctl --user is-enabled --quiet "$u" 2>/dev/null; then
+      if systemctl --user enable "$u" >/dev/null 2>&1; then
+        log_act "Enabled at login: $u"
+      else
+        log_warn "Could not enable $u"
+      fi
+    else
+      log_ok "Already enabled at login: $u"
+    fi
+    # Start what is not running yet (the desktop app needs a graphical session; skip it quietly otherwise).
+    if ! systemctl --user is-active --quiet "$u" 2>/dev/null; then
+      if [[ "$u" == pacteus-desktop || "$u" == pacteus-activitywatch || "$u" == pacteus-aw-watcher || "$u" == pacteus-screenpipe ]] \
+         && [[ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]]; then
+        log_info "No graphical session in this shell: $u will start at your next login"
+        continue
+      fi
+      systemctl --user start "$u" >/dev/null 2>&1 && log_act "Started: $u" || log_warn "$u did not start (see: journalctl --user -u $u -n 30)"
+    fi
+  done
+  if $LINGER; then
+    local me="${USER:-$(id -un)}"
+    if [[ "$(loginctl show-user "$me" -p Linger --value 2>/dev/null)" == "yes" ]]; then
+      log_ok "Linger already on: the backend starts at boot"
+    elif loginctl enable-linger "$me" >/dev/null 2>&1; then
+      log_act "Enabled linger: the backend now starts at boot, before login"
+    else
+      log_warn "Could not enable linger (run: sudo loginctl enable-linger $me). The backend will start when you log in instead."
+    fi
+  fi
+  log_info "Desktop app, ActivityWatch and Screenpipe start when you log in. For them to start right at boot, turn on automatic login (GNOME Settings > System > Users)."
+}
+
+# ------------------------------------------------------------------------------
+# 7. Server/client connection config (API token shared by backend + desktop app)
+# ------------------------------------------------------------------------------
+ensure_server_config() {
+  local cfg_dir="${PACTEUS_CONFIG_DIR:-${XDG_CONFIG_HOME:-${HOME}/.config}/pacteus}"
+  local env_file="${cfg_dir}/server.env"
+  local json_file="${cfg_dir}/server.json"
+
+  if [[ -f "$env_file" ]] && grep -q '^PACTEUS_API_TOKEN=.' "$env_file"; then
+    log_ok "API token already configured (${env_file})"
+  elif $DRY_RUN; then
+    log_plan "Would create ${env_file} with a generated PACTEUS_API_TOKEN (mode 600)"
+  else
+    log_act "Creating ${env_file} with a generated API token"
+    mkdir -p "$cfg_dir"
+    local token
+    token="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+    ( umask 077
+      {
+        [[ -f "$env_file" ]] && grep -v '^PACTEUS_API_TOKEN=' "$env_file"
+        echo "PACTEUS_API_TOKEN=${token}"
+      } > "${env_file}.tmp" && mv "${env_file}.tmp" "$env_file" )
+    chmod 600 "$env_file"
+    SYSTEMD_CHANGED=true
+  fi
+
+  # The desktop app reads the same token so it can talk to this server out of the box.
+  if [[ -f "$json_file" ]]; then
+    log_ok "Desktop connection config exists (${json_file})"
+  elif $DRY_RUN; then
+    log_plan "Would create ${json_file} pointing the desktop app at http://127.0.0.1:18420"
+  elif [[ -f "$env_file" ]]; then
+    local t
+    t="$(grep '^PACTEUS_API_TOKEN=' "$env_file" | head -1 | cut -d= -f2-)"
+    ( umask 077
+      printf '{\n  "api_base": "http://127.0.0.1:18420",\n  "token": "%s"\n}\n' "$t" > "$json_file" )
+    chmod 600 "$json_file"
+    log_act "Wrote ${json_file}"
   fi
 }
 
 main() {
   echo "=== Pacteus Idempotent Installer ==="
+  ensure_server_config
   install_backend
   if ! $SKIP_NODE; then
-    install_node_app "Next.js Web Dashboard" "${REPO_ROOT}/apps/web"
-    install_node_app "Tauri 2 Desktop Companion" "${REPO_ROOT}/apps/desktop"
+    # One npm workspace at the repo root covers apps/web (Expo web), apps/mobile, apps/desktop and packages/*.
+    install_node_app "Pacteus JS workspace (web, mobile, desktop)" "${REPO_ROOT}"
   else
     log_ok "Skipping Node apps (--skip-node)"
   fi
@@ -945,6 +1120,7 @@ main() {
   if [[ -d "${HOME}/.cargo/bin" && ":${PATH}:" != *":${HOME}/.cargo/bin:"* ]]; then
     log_info "Add Cargo to your shell PATH: export PATH=\"${HOME}/.cargo/bin:\$PATH\""
   fi
+  log_info "Voice: pick the speech-to-text and text-to-speech engines in Settings > Voice (download the local models there). On Wayland, bind the hotkey with: bash tools/bind-voice-hotkey.sh"
   echo "=== Done ==="
 }
 

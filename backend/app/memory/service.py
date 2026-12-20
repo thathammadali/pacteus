@@ -5,11 +5,13 @@ from functools import lru_cache
 import logging
 import math
 import re
+import time
 from typing import Any
 
-import httpx
 from sqlalchemy.orm import Session
 
+from app.agent.providers import local_embedder, transport
+from app.agent.providers.registry import BUILTIN_EMBEDDINGS, LLMRuntime, get_runtime
 from app.config import settings
 from app.infrastructure.db import utc_now
 from app.infrastructure.models import MemoryItem
@@ -22,45 +24,53 @@ def get_last_embedding_error() -> str | None:
     return _LAST_EMBEDDING_ERROR
 
 
+_EMBED_RETRY_AFTER_SECONDS = 30.0
+_embed_backoff_until: float = 0.0
+_embed_backoff_key: tuple | None = None
+
+
 @lru_cache(maxsize=512)
-def _fetch_embedding_cached(base_url: str, model: str, api_key: str, dim: int, text: str) -> tuple[float, ...]:
-    endpoint = f"{base_url.rstrip('/')}/embeddings"
-    headers = {"Content-Type": "application/json"}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-    resp = httpx.post(
-        endpoint,
-        headers=headers,
-        json={"model": model, "input": text},
-        timeout=5.0,
-    )
+def _fetch_embedding_cached(endpoint_key: tuple, text: str) -> tuple[float, ...]:
+    """One embedding, memoised per (embedding endpoint/model, text). Secrets are read from the live runtime, not the cache key."""
+    rt = get_runtime()
+    if embedding_cache_key(rt) != endpoint_key:
+        raise RuntimeError("Embedding settings changed during the request")
+    if rt.embedding_provider == BUILTIN_EMBEDDINGS:
+        vec = local_embedder.LOCAL.embed([text], rt.embedding_model, rt.embedding_keep_loaded_s)[0]
+        return tuple(transport.check_dim(vec, rt.embedding_model))
+    url, headers, body = transport.embedding_request(rt, text)
+    resp = transport.sync_client().post(url, headers=headers, json=body, timeout=8.0)
     resp.raise_for_status()
-    payload = resp.json()
-    vec = [float(x) for x in payload["data"][0]["embedding"]]
-    if len(vec) != dim:
-        raise ValueError(f"Expected {dim}-dim embedding from {model}, got {len(vec)}")
-    return tuple(vec)
+    vec = [float(x) for x in resp.json()["data"][0]["embedding"]]
+    return tuple(transport.check_dim(vec, body["model"]))
+
+
+def embedding_cache_key(rt: LLMRuntime) -> tuple:
+    return (rt.embedding_provider, rt.embedding_base_url, rt.embedding_model, rt.embedding_api_key[-6:] if rt.embedding_api_key else "")
 
 
 def embed_text(text: str) -> list[float] | None:
-    """Request real 768-dim embeddings from the configured OpenAI-compatible embeddings endpoint."""
-    global _LAST_EMBEDDING_ERROR
+    """768-dim embedding from the engine chosen in Settings (built-in by default). None when off or unavailable."""
+    global _LAST_EMBEDDING_ERROR, _embed_backoff_until, _embed_backoff_key
     cleaned = (text or "").strip()
     if not cleaned:
         return None
+    rt = get_runtime()
+    if rt.embedding_provider is None:
+        _LAST_EMBEDDING_ERROR = None
+        return None  # embeddings turned off: memory search falls back to lexical ranking, zero network cost
+    key = embedding_cache_key(rt)
+    if key == _embed_backoff_key and time.monotonic() < _embed_backoff_until:
+        return None  # endpoint failed recently; don't burn a timeout on every call
     try:
-        vec = _fetch_embedding_cached(
-            settings.llm_base_url,
-            settings.embedding_model,
-            settings.llm_api_key,
-            settings.embedding_dim,
-            cleaned,
-        )
+        vec = _fetch_embedding_cached(key, cleaned)
         _LAST_EMBEDDING_ERROR = None
         return list(vec)
     except Exception as exc:
-        _LAST_EMBEDDING_ERROR = f"{type(exc).__name__}: {exc}"
-        logger.error("Embedding request failed (%s): %s", settings.embedding_model, exc)
+        _embed_backoff_until = time.monotonic() + _EMBED_RETRY_AFTER_SECONDS
+        _embed_backoff_key = key
+        _LAST_EMBEDDING_ERROR = f"{type(exc).__name__}: {str(exc)[:200]}"
+        logger.error("Embedding request failed (%s): %s", rt.embedding_model, _LAST_EMBEDDING_ERROR)
         return None
 
 

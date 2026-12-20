@@ -36,6 +36,10 @@ def test_pgvector_column_compiles_to_vector_on_postgres() -> None:
 
 
 def test_hybrid_semantic_memory_stores_768_dim_vectors_and_ranks_matches(db_session) -> None:
+    import pytest
+
+    if memory_svc.embed_text("probe") is None:
+        pytest.skip(f"no embedding engine available here: {memory_svc.get_last_embedding_error()}")
     m1, _ = memory_svc.add_memory(
         db_session,
         category="identity_preference",

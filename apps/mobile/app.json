@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Pacteus",
+    "slug": "pacteus",
+    "scheme": "pacteus",
+    "version": "0.2.0",
+    "orientation": "default",
+    "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pacteus.mobile",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      },
+      "buildNumber": "2000"
+    },
+    "android": {
+      "package": "com.pacteus.mobile",
+      "versionCode": 2000
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ]
+  }
+}

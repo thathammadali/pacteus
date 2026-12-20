@@ -1,0 +1,363 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  apiFetch,
+  type LLMProviderId,
+  type LLMProviderInfo,
+  type ScreenAssistantConfig,
+  type ScreenAssistantUpdate,
+  type ScreenControl,
+  type ScreenModelsResult,
+} from "@pacteus/api";
+import { invokeDesktopStrict, isDesktopApp, type AssistSettings, type AssistStatus } from "../lib/native";
+import { Pressable, Select, SelectOption, Text, TextInput, View } from "../ui";
+import { AlertTriangle } from "../ui/icons";
+
+const errText = (e: unknown): string => {
+  const raw = e instanceof Error ? e.message : String(e);
+  try {
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.detail === "string") return parsed.detail;
+  } catch {
+    /* not JSON */
+  }
+  return raw;
+};
+
+const STEPS: [number, string][] = [
+  [5, "5 steps"],
+  [10, "10 steps"],
+  [15, "15 steps"],
+  [20, "20 steps"],
+  [30, "30 steps"],
+];
+const INPUTS: [AssistSettings["input"], string][] = [
+  ["auto", "Automatic (recommended)"],
+  ["portal", "Desktop portal (GNOME / KDE Wayland)"],
+  ["xdotool", "xdotool (X11 sessions)"],
+  ["ydotool", "ydotool (needs ydotoold)"],
+];
+
+const INPUT = "bg-[#212121] border border-white/[0.1] rounded-lg px-3 py-2 text-xs text-[#ececec]";
+const BTN = "px-3 py-1.5 rounded-lg bg-[#303030] border border-white/[0.1] disabled:opacity-40";
+const CARD = "bg-[#202123] border border-white/[0.08] rounded-xl p-3 space-y-3";
+
+type Msg = { kind: "ok" | "err"; text: string } | null;
+
+/** Settings → Screen assistant: who may click, which model sees the screen, and (desktop app) the hotkey and approvals. */
+export function ScreenAssistantPanel() {
+  const desktop = isDesktopApp();
+  const [cfg, setCfg] = useState<ScreenAssistantConfig | null>(null);
+  const [providers, setProviders] = useState<LLMProviderInfo[]>([]);
+  const [models, setModels] = useState<ScreenModelsResult | null>(null);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [as, setAs] = useState<AssistSettings | null>(null);
+  const [hotkey, setHotkey] = useState("");
+  const [hkEnabled, setHkEnabled] = useState(true);
+  const [status, setStatus] = useState<AssistStatus | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [granting, setGranting] = useState(false);
+  const seq = useRef(0);
+
+  const loadModels = useCallback(async (provider: LLMProviderId) => {
+    const mine = ++seq.current;
+    setLoadingModels(true);
+    setModels(null);
+    try {
+      const r = await apiFetch<ScreenModelsResult>("/api/v1/screen/models", { method: "POST", body: JSON.stringify({ provider }) });
+      if (mine === seq.current) setModels(r);
+    } catch (e) {
+      if (mine === seq.current) setModels({ ok: false, provider, models: [], error: errText(e) });
+    } finally {
+      if (mine === seq.current) setLoadingModels(false);
+    }
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      const c = await apiFetch<ScreenAssistantConfig>("/api/v1/screen/config");
+      setCfg(c);
+      void loadModels(c.vision.provider);
+    } catch (e) {
+      setMsg({ kind: "err", text: errText(e) });
+    }
+  }, [loadModels]);
+
+  useEffect(() => {
+    void load();
+    apiFetch<LLMProviderInfo[]>("/api/v1/llm/providers").then(setProviders).catch(() => {});
+    if (desktop) {
+      invokeDesktopStrict<AssistSettings>("get_assist_settings")
+        .then((v) => {
+          setAs(v);
+          setHotkey(v.hotkey);
+          setHkEnabled(v.enabled);
+        })
+        .catch(() => {});
+    }
+  }, [load, desktop]);
+
+  async function update(change: ScreenAssistantUpdate, refreshModels = false) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const c = await apiFetch<ScreenAssistantConfig>("/api/v1/screen/config", { method: "PUT", body: JSON.stringify(change) });
+      setCfg(c);
+      if (refreshModels) void loadModels(c.vision.provider);
+    } catch (e) {
+      setMsg({ kind: "err", text: errText(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveDesktop(next: Partial<{ enabled: boolean; hotkey: string; input: AssistSettings["input"] }>) {
+    if (!as) return;
+    setMsg(null);
+    try {
+      const v = await invokeDesktopStrict<AssistSettings>("set_assist_settings", {
+        enabled: next.enabled ?? hkEnabled,
+        hotkey: (next.hotkey ?? hotkey).trim(),
+        input: next.input ?? as.input,
+      });
+      setAs(v);
+      setHotkey(v.hotkey);
+      setHkEnabled(v.enabled);
+      setMsg({ kind: "ok", text: "Saved." });
+    } catch (e) {
+      setMsg({ kind: "err", text: errText(e) });
+    }
+  }
+
+  async function check() {
+    setChecking(true);
+    setMsg(null);
+    try {
+      setStatus(await invokeDesktopStrict<AssistStatus>("assist_status"));
+    } catch (e) {
+      setMsg({ kind: "err", text: errText(e) });
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  async function grant() {
+    setGranting(true);
+    setMsg(null);
+    try {
+      const text = await invokeDesktopStrict<string>("assist_grant_control");
+      setMsg({ kind: "ok", text });
+      void check();
+    } catch (e) {
+      setMsg({ kind: "err", text: errText(e) });
+    } finally {
+      setGranting(false);
+    }
+  }
+
+  if (!cfg) return msg ? <Text className="text-xs text-rose-300">{msg.text}</Text> : null;
+
+  const level = cfg.levels.find((l) => l.id === cfg.control);
+  const v = cfg.vision;
+  const modelList = models?.ok ? models.models : [];
+  const current = cfg.vision_model;
+  const choices = current && !modelList.some((m) => m.id === current) ? [{ id: current, vision: true }, ...modelList] : modelList;
+  const label = (id: string) => providers.find((p) => p.id === id)?.label ?? id;
+
+  return (
+    <View className="space-y-3 text-xs">
+      <View className="space-y-1">
+        <Text className="text-[#ececec] font-semibold">Screen assistant</Text>
+        <Text className="text-[#8e8e8e]">
+          Press the hotkey, then type or say what you need. Pacteus looks at your screen through Screenpipe and either shows you where to click with a
+          virtual cursor, or does it for you. It looks again after every step. Assistant mode stays on after each task (the mascot glows red) until you press the hotkey again or Exit.
+        </Text>
+      </View>
+
+      <View className={CARD}>
+        <Text className="text-[#b4b4b4]">Desktop control</Text>
+        <View className="flex flex-row flex-wrap gap-2">
+          {cfg.levels.map((l) => (
+            <Pressable
+              key={l.id}
+              onPress={() => void update({ control: l.id as ScreenControl })}
+              disabled={busy}
+              className={`px-3 py-1.5 rounded-lg border ${cfg.control === l.id ? "bg-[#ececec] border-[#ececec]" : "bg-[#303030] border-white/[0.08]"}`}
+            >
+              <Text className={`text-xs ${cfg.control === l.id ? "text-[#202123] font-medium" : "text-[#b4b4b4]"}`}>{l.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text className="text-[#8e8e8e]">{level?.note}</Text>
+        <Text className="text-[#8e8e8e]">
+          Whatever you choose, “teach me how…”, “show me where…” and “how do I…” are always answered by pointing, never by clicking. Pacteus never types
+          into password fields, never presses payment buttons, and never types or clicks inside a terminal.
+        </Text>
+        <View className="flex flex-row items-center gap-2">
+          <Pressable onPress={() => void update({ confirm_sensitive: !cfg.confirm_sensitive })} disabled={busy} className={BTN}>
+            <Text className="text-[#ececec]">{cfg.confirm_sensitive ? "On" : "Off"}</Text>
+          </Pressable>
+          <Text className="flex-1 text-[#b4b4b4]">Even in Automatic, ask first before things that are hard to undo (delete, send, install, close…).</Text>
+        </View>
+        <View className="flex flex-row items-center gap-2">
+          <Pressable onPress={() => void update({ refine_pointing: !cfg.refine_pointing })} disabled={busy} className={BTN}>
+            <Text className="text-[#ececec]">{cfg.refine_pointing ? "On" : "Off"}</Text>
+          </Pressable>
+          <Text className="flex-1 text-[#b4b4b4]">
+            Double-check where Pacteus points: it asks the model which part of the screen holds the target and zooms in when its first guess disagrees.
+            More accurate with small vision models; costs one or two extra looks per step.
+          </Text>
+        </View>
+        <View className="space-y-1">
+          <Text className="text-[#b4b4b4]">Give up after</Text>
+          <Select value={String(cfg.max_steps)} onValueChange={(n) => void update({ max_steps: Number(n) })}>
+            {(STEPS.some(([n]) => n === cfg.max_steps) ? STEPS : ([[cfg.max_steps, `${cfg.max_steps} steps`], ...STEPS] as [number, string][])).map(([n, l]) => (
+              <SelectOption key={n} value={String(n)}>
+                {l}
+              </SelectOption>
+            ))}
+          </Select>
+        </View>
+      </View>
+
+      <View className={CARD}>
+        <Text className="text-[#b4b4b4]">Model that sees the screen</Text>
+        <View className="flex flex-row flex-wrap gap-2">
+          {(["auto", ...providers.map((p) => p.id)] as (LLMProviderId | "auto")[]).map((id) => (
+            <Pressable
+              key={id}
+              onPress={() => void update({ vision_provider: id }, true)}
+              disabled={busy}
+              className={`px-3 py-1.5 rounded-lg border ${cfg.vision_provider === id ? "bg-[#ececec] border-[#ececec]" : "bg-[#303030] border-white/[0.08]"}`}
+            >
+              <Text className={`text-xs ${cfg.vision_provider === id ? "text-[#202123] font-medium" : "text-[#b4b4b4]"}`}>
+                {id === "auto" ? "Same as chat" : label(id)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <View className="space-y-1">
+          <Text className="text-[#b4b4b4]">Model</Text>
+          <Select value={cfg.vision_model} onValueChange={(m) => void update({ vision_model: m })} disabled={busy || loadingModels || !models?.ok}>
+            <SelectOption value="">{`Default for ${v.provider_label} (${v.uses_chat_model ? v.model : v.model})`}</SelectOption>
+            {choices.map((m) => (
+              <SelectOption key={m.id} value={m.id}>
+                {m.vision ? `${m.id}  ·  reads images` : m.id}
+              </SelectOption>
+            ))}
+          </Select>
+          {loadingModels ? <Text className="text-[#8e8e8e]">Checking {v.provider_label}…</Text> : null}
+          {models && !models.ok ? <Text className="text-amber-200">{models.error}</Text> : null}
+        </View>
+
+        {v.looks_capable ? (
+          <Text className="text-emerald-300">{v.model} looks able to read images.</Text>
+        ) : (
+          <View className="flex flex-row items-start gap-2 rounded-lg px-3 py-2 bg-amber-950/40 border border-amber-600/40">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-300 mt-0.5" />
+            <Text className="flex-1 text-amber-200">
+              {v.model} may not be able to read images. Choose a vision model (for example a Qwen-VL or Gemma 3 in LM Studio, or a GPT, Claude or Gemini
+              model). If it cannot, the assistant tells you so.
+            </Text>
+          </View>
+        )}
+        {v.sends_to_cloud ? (
+          <View className="flex flex-row items-start gap-2 rounded-lg px-3 py-2 bg-amber-950/40 border border-amber-600/40">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-300 mt-0.5" />
+            <Text className="flex-1 text-amber-200">
+              Screenshots are sent to {v.provider_label} while the assistant is working. Windows of apps on your private-apps list are never sent. Choose a
+              local vision model to keep everything on this machine.
+            </Text>
+          </View>
+        ) : (
+          <Text className="text-emerald-300">Runs on your machine. Screenshots never leave it.</Text>
+        )}
+        {!v.ready ? <Text className="text-amber-200">Add your {v.provider_label} API key in the “AI model” tab first. It is reused here.</Text> : null}
+      </View>
+
+      {desktop ? (
+        <View className={CARD}>
+          <Text className="text-[#ececec] font-semibold">This computer</Text>
+          {as && !as.global_hotkey_supported ? (
+            <View className="rounded-lg px-3 py-2 bg-amber-950/40 border border-amber-600/40 space-y-1">
+              <Text className="text-amber-200">
+                This desktop session does not allow a global hotkey (typical on Wayland). Bind a key in your desktop's keyboard settings to this command:
+              </Text>
+              <Text className="font-mono text-[#ececec]">{as.trigger_command}</Text>
+              <Text className="text-amber-200">On GNOME, run <Text className="font-mono">bash tools/bind-assist-hotkey.sh</Text> to do it for you.</Text>
+            </View>
+          ) : null}
+          <View className="flex flex-row items-center gap-2">
+            <TextInput
+              value={hotkey}
+              onChangeText={setHotkey}
+              placeholder={as?.default_hotkey ?? "Ctrl+Alt+A"}
+              autoCapitalize="none"
+              autoCorrect={false}
+              className={`flex-1 ${INPUT}`}
+            />
+            <Pressable onPress={() => setHkEnabled((x) => !x)} className={BTN}>
+              <Text className="text-[#ececec]">{hkEnabled ? "Enabled" : "Disabled"}</Text>
+            </Pressable>
+            <Pressable onPress={() => void saveDesktop({})} className="px-4 py-1.5 rounded-lg bg-[#ececec]">
+              <Text className="text-[#202123] font-medium">Save</Text>
+            </Pressable>
+          </View>
+          {as?.hotkey_error ? <Text className="text-rose-300">{as.hotkey_error}</Text> : null}
+
+          <View className="space-y-1">
+            <Text className="text-[#b4b4b4]">How Pacteus moves the mouse and types</Text>
+            <Select value={as?.input ?? "auto"} onValueChange={(i) => void saveDesktop({ input: i as AssistSettings["input"] })}>
+              {INPUTS.map(([i, l]) => (
+                <SelectOption key={i} value={i}>
+                  {l}
+                </SelectOption>
+              ))}
+            </Select>
+            <Text className="text-[#8e8e8e]">
+              The desktop portal asks for your approval once and remembers it. xdotool (X11) and ydotool never ask.
+            </Text>
+          </View>
+
+          <View className="flex flex-row flex-wrap items-center gap-2">
+            <Pressable onPress={() => void check()} disabled={checking} className={BTN}>
+              <Text className="text-[#ececec]">{checking ? "Checking…" : "Check setup"}</Text>
+            </Pressable>
+            <Pressable onPress={() => void grant()} disabled={granting} className={BTN}>
+              <Text className="text-[#ececec]">{granting ? "Waiting for approval…" : "Approve desktop control"}</Text>
+            </Pressable>
+            <Pressable onPress={() => void invokeDesktopStrict("assist_forget_approval").then(() => check()).catch(() => {})} className={BTN}>
+              <Text className="text-[#ececec]">Forget saved approval</Text>
+            </Pressable>
+            <Pressable onPress={() => void invokeDesktopStrict("assist_toggle").catch(() => {})} className={BTN}>
+              <Text className="text-[#ececec]">Try it now</Text>
+            </Pressable>
+          </View>
+
+          {status ? (
+            <View className="space-y-1">
+              <Text className={status.screenpipe_ok ? "text-emerald-300" : "text-rose-300"}>{status.screenpipe_message}</Text>
+              <Text className={status.overlay_ok ? "text-emerald-300" : "text-amber-200"}>{status.overlay_message}</Text>
+              <Text className={status.backends.length ? "text-emerald-300" : "text-rose-300"}>
+                {status.backends.length
+                  ? `Input: ${status.backends.join(" → ")} (${status.session} session).${status.has_saved_approval ? " Approval saved." : ""}`
+                  : "No way to control the mouse found. Install xdotool (X11) or ydotool."}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      ) : (
+        <Text className="text-[#8e8e8e]">The hotkey, cursor and approvals live in the desktop app. Open Pacteus on your computer to set them up.</Text>
+      )}
+
+      {msg ? (
+        <View className={`px-3 py-2 rounded border ${msg.kind === "ok" ? "bg-emerald-950/30 border-emerald-700/30" : "bg-rose-950/30 border-rose-700/40"}`}>
+          <Text className={msg.kind === "ok" ? "text-emerald-300" : "text-rose-300"}>{msg.text}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}

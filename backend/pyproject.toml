@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pacteus-backend"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local-first Pacteus modular monolith backend"
 requires-python = ">=3.11"
 dependencies = [
@@ -22,12 +22,21 @@ dependencies = [
     "pgvector>=0.3.0",
     "psycopg[binary]>=3.2.0",
     "pydantic-ai-slim[openai]>=1.0.0",
+    "fastembed>=0.5.0",  # built-in memory embeddings (ONNX, CPU): memory search needs no model server
+    "pillow>=10.1.0",  # the screen assistant draws its pointing-check grid (fastembed already brings it)
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0.0",
     "pytest-asyncio>=0.24.0",
+]
+voice = [
+    "faster-whisper>=1.1.0",
+]
+# Local text-to-speech (Piper voices). Optional: cloud engines work without it.
+tts = [
+    "piper-tts>=1.3.0",
 ]
 dspy = [
     "dspy>=2.5.0",

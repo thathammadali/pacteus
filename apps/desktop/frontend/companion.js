@@ -10,6 +10,7 @@
   const responseFormEl = document.getElementById("response-form");
   const responseInputEl = document.getElementById("response-input");
   const sendBtnEl = document.getElementById("btn-send");
+  const micBtnEl = document.getElementById("btn-mic");
 
   const COMPANION_DRAFT_STORAGE_KEY = "pacteus_companion_draft_v1";
   const LEGACY_COMPANION_DRAFT_STORAGE_KEY = "personal_os_companion_draft_v1";
@@ -18,11 +19,18 @@
   let sending = false;
   let liveThinking = false;
   let lastLoadedDateStr = new Date().toDateString();
-  let eventSource = null;
+  let eventSocket = null;
+  let apiToken = null;
   let lastOpenFullAppAt = 0;
   let lastTrayState = "";
   let inFlightRefresh = null;
   let lastRefreshAt = 0;
+  // Voice input (driven by the native app): { phase: "listening" | "transcribing" | "sending", text?: string } or null.
+  let voice = null;
+  let voiceHotkeyLabel = "the hotkey";
+  // Screen assistant (driven by the native app): the last `assist-state` event while it is active, else null.
+  let assist = null;
+  let assistNote = "";
 
   // Render idle mascot sprite immediately before async backend checks
   if (window.PacteusMascotController && mascotEl) {
@@ -33,6 +41,7 @@
     try {
       const cfg = await invoke("get_config");
       if (cfg?.api_base) apiBase = cfg.api_base;
+      if (cfg?.token) apiToken = cfg.token;
     } catch {
       // keep default port 18420
     }
@@ -167,7 +176,11 @@
       const res = await fetch(`${apiBase}${path}`, {
         ...init,
         signal: controller.signal,
-        headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+        headers: {
+          "Content-Type": "application/json",
+          ...(apiToken ? { Authorization: `Bearer ${apiToken}` } : {}),
+          ...(init?.headers || {}),
+        },
         cache: "no-store",
       });
       if (!res.ok) throw new Error(await res.text());
@@ -206,16 +219,22 @@
     speechBubbleEl.classList.toggle("intervention", isIv && !isCritical);
     speechBubbleEl.classList.toggle("critical", isCritical);
 
-    const bubbleCopy = liveThinking
+    let bubbleCopy = liveThinking
       ? "Thinking…"
       : state.display_text || "I'm here whenever you need me.";
+    if (assist) bubbleCopy = assistCopy();
+    if (voice) bubbleCopy = voiceCopy();
+    speechBubbleEl.classList.toggle("assist", Boolean(assist));
     appendFormattedText(bubbleTextEl, bubbleCopy);
 
     if (openChatInlineBtn) {
       openChatInlineBtn.classList.toggle("hidden", !state.is_summary_in_chat);
     }
 
-    const effectiveMascotState = liveThinking ? "thinking" : state.mascot_state || "idle";
+    let effectiveMascotState = liveThinking ? "thinking" : state.mascot_state || "idle";
+    if (assist) effectiveMascotState = assistMood();
+    if (voice) effectiveMascotState = voice.phase === "listening" ? "listening" : "thinking";
+    micBtnEl?.classList.toggle("live", voice?.phase === "listening");
     if (window.PacteusMascotController && mascotEl) {
       window.PacteusMascotController.renderPacteusMascot(mascotEl, effectiveMascotState);
     }
@@ -226,9 +245,11 @@
 
     const needsReply = Boolean(state.requires_response) && !sending && !liveThinking;
     responseFormEl.classList.toggle("awaiting-reply", needsReply);
-    responseInputEl.placeholder = needsReply
-      ? state.response_prompt || "Reply to Pacteus..."
-      : "Message Pacteus (Enter to send, Shift+Enter newline)...";
+    responseInputEl.placeholder = assist
+      ? assistIdle() ? "Ask about your screen…" : "Working… press Stop to interrupt"
+      : needsReply
+        ? state.response_prompt || "Reply to Pacteus..."
+        : "Message Pacteus…";
   }
 
   async function refreshCompanionState(force = false) {
@@ -256,17 +277,22 @@
   }
 
   function connectEvents() {
-    if (eventSource) {
+    if (eventSocket) {
+      const old = eventSocket;
+      eventSocket = null;
+      old.onclose = null;
       try {
-        eventSource.close();
+        old.close();
       } catch {
         // ignore
       }
-      eventSource = null;
     }
     try {
-      eventSource = new EventSource(`${apiBase}/api/v1/events/stream`);
-      eventSource.addEventListener("domain_event", (evt) => {
+      const wsBase = apiBase.replace(/^http/, "ws");
+      const query = apiToken ? `?token=${encodeURIComponent(apiToken)}` : "";
+      const socket = new WebSocket(`${wsBase}/api/v1/events/ws${query}`);
+      eventSocket = socket;
+      socket.onmessage = (evt) => {
         try {
           const parsed = JSON.parse(evt.data);
           if (parsed.event_type === "chat.progress") {
@@ -309,15 +335,12 @@
         } catch {
           // ignore parse errors
         }
-      });
-      eventSource.onerror = () => {
-        try {
-          eventSource?.close();
-        } catch {
-          // ignore
+      };
+      socket.onclose = () => {
+        if (eventSocket === socket) {
+          eventSocket = null;
+          setTimeout(connectEvents, 3000);
         }
-        eventSource = null;
-        setTimeout(connectEvents, 3000);
       };
     } catch {
       setTimeout(connectEvents, 3000);
@@ -347,6 +370,16 @@
     const text = rawText.trim();
     if (!text || sending) return;
 
+    // In assistant mode what you type is the next request for the screen assistant, not a chat message.
+    if (assist && !assistIdle()) return; // working: the text stays in the box, Stop interrupts
+    if (assist && invoke) {
+      responseInputEl.value = "";
+      saveDraft("");
+      resizeComposer();
+      invoke("assist_submit", { text }).catch(() => {});
+      return;
+    }
+
     sending = true;
     liveThinking = true;
     sendBtnEl.disabled = true;
@@ -360,7 +393,7 @@
     }
 
     try {
-      await api("/api/v1/chat/messages", {
+      const reply = await api("/api/v1/chat/messages", {
         method: "POST",
         body: JSON.stringify({
           conversation_id: null,
@@ -370,6 +403,9 @@
       });
       liveThinking = false;
       await refreshCompanionState(true);
+      // Spoken only when Settings > Voice > "Speak replies" is "Always"; the desktop app checks that itself.
+      const said = reply?.assistant_message?.content;
+      if (said && invoke) invoke("speak_reply", { text: said }).catch(() => {});
     } catch {
       liveThinking = false;
       if (!responseInputEl.value) {
@@ -413,14 +449,235 @@
   let tickCount = 0;
   setInterval(async () => {
     tickCount += 1;
+    if (invoke) {
+      // The main window can switch servers / tokens; follow it without a restart.
+      try {
+        const cfg = await invoke("get_config");
+        const nextToken = cfg?.token || null;
+        if (cfg?.api_base && (cfg.api_base !== apiBase || nextToken !== apiToken)) {
+          apiBase = cfg.api_base;
+          apiToken = nextToken;
+          connectEvents();
+          await refreshCompanionState(true);
+        }
+      } catch {
+        // ignore
+      }
+    }
     const todayStr = new Date().toDateString();
     const dayRolled = todayStr !== lastLoadedDateStr;
     if (dayRolled || !companionState) {
       lastLoadedDateStr = todayStr;
     }
-    const sseOpen = Boolean(eventSource && eventSource.readyState === EventSource.OPEN);
-    if (dayRolled || !sseOpen || tickCount % 4 === 0) {
+    const socketOpen = Boolean(eventSocket && eventSocket.readyState === WebSocket.OPEN);
+    if (dayRolled || !socketOpen || tickCount % 4 === 0) {
       await refreshCompanionState(dayRolled);
     }
   }, 15000);
+
+  // ---- Voice input -------------------------------------------------------------------------------------------------
+  let speaking = false;
+  micBtnEl?.addEventListener("click", () => {
+    if (invoke) invoke("voice_toggle").catch(() => {}); // starting to listen also silences a spoken reply
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && invoke) {
+      if (assist && voice?.phase !== "listening") {
+        e.preventDefault();
+        invoke("assist_stop").catch(() => {});
+        return;
+      }
+      if (voice?.phase === "listening") {
+        e.preventDefault();
+        invoke("voice_cancel").catch(() => {});
+      } else if (speaking) {
+        e.preventDefault();
+        invoke("voice_stop_speaking").catch(() => {});
+      }
+    }
+  });
+  function voiceCopy() {
+    if (voice.phase === "listening") return `Listening… press ${voiceHotkeyLabel} again to finish (Esc cancels).`;
+    if (voice.phase === "transcribing") return "Transcribing…";
+    return `“${voice.text || ""}” — thinking…`;
+  }
+  function applyVoiceState(p) {
+    if (!p) return;
+    if (p.phase === "speaking" || p.phase === "spoken" || p.phase === "speech_error") {
+      // The reply is already on screen; only the mascot and the tray show that it is being read aloud.
+      speaking = p.phase === "speaking";
+      micBtnEl?.classList.toggle("speaking", speaking);
+      if (speaking) {
+        if (window.PacteusMascotController && mascotEl) window.PacteusMascotController.renderPacteusMascot(mascotEl, "happy");
+        if (invoke) invoke("set_tray_mascot_state", { state: "happy" }).catch(() => {});
+      } else if (p.phase === "speech_error") {
+        appendFormattedText(bubbleTextEl, `Couldn't speak that: ${p.message || "speech failed."}`);
+        if (window.PacteusMascotController && mascotEl) window.PacteusMascotController.renderPacteusMascot(mascotEl, "concerned");
+      } else {
+        refreshCompanionState(true);
+      }
+      return;
+    }
+    if (p.phase === "listening" || p.phase === "transcribing" || p.phase === "sending") {
+      voice = { phase: p.phase, text: p.text };
+      if (companionState) renderCompanionState(companionState);
+      appendFormattedText(bubbleTextEl, voiceCopy()); // also when the server has not answered yet
+      micBtnEl?.classList.toggle("live", p.phase === "listening");
+      if (window.PacteusMascotController && mascotEl) {
+        window.PacteusMascotController.renderPacteusMascot(mascotEl, p.phase === "listening" ? "listening" : "thinking");
+      }
+      if (invoke) invoke("set_tray_mascot_state", { state: p.phase === "listening" ? "listening" : "thinking" }).catch(() => {});
+      return;
+    }
+    voice = null;
+    if (p.phase === "error") {
+      appendFormattedText(bubbleTextEl, p.message || "Voice input failed.");
+      if (window.PacteusMascotController && mascotEl) {
+        window.PacteusMascotController.renderPacteusMascot(mascotEl, "concerned");
+      }
+      micBtnEl?.classList.remove("live");
+      if (p.text && !responseInputEl.value) {
+        // the words were understood but could not be delivered: keep them so nothing is lost
+        responseInputEl.value = p.text;
+        saveDraft(p.text);
+        resizeComposer();
+      }
+      return;
+    }
+    // done / cancelled: show the assistant's reply (or the normal state again)
+    micBtnEl?.classList.remove("live");
+    if (assist && p.to === "assist") {
+      assistNote = p.text ? `Heard: “${p.text}”` : "";
+      renderAssist();
+      return;
+    }
+    refreshCompanionState(true);
+  }
+  // ---- Screen assistant (assistant mode) -----------------------------------------------------------------------------
+  // The mode stays on after each task: `assist` is only cleared by the native `exited` event.
+  const assistBarEl = document.getElementById("assist-bar");
+  const assistNextEl = document.getElementById("assist-next");
+  const assistYesEl = document.getElementById("assist-yes");
+  const assistNoEl = document.getElementById("assist-no");
+  const assistStopEl = document.getElementById("assist-stop");
+  const assistExitEl = document.getElementById("assist-exit");
+  const WORKING = ["looking", "thinking", "waiting", "confirm", "approval", "step"];
+  const stepTag = (a) => (a.step && a.max ? ` (step ${a.step}/${a.max})` : "");
+  const assistIdle = () => Boolean(assist) && !WORKING.includes(assist.phase);
+  function assistCopy() {
+    const a = assist;
+    let t;
+    switch (a.phase) {
+      case "awaiting":
+        t = a.say || "Assistant mode is on. What do you need help with on screen?";
+        break;
+      case "looking":
+        t = `Looking at your screen…${stepTag(a)}`;
+        break;
+      case "thinking":
+        t = `Thinking…${stepTag(a)}`;
+        break;
+      case "waiting":
+        t = `${a.say || ""}\nDo it, and I'll look again. Press Next if I'm slow.`.trim();
+        break;
+      case "confirm":
+        t = `${a.say || "I'm about to act."}\nShall I?`;
+        break;
+      case "done":
+      case "stopped":
+      case "error":
+        t = `${a.say || ""}\nAnything else? Ask me, or press Exit to leave assistant mode.`.trim();
+        break;
+      default:
+        t = a.say || "";
+    }
+    return assistNote ? `${t}\n${assistNote}` : t;
+  }
+  function assistMood() {
+    if (!assist) return null;
+    if (assist.phase === "error") return "concerned";
+    if (assist.phase === "done") return "happy";
+    if (assist.phase === "awaiting" || assist.phase === "stopped") return "listening";
+    return "thinking";
+  }
+  function renderAssist() {
+    const idle = assistIdle();
+    mascotWrapEl?.classList.toggle("rec", Boolean(assist)); // blinking red glow while the mode is on
+    assistBarEl?.classList.toggle("hidden", !assist);
+    assistNextEl?.classList.toggle("hidden", assist?.phase !== "waiting");
+    assistYesEl?.classList.toggle("hidden", assist?.phase !== "confirm");
+    assistNoEl?.classList.toggle("hidden", assist?.phase !== "confirm");
+    assistStopEl?.classList.toggle("hidden", !assist || idle);
+    if (assist) {
+      responseInputEl.placeholder = idle ? "Ask about your screen…" : "Working… press Stop to interrupt";
+      if (idle && document.hasFocus()) responseInputEl.focus();
+    }
+    const mood = assistMood();
+    if (mood && window.PacteusMascotController && mascotEl) window.PacteusMascotController.renderPacteusMascot(mascotEl, mood);
+    if (mood && invoke) invoke("set_tray_mascot_state", { state: mood }).catch(() => {});
+    if (companionState) renderCompanionState(companionState);
+    else appendFormattedText(bubbleTextEl, assist ? assistCopy() : "");
+  }
+  function applyAssistState(p) {
+    if (!p) return;
+    if (p.phase === "note") {
+      assistNote = p.say || "";
+      if (assist) renderAssist();
+      return;
+    }
+    if (p.phase === "exited") {
+      assist = null;
+      assistNote = "";
+      responseInputEl.placeholder = "Message Pacteus…";
+      renderAssist();
+      refreshCompanionState(true);
+      return;
+    }
+    if (p.phase === "awaiting" || p.phase === "looking") assistNote = "";
+    assist = p;
+    renderAssist();
+  }
+  assistNextEl?.addEventListener("click", () => invoke?.("assist_next").catch(() => {}));
+  assistYesEl?.addEventListener("click", () => invoke?.("assist_confirm", { ok: true }).catch(() => {}));
+  assistNoEl?.addEventListener("click", () => invoke?.("assist_confirm", { ok: false }).catch(() => {}));
+  assistStopEl?.addEventListener("click", () => invoke?.("assist_stop").catch(() => {}));
+  assistExitEl?.addEventListener("click", () => invoke?.("assist_exit").catch(() => {}));
+
+  const eventApi = window.__TAURI__?.event;
+  if (eventApi?.listen) {
+    eventApi.listen("voice-state", (ev) => applyVoiceState(ev?.payload)).catch(() => {});
+    eventApi.listen("assist-state", (ev) => applyAssistState(ev?.payload)).catch(() => {});
+  }
+  if (invoke) {
+    invoke("get_voice_settings")
+      .then((v) => {
+        if (v?.enabled && v.hotkey) voiceHotkeyLabel = v.hotkey;
+      })
+      .catch(() => {});
+  }
+
+  // Keep the (transparent) native window exactly as tall as the content so it leaves no invisible, click-blocking box.
+  const stageEl = document.querySelector(".companion-stage");
+  let lastFitHeight = 0;
+  let fitQueued = false;
+  function fitWindowToContent() {
+    if (!invoke || !stageEl || fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(() => {
+      fitQueued = false;
+      const h = Math.ceil(stageEl.getBoundingClientRect().height + 20); // + body padding
+      if (h !== lastFitHeight) {
+        lastFitHeight = h;
+        invoke("fit_companion_height", { height: h }).catch(() => {});
+      }
+    });
+  }
+  if (stageEl && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(fitWindowToContent).observe(stageEl);
+  }
+  window.addEventListener("resize", () => {
+    lastFitHeight = 0; // the user may have dragged the window edge: snap back to the content height
+    fitWindowToContent();
+  });
+  fitWindowToContent();
 })();

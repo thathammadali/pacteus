@@ -20,9 +20,12 @@ class HealthOut(BaseModel):
     cache_mode: str
     llm_available: bool
     llm_model: str
+    llm_provider: str = ""
     llm_available_models: list[str] = Field(default_factory=list)
     llm_error: str | None = None
     embedding_error: str | None = None
+    auth_required: bool = False
+    authenticated: bool = True
 
 
 # --- Chat & Proposals ---

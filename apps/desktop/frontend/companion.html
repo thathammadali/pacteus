@@ -29,7 +29,7 @@
     body {
       display: flex;
       flex-direction: column;
-      justify-content: flex-end;
+      justify-content: flex-start;
       padding: 10px 12px;
       user-select: none;
     }
@@ -44,7 +44,9 @@
       justify-content: flex-end;
       gap: 10px;
       width: 100%;
-      height: 100%;
+      /* Height follows the content; companion.js sizes the native window to match. */
+      height: auto;
+      flex-shrink: 0;
     }
 
     /* Main row: Pacteus mascot on the left, 1 vertically centered speech bubble on the right */
@@ -333,6 +335,74 @@
       background: #ffffff;
     }
 
+    .composer-box button.mic {
+      background: rgba(255, 255, 255, 0.1);
+      color: #e5e7eb;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .composer-box button.mic:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .composer-box button.mic.live {
+      background: #ef4444;
+      color: #fff;
+      animation: micPulse 1.2s ease-in-out infinite;
+    }
+    .composer-box button.mic.speaking {
+      background: #22c55e;
+      color: #fff;
+      animation: micPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+    .assist-bar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      padding: 0 2px;
+    }
+    .assist-bar button {
+      background: rgba(255, 255, 255, 0.12);
+      color: #f4f4f5;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .assist-bar button:hover { background: rgba(255, 255, 255, 0.22); }
+    .assist-bar button.primary { background: #ececec; color: #18191e; border-color: #ececec; }
+    /* Assistant mode: the screen is being looked at, so the mascot carries a blinking red glow until you leave the mode. */
+    .mascot-wrap.rec { border-radius: 50%; animation: rec-blink 1.15s ease-in-out infinite; }
+    .mascot-wrap.rec::after {
+      content: "";
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #ff3b30;
+      box-shadow: 0 0 8px 2px rgba(255, 59, 48, 0.9);
+      animation: rec-dot 1.15s ease-in-out infinite;
+    }
+    .mascot-wrap { position: relative; }
+    @keyframes rec-blink {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.95), 0 0 8px 2px rgba(255, 59, 48, 0.8); }
+      50% { box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.3), 0 0 3px 0 rgba(255, 59, 48, 0.15); }
+    }
+    @keyframes rec-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    @media (prefers-reduced-motion: reduce) {
+      .mascot-wrap.rec, .mascot-wrap.rec::after { animation: none; }
+      .mascot-wrap.rec { box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.95), 0 0 8px 2px rgba(255, 59, 48, 0.6); }
+    }
+    .speech-bubble.assist { border-color: rgba(125, 92, 255, 0.7); }
+    .speech-bubble.assist .bubble-text { white-space: pre-line; }
     .composer-box button:disabled {
       opacity: 0.45;
       cursor: default;
@@ -353,9 +423,20 @@
       </div>
     </div>
 
+    <div id="assist-bar" class="assist-bar hidden">
+      <button id="assist-next" type="button" class="hidden" title="I did it, look again">Next</button>
+      <button id="assist-yes" type="button" class="hidden primary">Do it</button>
+      <button id="assist-no" type="button" class="hidden">Don't</button>
+      <button id="assist-stop" type="button" class="hidden" title="Stop what I'm doing (Esc)">Stop</button>
+      <button id="assist-exit" type="button" title="Leave assistant mode (hotkey)">Exit</button>
+    </div>
+
     <form id="response-form" class="composer-box">
       <textarea id="response-input" rows="1"
-        placeholder="Message Pacteus (Enter to send, Shift+Enter newline)..."></textarea>
+        placeholder="Message Pacteus…"></textarea>
+      <button id="btn-mic" type="button" class="mic" title="Voice input (click, or use the hotkey)" aria-label="Voice input">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+      </button>
       <button id="btn-send" type="submit">Send</button>
     </form>
   </div>

@@ -1,4 +1,36 @@
+# Pacteus server stack: Postgres (pgvector), Redis, Temporal and the Pacteus server (API + web UI).
+#
+#   cp infrastructure/.env.example infrastructure/.env     # then set PACTEUS_API_TOKEN
+#   docker compose -f infrastructure/docker-compose.yml up -d --build
+#
+# Mobile and desktop apps connect to http(s)://<this-host>:18420 with that token. Put a TLS reverse proxy
+# (Caddy, nginx, Tailscale serve, ...) in front of it before exposing it beyond a trusted network.
 services:
+  backend:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: pacteus_server
+    restart: unless-stopped
+    environment:
+      PACTEUS_API_TOKEN: ${PACTEUS_API_TOKEN:?Set PACTEUS_API_TOKEN in infrastructure/.env}
+      PACTEUS_DATABASE_URL: postgresql+psycopg://personal_os:personal_os_dev@postgres:5432/personal_os
+      PACTEUS_REDIS_URL: redis://redis:6379/0
+      PACTEUS_ENABLE_BACKGROUND_LOOPS: "true"
+      PACTEUS_LLM_BASE_URL: ${PACTEUS_LLM_BASE_URL:-http://host.docker.internal:1234/v1}
+      PACTEUS_LLM_API_KEY: ${PACTEUS_LLM_API_KEY:-lm-studio}
+      PACTEUS_LLM_MODEL: ${PACTEUS_LLM_MODEL:-qwen3.5-4b}
+      PACTEUS_DEFAULT_TIMEZONE: ${PACTEUS_DEFAULT_TIMEZONE:-Asia/Karachi}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${PACTEUS_PORT:-18420}:18420"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   postgres:
     image: pgvector/pgvector:pg16
     container_name: pacteus_postgres
@@ -7,7 +39,7 @@ services:
       POSTGRES_PASSWORD: personal_os_dev
       POSTGRES_DB: personal_os
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -21,7 +53,7 @@ services:
     container_name: pacteus_redis
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -40,7 +72,7 @@ services:
       - POSTGRES_PWD=personal_os_dev
       - POSTGRES_SEEDS=postgres
     ports:
-      - "7233:7233"
+      - "127.0.0.1:7233:7233"
     depends_on:
       postgres:
         condition: service_healthy

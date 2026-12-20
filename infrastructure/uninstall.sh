@@ -138,9 +138,11 @@ main() {
   if $PURGE_BUILD; then
     for build_path in \
       "${REPO_ROOT}/backend/.venv" \
+      "${REPO_ROOT}/node_modules" \
       "${REPO_ROOT}/apps/web/node_modules" \
-      "${REPO_ROOT}/apps/web/.next" \
-      "${REPO_ROOT}/apps/web/out" \
+      "${REPO_ROOT}/apps/web/dist" \
+      "${REPO_ROOT}/apps/mobile/node_modules" \
+      "${REPO_ROOT}/apps/mobile/dist" \
       "${REPO_ROOT}/apps/desktop/node_modules" \
       "${REPO_ROOT}/apps/desktop/dist" \
       "${REPO_ROOT}/apps/desktop/src-tauri/target"; do

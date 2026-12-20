@@ -3191,6 +3191,39 @@ def _normalize_reference_tags(text: str) -> str:
     return out
 
 
+_ANY_CHEVRON_TAG_RE = re.compile(
+    r"`\s*(Core|Rule|Memory|Task|Reminder|Goal|Person|Organization|Opportunity|Decision)\s*>\s*([^`\n]+?)\s*`",
+    re.IGNORECASE,
+)
+_TRAILING_TAG_RE = re.compile(
+    r"(?<=[.?!])\s*`\s*(?:Core|Rule|Memory|Task|Reminder|Goal|Person|Organization|Opportunity|Decision)\s*>\s*[^`\n]+?\s*`\s*$",
+    re.IGNORECASE,
+)
+
+
+def _prune_reference_tags(text: str, ref_lines: list[str]) -> str:
+    """Keep only reference tags that point at something really offered to the model this turn.
+
+    Small models copy the prompt's example tags (e.g. a rule the user never made) and tack tags onto the end of a reply.
+    A tag that was not in `ref_lines` is replaced by its plain label (mid-sentence) or dropped (at the end); a stray tag after
+    the final sentence is dropped too."""
+    allowed = {(m.group(1).lower(), " ".join(m.group(2).split()).lower()) for line in ref_lines for m in [_ANY_CHEVRON_TAG_RE.match(line)] if m}
+
+    def _repl(m: re.Match[str]) -> str:
+        key = (m.group(1).lower(), " ".join(m.group(2).split()).lower())
+        if key in allowed:
+            return m.group(0)
+        tail = m.string[m.end():].strip()
+        head = m.string[: m.start()].rstrip()
+        if not tail or (head and head[-1] in ".?!:;"):
+            return ""  # a dangling tag, not part of a sentence
+        return m.group(2).strip()
+
+    out = _ANY_CHEVRON_TAG_RE.sub(_repl, text or "")
+    out = _TRAILING_TAG_RE.sub("", out)
+    return re.sub(r"[ \t]+(\n|$)", r"\1", out).strip()
+
+
 async def handle_chat_message(
     db: Session,
     *,
@@ -3366,6 +3399,7 @@ async def handle_chat_message(
     routed_intents: list[str] = []
     routing_needs_clarification = False
     llm_offline = False
+    llm_offline_reason = ""
     semantic_mode = (settings.semantic_pipeline_mode or "shadow").strip().lower()
     if semantic_mode not in {"legacy", "shadow", "v2"}:
         semantic_mode = "shadow"
@@ -4805,10 +4839,11 @@ async def handle_chat_message(
         ):
             clarifications.append("Could you clarify what specific action or detail you'd like me to capture?")
 
-    except ProviderUnavailableError:
+    except ProviderUnavailableError as exc:
         _finalize_running_steps()
         record_telemetry(db, metric_type="llm_call", component="orchestrator", ok=False, detail_code="provider_unavailable")
         llm_offline = True
+        llm_offline_reason = str(exc)[:300]
     except StructuredOutputError as exc:
         _finalize_running_steps()
         logger.warning("Structured output validation rejected LLM response: %s", exc)
@@ -4825,8 +4860,9 @@ async def handle_chat_message(
 
     if llm_offline:
         reply_text = (
-            "The local AI model server is currently unreachable, so I saved your message without AI extraction. "
-            "All manual views (Tasks, Matrix, Calendar, Finance, Constitution, and Goals) remain fully available."
+            "The AI model server is currently unreachable or refused the request, so I saved your message without AI extraction. "
+            + (f"{llm_offline_reason} " if llm_offline_reason.startswith("The AI model server said") else "")
+            + "Check Settings > AI model. All manual views (Tasks, Matrix, Calendar, Finance, Constitution, and Goals) remain fully available."
         )
     else:
         parts: list[str] = []
@@ -5061,16 +5097,21 @@ async def handle_chat_message(
                             ref_ctx_lines.append(
                                 f"`Core > {c_item['definition'].name}` score={float(la.score):+.2f} state={la.qualitative_state} — {la.summary[:120]}"
                             )
+                    # Rules are offered as references only when the message is about rules, or mentions this rule's own
+                    # words. Being in a planning/overview turn is NOT enough: a small model will otherwise sprinkle an
+                    # unrelated `Rule > ...` tag into every reply.
                     rule_cue = bool(
-                        turn_plan.mode in {"SELF_OVERVIEW", "PLANNING"}
-                        or "constitution_change" in routed_intents
+                        "constitution_change" in routed_intents
                         or re.search(
-                            r"\b(?:rules?|constitution|ban|prohibit|block|limit|distract|enforce|strictness|guardrail)\b",
+                            r"\b(?:rules?|constitution|ban|banned|prohibit|prohibited|guardrail|strictness|enforce|enforcement)\b",
                             content or "",
                             re.IGNORECASE,
                         )
                     )
-                    for rule in constitution_svc.list_rules(db, active_only=True)[:5]:
+                    rule_lines = 0
+                    for rule in constitution_svc.list_rules(db, active_only=True):
+                        if rule_lines >= 5:
+                            break
                         scope_apps = " ".join(str(a) for a in ((rule.scope or {}).get("applications") or []))
                         rule_tokens = {
                             w
@@ -5079,11 +5120,29 @@ async def handle_chat_message(
                         }
                         if rule_cue or any(re.search(rf"\b{re.escape(rt)}\b", low_content_ref) for rt in rule_tokens):
                             ref_ctx_lines.append(f"`Rule > {rule.title}` {rule.rule_type}")
+                            rule_lines += 1
 
+                # The example in the prompt is copied by small models, so never use a rule (or anything not clearly tied to
+                # the message) as the example: prefer a memory, task, reminder or core, else give no example at all.
+                example_tag = next(
+                    (
+                        m.group(0)
+                        for line in ref_ctx_lines
+                        if not line.startswith("`Rule >")
+                        for m in [_ANY_CHEVRON_TAG_RE.match(line)]
+                        if m
+                    ),
+                    "",
+                )
                 ref_rule = (
-                    "\nCRITICAL PREFERENCE: User wants PROPER REFERENCES. When grounding a specific fact, weave an inline code chevron tag naturally into the sentence — e.g., `Core > Health` or `Rule > No Music`. "
-                    "STRICT TAG RULES: use a SINGLE backtick on each side with NO spaces inside backticks (write `Core > Health`, NEVER ` Core > Health ` or double backticks); "
-                    "NEVER tack a stray standalone tag onto the end of a sentence (e.g., avoid '...? `Core > Health`'); NEVER use square brackets `[Core: Health]` or raw UUIDs."
+                    "\nCRITICAL PREFERENCE: User wants PROPER REFERENCES. When grounding a specific fact, weave an inline code chevron tag "
+                    "naturally into the sentence, copied EXACTLY from the 'Available Pacteus references' list"
+                    + (f" (for example {example_tag})" if example_tag else "")
+                    + ". Never invent a tag, never cite a rule, core or memory that is not in that list, and when nothing in the list applies write no tag at all. "
+                    "Add a tag only when the sentence states a fact that comes from that exact item; greetings, small talk, encouragement and general "
+                    "advice get NO tags, and never repeat the same tag to fill space. "
+                    "STRICT TAG RULES: use a SINGLE backtick on each side with NO spaces inside backticks; "
+                    "NEVER tack a stray standalone tag onto the end of a sentence; NEVER use square brackets like [Core: X] or raw UUIDs."
                     if include_refs and not turn_plan.suppress_unsolicited_alerts
                     else ""
                 )
@@ -5239,7 +5298,7 @@ async def handle_chat_message(
                     )
                 if getattr(text_resp, "reasoning_text", None):
                     reasoning_chunks.append(str(text_resp.reasoning_text))
-                reply_text = _normalize_reference_tags(str(text_resp.content))
+                reply_text = _prune_reference_tags(_normalize_reference_tags(str(text_resp.content)), ref_ctx_lines)
                 finish_step("compose_reply")
 
                 if subtask_target_prop is not None:
