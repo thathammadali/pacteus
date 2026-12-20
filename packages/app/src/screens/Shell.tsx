@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ScrollView as RNScrollView, useWindowDimensions } from "react-native";
+import { Platform, ScrollView as RNScrollView, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { apiFetch, subscribeEvents } from "@pacteus/api";
 import type { CompanionStateData, DomainEvent, HealthStatus, LiveChatProgress } from "@pacteus/api";
 import { useTheme } from "../theme/ThemeProvider";
 import { Pressable, ScrollView, Text, View } from "../ui";
 import { PacteusMascot } from "../views/PacteusMascot";
+import { DownloadAppsModal } from "../views/DownloadAppsModal";
 import { useAuth } from "../lib/auth-store";
 import {
   Activity,
@@ -158,6 +159,7 @@ export function Shell() {
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [showDbLogs, setShowDbLogs] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [downloadModal, setDownloadModal] = useState<"desktop" | "mobile" | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [chatRefreshTick, setChatRefreshTick] = useState(0);
   const [interventionNoticeTick, setInterventionNoticeTick] = useState(0);
@@ -375,8 +377,30 @@ export function Shell() {
               })}
             </View>
 
-            {/* Bottom: Settings (server, AI, voice, …) and Logs */}
-            <View className="pt-2 mt-2 border-t gap-1" style={{ borderTopColor: theme.border }}>
+            {/* Bottom: Download Apps (Web), Settings, Logs, Sign Out */}
+            <View className="pt-2 mt-2 border-t gap-1.5" style={{ borderTopColor: theme.border }}>
+              {Platform.OS === "web" ? (
+                <View className="flex-row gap-1.5">
+                  <Pressable
+                    onPress={() => setDownloadModal("desktop")}
+                    className="flex-1 items-center justify-center py-1.5 px-2 rounded-md border"
+                    style={{ backgroundColor: theme.accentSoft, borderColor: theme.borderStrong }}
+                  >
+                    <Text className="text-[11.5px] font-semibold" style={{ color: theme.accent }} numberOfLines={1}>
+                      Desktop App
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setDownloadModal("mobile")}
+                    className="flex-1 items-center justify-center py-1.5 px-2 rounded-md border"
+                    style={{ backgroundColor: theme.surfaceElevated, borderColor: theme.borderStrong }}
+                  >
+                    <Text className="text-[11.5px] font-semibold" style={{ color: theme.text }} numberOfLines={1}>
+                      Mobile App
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
               <Pressable
                 onPress={() => setSettingsOpen(true)}
                 className="flex-row items-center justify-between px-2 py-1.5 rounded-md"
@@ -560,6 +584,11 @@ export function Shell() {
       )}
 
       <SettingsExportModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <DownloadAppsModal
+        open={downloadModal !== null}
+        initialFocus={downloadModal ?? "desktop"}
+        onClose={() => setDownloadModal(null)}
+      />
     </View>
   );
 }

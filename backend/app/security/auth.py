@@ -20,6 +20,9 @@ PUBLIC_PATHS = frozenset({
     "/api/v1/auth/status",
     "/api/v1/auth/signup",
     "/api/v1/auth/login",
+    "/api/v1/downloads/status",
+    "/api/v1/downloads/desktop",
+    "/api/v1/downloads/mobile",
 })
 QUERY_TOKEN_HTTP_PATHS = frozenset({"/api/v1/events/stream"})
 

@@ -4,6 +4,7 @@ import { evaluatePasswordStrength, useAuth } from "../lib/auth-store";
 import { useConnection } from "../lib/connection-store";
 import { useTheme } from "../theme/ThemeProvider";
 import { PacteusMascot } from "../views/PacteusMascot";
+import { DownloadAppsModal } from "../views/DownloadAppsModal";
 import { Pressable, Text, TextInput, View } from "../ui";
 
 export function AuthScreen() {
@@ -19,6 +20,7 @@ export function AuthScreen() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [downloadModal, setDownloadModal] = useState<"desktop" | "mobile" | null>(null);
 
   const isSignup = mode === "signup";
 
@@ -427,8 +429,46 @@ export function AuthScreen() {
             </Text>
           </Pressable>
 
-          {/* Footer Security Info & Server Connection */}
-          <View style={{ alignItems: "center", gap: 8, paddingTop: 4 }}>
+          {/* Footer Security Info, App Downloads & Server Connection */}
+          <View style={{ alignItems: "center", gap: 10, paddingTop: 4 }}>
+            {Platform.OS === "web" ? (
+              <View style={{ flexDirection: "row", gap: 8, width: "100%" }}>
+                <Pressable
+                  onPress={() => setDownloadModal("desktop")}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 9,
+                    paddingHorizontal: 10,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: theme.borderStrong,
+                    backgroundColor: theme.accentSoft,
+                    alignItems: "center",
+                  }}
+                >
+                  <Text style={{ fontSize: 12.5, fontWeight: "700", color: theme.accent }}>
+                    Download Desktop App
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setDownloadModal("mobile")}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 9,
+                    paddingHorizontal: 10,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: theme.borderStrong,
+                    backgroundColor: theme.surfaceElevated,
+                    alignItems: "center",
+                  }}
+                >
+                  <Text style={{ fontSize: 12.5, fontWeight: "700", color: theme.text }}>
+                    Download Mobile App
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
             <Text style={{ fontSize: 12, color: theme.textMuted, textAlign: "center" }}>
               Protected with salted scrypt hashing, brute-force lockout & revocable JWT sessions.
             </Text>
@@ -440,6 +480,11 @@ export function AuthScreen() {
           </View>
         </View>
       </ScrollView>
+      <DownloadAppsModal
+        open={downloadModal !== null}
+        initialFocus={downloadModal ?? "desktop"}
+        onClose={() => setDownloadModal(null)}
+      />
     </KeyboardAvoidingView>
   );
 }

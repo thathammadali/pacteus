@@ -1,0 +1,19 @@
+{
+  "name": "Pacteus — Personal Life OS",
+  "short_name": "Pacteus",
+  "description": "Local-first AI companion that runs your Personal OS across Me, Present, Past, and Future.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#060b14",
+  "theme_color": "#00d4ff",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

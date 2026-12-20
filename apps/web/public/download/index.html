@@ -3,98 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Download Pacteus</title>
-<!-- Release repository. Downloads point at GitHub Releases; nothing else to configure. -->
+<title>Download Pacteus — Desktop & Mobile</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-512.png">
 <meta name="pacteus-repo" content="thathammadali/pacteus">
 <style>
-  :root { color-scheme: dark; --bg:#0b0d12; --card:#141822; --line:#262c3a; --fg:#e8ebf2; --mut:#8b93a7; --acc:#7c9cff; }
+  :root { color-scheme: dark; --bg:#060b14; --card:#0d1526; --elev:#121e36; --line:#1e2f4d; --fg:#e8f0fe; --mut:#8ea4c8; --acc:#00d4ff; --ok:#22c55e; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  main { max-width: 880px; margin: 0 auto; padding: 56px 20px 80px; }
-  h1 { font-size: 2rem; margin: 0 0 6px; }
-  .sub { color: var(--mut); margin: 0 0 32px; }
-  .hero { background: var(--card); border:1px solid var(--line); border-radius:16px; padding:28px; margin-bottom:28px; }
-  .hero h2 { margin:0 0 4px; font-size:1.25rem; }
-  .hero p { margin:0 0 18px; color:var(--mut); }
-  .btn { display:inline-block; background:var(--acc); color:#0b0d12; font-weight:600; padding:11px 20px; border-radius:10px; text-decoration:none; }
-  .btn:hover { filter: brightness(1.1); }
-  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(250px,1fr)); gap:14px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
-  .card.me { border-color: var(--acc); }
-  .card h3 { margin:0 0 2px; font-size:1.05rem; }
-  .card p { margin:0 0 14px; color:var(--mut); font-size:.9rem; }
-  .card a.link { color:var(--acc); text-decoration:none; font-weight:600; }
-  .card a.link:hover { text-decoration:underline; }
-  .row { display:flex; justify-content:space-between; gap:8px; align-items:center; margin-top:8px; font-size:.9rem; }
-  small, .note { color:var(--mut); font-size:.85rem; }
-  code { background:#1c2230; padding:2px 6px; border-radius:6px; font-size:.85em; }
-  .note { margin-top:28px; }
-  a.back { color:var(--mut); text-decoration:none; font-size:.9rem; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font-size: 2rem; margin: 12px 0 6px; letter-spacing: 0.02em; }
+  .sub { color: var(--mut); margin: 0 0 24px; }
+  .server-box { background:var(--elev); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+  .server-url { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.95rem; color:var(--acc); word-break:break-all; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--acc); color:#04101c; font-weight:700; padding:11px 18px; border-radius:10px; text-decoration:none; border:none; cursor:pointer; font-size:.95rem; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn-outline { background:transparent; color:var(--fg); border:1px solid var(--line); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; display:flex; flex-direction:column; gap:12px; }
+  .card h2 { margin:0; font-size:1.2rem; }
+  .card p { margin:0; color:var(--mut); font-size:.93rem; }
+  .badge { display:inline-block; font-size:.75rem; font-weight:700; padding:3px 9px; border-radius:999px; background:rgba(0,212,255,0.14); color:var(--acc); width:fit-content; }
+  a.back { color:var(--mut); text-decoration:none; font-size:.92rem; }
+  .note { margin-top:26px; color:var(--mut); font-size:.88rem; }
 </style>
 </head>
 <body>
 <main>
   <a class="back" href="/">&larr; Back to Pacteus</a>
-  <h1 style="margin-top:14px">Download Pacteus</h1>
-  <p class="sub">Desktop and mobile apps connect to your Pacteus server. <span id="ver"></span></p>
+  <h1>Download Pacteus</h1>
+  <p class="sub">Install the Desktop or Mobile app and connect directly to this Pacteus server.</p>
 
-  <section class="hero" id="hero" hidden>
-    <h2 id="hero-title"></h2>
-    <p id="hero-desc"></p>
-    <a class="btn" id="hero-btn" href="#">Download</a>
+  <section class="server-box">
+    <div>
+      <div style="font-size:.8rem;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em;">Your Connected Server URL</div>
+      <div class="server-url" id="server-url"></div>
+    </div>
+    <button class="btn btn-outline" id="copy-btn" type="button">Copy Server URL</button>
   </section>
 
-  <section class="grid" id="grid"></section>
+  <section class="grid">
+    <div class="card">
+      <span class="badge">DESKTOP APP · WINDOWS 10 / 11</span>
+      <h2>Pacteus Desktop</h2>
+      <p>Full native Tauri desktop app with Floating Companion, system tray, ActivityWatch collector, and local voice support.</p>
+      <div style="margin-top:auto;padding-top:8px;">
+        <a class="btn" id="desktop-btn" href="/download/Pacteus-windows-x64-setup.exe" download>Download Desktop App (.exe)</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="badge">MOBILE APP · ANDROID &amp; iOS</span>
+      <h2>Pacteus Mobile</h2>
+      <p id="mobile-desc">Install Pacteus directly to your phone's home screen connected to this server, or download the Android APK when published.</p>
+      <div style="margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:10px;">
+        <a class="btn" id="mobile-apk-btn" href="/download/Pacteus-android.apk" download hidden>Download Android APK</a>
+        <button class="btn" id="mobile-pwa-btn" type="button">Install Mobile Web App</button>
+      </div>
+    </div>
+  </section>
 
   <p class="note">
-    The apps ask for your server address and API token on first launch.
-    Each file is also listed, with checksums, on the
-    <a id="all" href="#" style="color:var(--acc)">GitHub release page</a>.
-    macOS and iOS builds are not available yet.
+    <strong>First launch:</strong> When the Desktop or Mobile app opens, paste the Server URL above (or sign in directly if already connected to this server) and log in with your Pacteus account.
   </p>
 </main>
 <script>
 (function () {
-  var repo = (document.querySelector('meta[name="pacteus-repo"]') || {}).content || "";
-  var base = "https://github.com/" + repo + "/releases/latest";
-  // Stable file names: the release workflow always uploads these exact names, so
-  // /releases/latest/download/<name> never changes and needs no API call.
-  var items = [
-    { id: "windows", name: "Windows", file: "Pacteus-windows-x64-setup.exe", desc: "Installer (.exe), Windows 10 and 11, 64-bit" },
-    { id: "deb",     name: "Linux (.deb)", file: "Pacteus-linux-amd64.deb", desc: "Debian, Ubuntu, Mint, Pop!_OS" },
-    { id: "appimage",name: "Linux (AppImage)", file: "Pacteus-linux-x86_64.AppImage", desc: "Any x86-64 distro. chmod +x, then run" },
-    { id: "android", name: "Android", file: "Pacteus-android.apk", desc: "APK for sideloading, Android 7+" }
-  ];
-  var ua = navigator.userAgent || "";
-  var me = /Android/i.test(ua) ? "android" : /Windows/i.test(ua) ? "windows"
-         : /Linux|X11/i.test(ua) ? (/Debian|Ubuntu|Mint|Pop/i.test(ua) ? "deb" : "appimage") : "";
-  function url(i) { return base + "/download/" + i.file; }
+  var origin = window.location.origin;
+  document.getElementById("server-url").textContent = origin;
 
-  var grid = document.getElementById("grid");
-  items.forEach(function (i) {
-    var c = document.createElement("div");
-    c.className = "card" + (i.id === me ? " me" : "");
-    c.innerHTML = "<h3></h3><p></p><a class='link'>Download</a>";
-    c.querySelector("h3").textContent = i.name;
-    c.querySelector("p").textContent = i.desc;
-    var a = c.querySelector("a"); a.href = url(i); a.setAttribute("download", "");
-    grid.appendChild(c);
+  var copyBtn = document.getElementById("copy-btn");
+  copyBtn.addEventListener("click", function () {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(origin).then(function () {
+        copyBtn.textContent = "Copied!";
+        setTimeout(function () { copyBtn.textContent = "Copy Server URL"; }, 1800);
+      });
+    }
   });
-  document.getElementById("all").href = base;
 
-  var mine = items.filter(function (i) { return i.id === me; })[0];
-  if (mine) {
-    document.getElementById("hero").hidden = false;
-    document.getElementById("hero-title").textContent = "Get Pacteus for " + mine.name;
-    document.getElementById("hero-desc").textContent = mine.desc;
-    document.getElementById("hero-btn").href = url(mine);
-  }
-
-  // Cosmetic: show the latest version number. Failure (rate limit, offline) is harmless.
-  fetch("https://api.github.com/repos/" + repo + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+  // Check backend for available installers hosted on this server
+  fetch("/api/v1/downloads/status")
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (j) { if (j && j.tag_name) document.getElementById("ver").textContent = "Latest version: " + j.tag_name + "."; })
+    .then(function (data) {
+      if (!data) return;
+      if (data.desktop_windows_url) {
+        document.getElementById("desktop-btn").href = data.desktop_windows_url;
+      }
+      if (data.mobile_apk_url) {
+        var apkBtn = document.getElementById("mobile-apk-btn");
+        apkBtn.href = data.mobile_apk_url;
+        apkBtn.hidden = false;
+      }
+    })
     .catch(function () {});
+
+  var deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+
+  document.getElementById("mobile-pwa-btn").addEventListener("click", function () {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt = null;
+    } else {
+      alert("To install Pacteus on your phone:\n\n• Android (Chrome): Tap the ⋮ menu → 'Install app' or 'Add to Home screen'.\n• iPhone (Safari): Tap Share (↑) → 'Add to Home Screen'.\n\nIt will automatically stay connected to: " + origin);
+    }
+  });
 })();
 </script>
 </body>

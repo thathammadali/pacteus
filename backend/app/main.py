@@ -15,6 +15,7 @@ from app.api.routes import (
     auth as auth_routes,
     chat,
     companion,
+    downloads as downloads_routes,
     health,
     identity_constitution,
     diag_scripts,
@@ -156,6 +157,7 @@ def create_app() -> FastAPI:
     app.add_middleware(TokenAuthMiddleware)
     app.include_router(health.router)
     app.include_router(auth_routes.router)
+    app.include_router(downloads_routes.router)
     app.include_router(chat.router)
     app.include_router(companion.router)
     app.include_router(identity_constitution.router)
