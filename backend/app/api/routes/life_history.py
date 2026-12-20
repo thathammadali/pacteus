@@ -1,7 +1,8 @@
 """Finance, Memory, History, Focus, Trajectory & Predictions routes."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.schemas import (
@@ -19,8 +20,10 @@ from app.api.schemas import (
 from app.cores import service as cores_svc
 from app.finance import service as finance_svc
 from app.goals import service as goals_svc
+from app.goals import trajectory as trajectory_svc
 from app.history import service as history_svc
 from app.infrastructure.db import get_db
+from app.infrastructure.sse import sse_broker
 from app.memory import service as memory_svc
 from app.tasks import service as tasks_svc
 
@@ -130,6 +133,12 @@ def add_moral_event(body: MoralEventIn, db: Session = Depends(get_db)) -> dict:
     return {"id": ev.id, "title": ev.title, "occurred_at": ev.occurred_at}
 
 
+class DecisionOutcomeIn(BaseModel):
+    actual_outcome: str = Field(..., min_length=1)
+    lessons_learned: str | None = None
+    outcome_polarity: str = Field(default="mixed")  # positive | negative | mixed
+
+
 @router.get("/history/decisions")
 def get_decisions(db: Session = Depends(get_db)) -> list[dict]:
     return [
@@ -141,36 +150,113 @@ def get_decisions(db: Session = Depends(get_db)) -> list[dict]:
             "reasoning": d.reasoning,
             "expected_outcome": d.expected_outcome,
             "actual_outcome": d.actual_outcome,
+            "outcome_polarity": d.outcome_polarity,
             "lessons_learned": d.lessons_learned,
+            "wisdom_delta": d.wisdom_delta,
+            "outcome_recorded_at": d.outcome_recorded_at,
             "decided_at": d.decided_at,
         }
         for d in history_svc.list_decisions(db)
     ]
 
 
+@router.get("/history/decisions/analytics")
+def get_decision_analytics(db: Session = Depends(get_db)) -> dict:
+    decisions = history_svc.list_decisions(db)
+    positive = sum(1 for d in decisions if d.outcome_polarity == "positive")
+    negative = sum(1 for d in decisions if d.outcome_polarity == "negative")
+    mixed = sum(1 for d in decisions if d.outcome_polarity == "mixed" or (d.actual_outcome and not d.outcome_polarity))
+    pending = sum(1 for d in decisions if not d.actual_outcome)
+    recorded = positive + negative + mixed
+    positive_rate_pct = round((positive / recorded) * 100) if recorded > 0 else 0
+    lessons_count = sum(1 for d in decisions if d.lessons_learned and d.lessons_learned.strip())
+
+    # Live Wisdom Core score & recent wisdom impact points
+    wisdom_score = 0.0
+    for c in cores_svc.list_cores_with_latest(db):
+        if c["definition"].slug == "wisdom" and c["latest_assessment"] is not None:
+            wisdom_score = round(float(c["latest_assessment"].score), 2)
+            break
+
+    # Chronological impact sparkline of recorded decisions
+    recorded_rows = sorted(
+        [d for d in decisions if d.actual_outcome],
+        key=lambda d: d.outcome_recorded_at or d.decided_at,
+    )
+    running = 0.0
+    impact_series = []
+    for d in recorded_rows[-12:]:
+        delta = float(d.wisdom_delta or 0.0)
+        running = round(running + delta, 2)
+        impact_series.append(
+            {
+                "id": d.id,
+                "title": d.title,
+                "polarity": d.outcome_polarity or "mixed",
+                "delta": delta,
+                "cumulative": running,
+                "date": (d.outcome_recorded_at or d.decided_at).strftime("%b %d"),
+            }
+        )
+
+    return {
+        "total": len(decisions),
+        "positive": positive,
+        "negative": negative,
+        "mixed": mixed,
+        "pending": pending,
+        "positive_rate_pct": positive_rate_pct,
+        "lessons_count": lessons_count,
+        "wisdom_score": wisdom_score,
+        "impact_series": impact_series,
+    }
+
+
 @router.post("/history/decisions")
 def add_decision(body: DecisionIn, db: Session = Depends(get_db)) -> dict:
     rec = history_svc.create_decision(db, **body.model_dump())
     db.commit()
+    sse_broker.publish("state.changed", {"entity": "decision", "id": rec.id})
     return {"id": rec.id, "title": rec.title, "decided_at": rec.decided_at}
 
 
 @router.patch("/history/decisions/{decision_id}/outcome")
 def update_decision_outcome(
     decision_id: str,
-    actual_outcome: str,
-    lessons_learned: str | None = None,
+    actual_outcome: str | None = Query(default=None),
+    lessons_learned: str | None = Query(default=None),
+    outcome_polarity: str | None = Query(default=None),
+    body: DecisionOutcomeIn | None = None,
     db: Session = Depends(get_db),
 ) -> dict:
+    ao = body.actual_outcome if body is not None else actual_outcome
+    ll = body.lessons_learned if body is not None else lessons_learned
+    pol = body.outcome_polarity if body is not None else outcome_polarity
+    if not ao or not ao.strip():
+        raise HTTPException(status_code=422, detail="actual_outcome is required")
     try:
         rec = history_svc.update_decision_outcome(
             db,
             decision_id,
-            actual_outcome=actual_outcome,
-            lessons_learned=lessons_learned,
+            actual_outcome=ao,
+            lessons_learned=ll,
+            outcome_polarity=pol,
         )
         db.commit()
-        return {"id": rec.id, "actual_outcome": rec.actual_outcome, "lessons_learned": rec.lessons_learned}
+        sse_broker.publish("state.changed", {"entity": "decision", "id": rec.id, "polarity": rec.outcome_polarity})
+        wisdom_score = 0.0
+        for c in cores_svc.list_cores_with_latest(db):
+            if c["definition"].slug == "wisdom" and c["latest_assessment"] is not None:
+                wisdom_score = round(float(c["latest_assessment"].score), 2)
+                break
+        return {
+            "id": rec.id,
+            "actual_outcome": rec.actual_outcome,
+            "outcome_polarity": rec.outcome_polarity,
+            "lessons_learned": rec.lessons_learned,
+            "wisdom_delta": rec.wisdom_delta,
+            "wisdom_score": wisdom_score,
+        }
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 
@@ -259,17 +345,41 @@ def update_focus(session_id: str, body: FocusUpdateIn, db: Session = Depends(get
 
 
 # --- Future: Trajectory & Cautious Scenario Predictions ---
+class TrajectoryPulseIn(BaseModel):
+    title: str = Field(..., min_length=1, max_length=250)
+    alignment: str = Field(default="on_goal")  # on_goal | off_track
+    duration_minutes: int = Field(default=30, ge=1, le=720)
+    goal_id: str | None = None
+
+
 @router.get("/future/trajectory")
-def get_overall_trajectory(db: Session = Depends(get_db)) -> dict:
-    goals = goals_svc.list_goals(db)
-    goal_trajectories = [goals_svc.get_goal_trajectory(db, g.id) for g in goals]
-    open_tasks = tasks_svc.list_tasks(db, status="open")
-    completed_tasks = tasks_svc.list_tasks(db, status="completed")
+def get_overall_trajectory(
+    days: int = Query(default=14, ge=7, le=60),
+    goal_id: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> dict:
+    return trajectory_svc.build_trajectory_payload(db, days=days, goal_id=goal_id)
+
+
+@router.post("/future/trajectory/pulse")
+def log_trajectory_pulse(body: TrajectoryPulseIn, db: Session = Depends(get_db)) -> dict:
+    obs = trajectory_svc.record_trajectory_pulse(
+        db,
+        title=body.title,
+        alignment=body.alignment,
+        duration_minutes=body.duration_minutes,
+        goal_id=body.goal_id,
+    )
+    db.commit()
+    db.refresh(obs)
+    sse_broker.publish("state.changed", {"entity": "activity", "id": obs.id, "alignment": obs.interpretation_label})
     return {
-        "goals": goal_trajectories,
-        "open_task_count": len(open_tasks),
-        "completed_task_count": len(completed_tasks),
-        "note": "Goal-specific progress based on verified milestones and completed tasks.",
+        "id": obs.id,
+        "application": obs.application,
+        "window_title": obs.window_title,
+        "alignment": obs.interpretation_label,
+        "duration_seconds": obs.duration_seconds,
+        "observed_at": obs.observed_at.isoformat(),
     }
 
 

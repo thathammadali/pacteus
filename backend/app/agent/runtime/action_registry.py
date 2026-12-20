@@ -298,6 +298,17 @@ ACTION_REGISTRY: dict[str, ActionSpec] = {
         dedup_rank=100,
     ),
     # --- PAST ---
+    "history.log_activity": ActionSpec(
+        command_type="history.log_activity",
+        section="past",
+        label="Log Activity History",
+        required_slots=("title",),
+        slot_questions={
+            "title": "What activity or goal action should I log to your Activity History?",
+        },
+        live_update_key="title",
+        dedup_rank=82,
+    ),
     "history.add_moral_event": ActionSpec(
         command_type="history.add_moral_event",
         section="past",

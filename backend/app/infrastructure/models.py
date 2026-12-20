@@ -471,7 +471,10 @@ class DecisionRecord(Base):
     reasoning: Mapped[str] = mapped_column(Text)
     expected_outcome: Mapped[str | None] = mapped_column(Text, nullable=True)
     actual_outcome: Mapped[str | None] = mapped_column(Text, nullable=True)
+    outcome_polarity: Mapped[str | None] = mapped_column(String(24), nullable=True)  # positive | negative | mixed
     lessons_learned: Mapped[str | None] = mapped_column(Text, nullable=True)
+    wisdom_delta: Mapped[float | None] = mapped_column(Float, nullable=True)
+    outcome_recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 

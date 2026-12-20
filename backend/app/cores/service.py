@@ -527,6 +527,11 @@ def record_verified_event_shift(
     elif event_kind == "commitment_renegotiated":
         _hit("credibility", "positive", "tiny", f"Proactively renegotiated commitment: {title}", "verified:commitment_renegotiated")
 
+    elif event_kind == "commitment_broken":
+        _hit("credibility", "negative", "minor", f"Cancelled/broke commitment: {title}", "verified:commitment_broken")
+        if has_counterparty:
+            _hit("relationships", "negative", "tiny", f"Cancelled commitment involving counterparty: {title}", "verified:commitment_broken_relationship")
+
     elif event_kind == "milestone_verified":
         _hit("mastery", "positive", "moderate", f"Verified goal milestone: {title}", "verified:milestone_verified")
         _hit("discipline", "positive", "minor", f"Sustained execution to reach milestone: {title}", "verified:milestone_verified")
@@ -552,9 +557,28 @@ def record_verified_event_shift(
             _hit("credibility", "positive", "moderate", f"Hall of Fame entry: {title}", "verified:hall_fame")
         else:
             _hit("discipline", "negative", "moderate", f"Hall of Shame entry: {title}", "verified:hall_shame")
+            _hit("credibility", "negative", "tiny", f"Hall of Shame credibility impact: {title}", "verified:hall_shame_credibility")
 
     elif event_kind == "decision_outcome":
-        _hit("wisdom", "positive", "minor", f"Recorded outcome & reflection for decision: {title}", "verified:decision_outcome")
+        # Smart Wisdom Rule:
+        # - positive -> wisdom +moderate
+        # - negative + lessons_learned -> wisdom -tiny (reflection cushions the drop)
+        # - negative without lessons -> wisdom -minor
+        # - mixed/neutral -> wisdom +tiny
+        pol = (polarity or "mixed").strip().lower()
+        has_lessons = impact_scale == "with_lessons"
+        if pol == "positive":
+            _hit("wisdom", "positive", "moderate", f"Positive decision outcome: {title}", "verified:decision_outcome_positive")
+        elif pol == "negative":
+            scale = "tiny" if has_lessons else "minor"
+            msg = (
+                f"Negative decision outcome with lessons learned: {title}"
+                if has_lessons
+                else f"Negative decision outcome (no lessons recorded): {title}"
+            )
+            _hit("wisdom", "negative", scale, msg, "verified:decision_outcome_negative")
+        else:
+            _hit("wisdom", "positive", "tiny", f"Mixed/neutral decision outcome & reflection: {title}", "verified:decision_outcome_mixed")
 
     elif event_kind == "ongoing_concluded":
         if ongoing_outcome == "completed":
@@ -562,6 +586,7 @@ def record_verified_event_shift(
             _hit("mastery", "positive", "minor", f"Built experience finishing: {title}", "verified:ongoing_completed")
         elif ongoing_outcome == "abandoned":
             _hit("discipline", "negative", "minor", f"Abandoned ongoing initiative: {title}", "verified:ongoing_abandoned")
+            _hit("credibility", "negative", "tiny", f"Abandoned ongoing initiative: {title}", "verified:ongoing_abandoned_credibility")
 
     elif event_kind == "constitution_violation":
         scale = "minor" if severity == "high" else "tiny"

@@ -252,6 +252,15 @@ def update_task(db: Session, task_id: str, updates: dict[str, Any], actor: str =
                 title=task.title,
                 record_id=task.id,
             )
+        elif task.status == "cancelled" and task.kind == "commitment":
+            ev_type = "commitment.broken"
+            cores_svc.record_verified_event_shift(
+                db,
+                event_kind="commitment_broken",
+                title=task.title,
+                record_id=task.id,
+                has_counterparty=bool(task.person_id or task.organization_id or task.counterparty),
+            )
         else:
             ev_type = "commitment.updated" if task.kind == "commitment" else "task.updated"
         dispatcher.emit(

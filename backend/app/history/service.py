@@ -105,21 +105,33 @@ def update_decision_outcome(
     *,
     actual_outcome: str,
     lessons_learned: str | None = None,
+    outcome_polarity: str | None = None,
 ) -> DecisionRecord:
     rec = db.query(DecisionRecord).filter(DecisionRecord.id == decision_id).first()
     if rec is None:
         raise ValueError(f"Decision '{decision_id}' not found")
-    rec.actual_outcome = actual_outcome
-    rec.lessons_learned = lessons_learned
+    clean_pol = (outcome_polarity or "").strip().lower() or "mixed"
+    if clean_pol not in {"positive", "negative", "mixed"}:
+        clean_pol = "mixed"
+    rec.actual_outcome = actual_outcome.strip()
+    rec.lessons_learned = lessons_learned.strip() if lessons_learned and lessons_learned.strip() else None
+    rec.outcome_polarity = clean_pol
+    rec.outcome_recorded_at = utc_now()
     db.flush()
+
     from app.cores import service as cores_svc
 
-    cores_svc.record_verified_event_shift(
+    applied = cores_svc.record_verified_event_shift(
         db,
         event_kind="decision_outcome",
         title=rec.title,
         record_id=rec.id,
+        polarity=clean_pol,
+        impact_scale="with_lessons" if rec.lessons_learned else "no_lessons",
     )
+    if applied:
+        rec.wisdom_delta = round(float(applied[0].delta), 2)
+    db.flush()
     return rec
 
 

@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, Select, SelectOption, Text, TextInput, View } from "../ui";
-import { Check, Flag, History, Plus, RefreshCw, Trash2, TrendingUp } from "../ui/icons";
+import { Check, Flag, History, Plus, RefreshCw, Trash2 } from "../ui/icons";
 import { apiFetch, getCached } from "@pacteus/api";
 import type { GoalItem } from "@pacteus/api";
 import { isDesktopApp, syncCollectorsNow } from "../lib/native";
+import { TrajectoryView } from "./TrajectoryView";
+import { DecisionJournalView } from "./DecisionJournalView";
 
 function formatDuration(sec: unknown): string {
   const s = Number(sec || 0);
@@ -35,11 +37,9 @@ export function PastHistoryView({ subtab, refreshTick = 0 }: { subtab: "activity
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
   const [hallKind, setHallKind] = useState<"fame" | "shame">("fame");
-  const [outcomeDecisionId, setOutcomeDecisionId] = useState<string | null>(null);
-  const [outcomeText, setOutcomeText] = useState("");
-  const [lessonsText, setLessonsText] = useState("");
 
   async function load() {
+    if (subtab === "decisions") return;
     if (subtab === "activity") {
       const [hist, st] = await Promise.allSettled([
         apiFetch<Record<string, unknown>[]>(PAST_ENDPOINTS.activity),
@@ -80,16 +80,6 @@ export function PastHistoryView({ subtab, refreshTick = 0 }: { subtab: "activity
         method: "POST",
         body: JSON.stringify({ title: title.trim(), description: desc.trim() || title.trim(), provenance: "user_report" }),
       });
-    } else if (subtab === "decisions") {
-      await apiFetch("/api/v1/history/decisions", {
-        method: "POST",
-        body: JSON.stringify({
-          title: title.trim(),
-          context: desc.trim() || "Recorded decision",
-          alternatives: [],
-          reasoning: desc.trim() || "User reasoning",
-        }),
-      });
     } else if (subtab === "hall") {
       await apiFetch("/api/v1/history/hall", {
         method: "POST",
@@ -101,16 +91,8 @@ export function PastHistoryView({ subtab, refreshTick = 0 }: { subtab: "activity
     load();
   }
 
-  async function submitOutcome(decisionId: string) {
-    if (!outcomeText.trim()) return;
-    await apiFetch(
-      `/api/v1/history/decisions/${decisionId}/outcome?actual_outcome=${encodeURIComponent(outcomeText.trim())}&lessons_learned=${encodeURIComponent(lessonsText.trim())}`,
-      { method: "PATCH" }
-    );
-    setOutcomeDecisionId(null);
-    setOutcomeText("");
-    setLessonsText("");
-    load();
+  if (subtab === "decisions") {
+    return <DecisionJournalView refreshTick={refreshTick} />;
   }
 
   return (
@@ -123,7 +105,7 @@ export function PastHistoryView({ subtab, refreshTick = 0 }: { subtab: "activity
           <Text className="text-xs text-[#8e8e8e]">Timestamped historical records preserving provenance and context.</Text>
         </View>
 
-        {(subtab === "moral" || subtab === "decisions" || subtab === "hall") && (
+        {(subtab === "moral" || subtab === "hall") && (
           <View className="flex flex-wrap gap-2">
             {subtab === "hall" && (
               <Select value={hallKind} onValueChange={(v: string) => setHallKind(v as "fame" | "shame")} className="bg-[#303030] border border-white/[0.08] rounded-lg px-2 py-1.5 text-xs text-[#ececec]">
@@ -239,47 +221,7 @@ export function PastHistoryView({ subtab, refreshTick = 0 }: { subtab: "activity
                   {new Date(String(r.observed_at)).toLocaleString()}
                 </View>
               )}
-              {subtab === "decisions" && (
-                <Pressable
-                  onPress={() => {
-                    setOutcomeDecisionId(String(r.id));
-                    setOutcomeText("");
-                    setLessonsText("");
-                  }}
-                  className="text-xs text-[#ececec] hover:underline"
-                >
-                  Record Outcome
-                </Pressable>
-              )}
             </View>
-            {subtab === "decisions" && outcomeDecisionId === String(r.id) && (
-              <View className="pt-2 flex flex-wrap gap-2">
-                <TextInput
-                  value={outcomeText}
-                  onChangeText={(v: string) => setOutcomeText(v)}
-                  placeholder="Actual outcome..."
-                  className="bg-[#303030] border border-white/10 rounded px-2.5 py-1 text-xs text-[#ececec]"
-                />
-                <TextInput
-                  value={lessonsText}
-                  onChangeText={(v: string) => setLessonsText(v)}
-                  placeholder="Lessons learned (optional)..."
-                  className="bg-[#303030] border border-white/10 rounded px-2.5 py-1 text-xs flex-1 text-[#ececec]"
-                />
-                <Pressable
-                  onPress={() => void submitOutcome(String(r.id))}
-                  className="px-2.5 py-1 rounded bg-[#ececec] text-[#202123] font-medium text-xs"
-                >
-                  Save
-                </Pressable>
-                <Pressable
-                  onPress={() => setOutcomeDecisionId(null)}
-                  className="px-2.5 py-1 rounded bg-white/[0.06] text-[#8e8e8e] text-xs"
-                >
-                  Cancel
-                </Pressable>
-              </View>
-            )}
             {Boolean(r.description || r.summary || r.reasoning) && (
               <Text className="text-xs text-[#b4b4b4]">{String(r.description || r.summary || r.reasoning)}</Text>
             )}
@@ -299,9 +241,6 @@ export function PastHistoryView({ subtab, refreshTick = 0 }: { subtab: "activity
 
 export function GoalsAndFutureView({ subtab, refreshTick = 0 }: { subtab: "trajectory" | "predictions" | "goals"; refreshTick?: number }) {
   const [goals, setGoals] = useState<GoalItem[]>(() => getCached<GoalItem[]>("/api/v1/goals") || []);
-  const [trajectory, setTrajectory] = useState<{ open_task_count: number; completed_task_count: number; note: string } | null>(
-    () => getCached("/api/v1/future/trajectory") ?? null
-  );
   const [scenarios, setScenarios] = useState<{ scenario: string; outlook: string; confidence: string; uncertainty: string }[]>(
     () => getCached<{ scenarios: { scenario: string; outlook: string; confidence: string; uncertainty: string }[] }>("/api/v1/future/predictions")?.scenarios || []
   );
@@ -314,11 +253,10 @@ export function GoalsAndFutureView({ subtab, refreshTick = 0 }: { subtab: "traje
   const [newTaskByGoal, setNewTaskByGoal] = useState<Record<string, string>>({});
 
   async function load() {
+    if (subtab === "trajectory") return;
     try {
       if (subtab === "goals") {
         setGoals(await apiFetch<GoalItem[]>("/api/v1/goals"));
-      } else if (subtab === "trajectory") {
-        setTrajectory(await apiFetch<typeof trajectory>("/api/v1/future/trajectory"));
       } else {
         const res = await apiFetch<{ scenarios: typeof scenarios }>("/api/v1/future/predictions");
         setScenarios(res.scenarios);
@@ -398,20 +336,7 @@ export function GoalsAndFutureView({ subtab, refreshTick = 0 }: { subtab: "traje
   }
 
   if (subtab === "trajectory") {
-    return (
-      <View className="space-y-4">
-        <Text className="text-lg font-semibold flex items-center gap-2 text-[#ececec]">
-          <TrendingUp className="w-5 h-5 text-emerald-400" /> Current Trajectory
-        </Text>
-        {trajectory && (
-          <View className="bg-[#303030] border border-white/[0.08] rounded-xl p-4 space-y-2 text-sm text-[#ececec]">
-            <View>Open Tasks/Commitments: {trajectory.open_task_count}</View>
-            <View>Completed Tasks/Commitments: {trajectory.completed_task_count}</View>
-            <View className="text-xs text-[#8e8e8e]">{trajectory.note}</View>
-          </View>
-        )}
-      </View>
-    );
+    return <TrajectoryView refreshTick={refreshTick} />;
   }
 
   if (subtab === "predictions") {
